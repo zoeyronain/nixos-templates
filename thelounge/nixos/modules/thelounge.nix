@@ -35,6 +35,6 @@
   systemd.services.thelounge.environment.HOME = "/var/lib/thelounge";
   systemd.tmpfiles.settings."20-thelounge"."/var/lib/thelounge/.thelounge"."L+".argument = ".";
 
-  # LAN (the edge proxies it); same exposure as CT 105.
-  networking.firewall.allowedTCPPorts = [ 9000 ];
+  # Reverse-proxied by the edge; reachable from the LAN only.
+  firewall.allowFrom = [ { source = site.lan.cidr; tcp = [ 9000 ]; } ];
 }

@@ -39,6 +39,12 @@ in
     firewallSync.enable = false;
   };
 
+  # The ampinstmgr package also ships upstream's ampfirewall.{service,timer}, which run
+  # /opt/cubecoders/amp/ampinstmgr (absent here) and only make sense with firewallSync:
+  # mask them, or the timer keeps failing every five minutes.
+  systemd.services.ampfirewall.enable = false;
+  systemd.timers.ampfirewall.enable = false;
+
   # Java at the paths the old instances' configs use.
   systemd.tmpfiles.settings."20-amp-java" = {
     "/usr/lib/jvm/java-21-amazon-corretto".L.argument = "${pkgs.corretto21}";

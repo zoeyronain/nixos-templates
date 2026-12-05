@@ -103,5 +103,6 @@ in
     calendar = "03:15:00";
   };
 
-  networking.firewall.allowedTCPPorts = [ 80 ];
+  # Reverse-proxied by the edge; reachable from the LAN only.
+  firewall.allowFrom = [ { source = site.lan.cidr; tcp = [ 80 ]; } ];
 }

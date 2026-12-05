@@ -6,7 +6,7 @@
 # /var/lib/private/uptime-kuma (reached through /var/lib/uptime-kuma).
 # The service won't start until kuma.db is there: a fresh Uptime Kuma would
 # otherwise offer its "create admin account" page to anyone who reaches it.
-{ ... }:
+{ site, ... }:
 let
   dataDir = "/var/lib/private/uptime-kuma";
 in
@@ -21,5 +21,6 @@ in
 
   systemd.services.uptime-kuma.unitConfig.ConditionPathExists = "${dataDir}/kuma.db";
 
-  networking.firewall.allowedTCPPorts = [ 3001 ];
+  # Reverse-proxied by the edge; reachable from the LAN only.
+  firewall.allowFrom = [ { source = site.lan.cidr; tcp = [ 3001 ]; } ];
 }
