@@ -8,7 +8,6 @@ Pi-hole on CT 116 since 2026-12-04.
 flake.nix                  nixos-26.11 + home-manager release-26.11, host `pihole`
 hosts/pihole/              base system, admin user, sshd; Proxmox LXC (CT 814)
 modules/pihole.nix         services.pihole-ftl + pihole-web + pihole exporter, password init
-modules/beszel-agent.nix   Beszel agent on :45876 (same hub key as CT 807)
 home/default.nix           Home Manager: zsh, starship, git, ph* aliases
 scripts/migrate-pihole.sh  create CT 814 / copy gravity.db / cut over from CT 116 (done)
 ```

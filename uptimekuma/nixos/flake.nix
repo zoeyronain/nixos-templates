@@ -1,8 +1,8 @@
 {
-  description = "uptimekuma: Uptime Kuma + Beszel agent (NixOS + Home Manager)";
+  description = "uptimekuma: Uptime Kuma (NixOS + Home Manager)";
 
   inputs = {
-    # Same pin as ../../edge/nixos (uptime-kuma 2.5.12, beszel 0.21.2).
+    # Same pin as ../../edge/nixos (uptime-kuma 2.5.12).
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     home-manager = {

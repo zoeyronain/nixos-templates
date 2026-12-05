@@ -4,7 +4,6 @@
     ./hardware-configuration.nix
     ../../modules/pihole.nix
     ../../modules/firewall.nix
-    ../../modules/beszel-agent.nix
   ];
 
   networking.hostName = "pihole";
