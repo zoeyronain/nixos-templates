@@ -28,6 +28,11 @@ There is no app secret in `secrets/`: the keys live with the data, as above.
 TREK's own backups (Admin → Backups) go to `data/` too.
 
 ## Day to day
+**Memory: give the CT 6 GB** (`MEMORY=6144 SWAP=1024 scripts/install-lxc.sh trek <vmid>`,
+or `pct set <vmid> --memory 6144 --swap 1024`). comin builds on the host, and a TREK
+update compiles the client and server (upstream gives Node a 4 GB heap). At 2 GB the
+5.2.2 update starved the CT until TREK stopped answering. TREK itself uses ~400 MB.
+
 Changes deploy through comin (see `../../README.md`). To update TREK: bump
 `version` in `pkgs/trek.nix`, set `hash` and `npmDepsHash` to `lib.fakeHash`, build,
 and copy the hashes nix reports. TREK migrates its database on start.
