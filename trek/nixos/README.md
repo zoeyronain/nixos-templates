@@ -1,6 +1,6 @@
 # trek: TREK travel planner for trek.<lab-domain> (NixOS LXC, CT 818, <trek-ip>)
 
-Replaces CT 120 (Debian 13, community-scripts install of TREK v5.1.4 built from
+Replaces CT 120 (Debian 13, community-scripts install of TREK built from
 source in `/opt/trek`, running as root). It takes over CT 120's address, so the
 edge's `trek.<lab-domain>` vhost (proxy to `<trek-ip>:3000`) does not change.
 

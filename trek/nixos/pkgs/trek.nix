@@ -23,16 +23,16 @@
 
 buildNpmPackage (finalAttrs: {
   pname = "trek";
-  version = "5.1.4";
+  version = "5.2.2";
 
   src = fetchFromGitHub {
     owner = "liketrek";
     repo = "TREK";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-wJKg+Msnl75lUxk6V6MqcKZKh2XZ3aH6+V9LM1F8ZN8=";
+    hash = "sha256-/ysj/fNyZHtNaw7usBgu6xGNmWKb+/bqbnAE1fvzqkA=";
   };
 
-  npmDepsHash = "sha256-4gt/HA+npZ9jYYDFf9PrS+EYmpOPCrY5Z5qqGuIkvWM=";
+  npmDepsHash = "sha256-kfnnB1o3miI4VFaQXJA4if18cH56wIA62m7et+A9FyM=";
   nodejs = nodejs_24;
 
   # Nothing for `npm rebuild` to do: better-sqlite3 is compiled in installPhase.
@@ -70,7 +70,7 @@ buildNpmPackage (finalAttrs: {
     cp -a shared/package.json shared/dist $app/shared/
     cp -a server/package.json server/dist server/assets server/tsconfig.json server/reset-admin.js $app/server/
     [ -d server/node_modules ] && cp -a server/node_modules $app/server/
-    cp -a server/scripts/migrate-encryption.ts $app/server/scripts/
+    cp -a server/scripts/migrate-encryption*.ts $app/server/scripts/
     cp -a wiki $app/
     cp -a client/dist/. $app/server/public/
     [ -d client/public/fonts ] && cp -a client/public/fonts $app/server/public/
