@@ -6,7 +6,9 @@
 # They live in a dedicated Vaultwarden account, not your personal one. The CLI keeps
 # that account in its own profile directory, so a session for it opens nothing else:
 #   NIXOS_BW_DIR      profile directory (default ~/.config/bw-nixos)
-#   NIXOS_BW_SESSION  session for that account; BW_SESSION is used when it is unset
+#   NIXOS_BW_SESSION  session for that account. If it is unset or locked, the first
+#                     unlocked one of BW_SESSION_NIXOS and $XDG_RUNTIME_DIR/bw-session-nixos
+#                     (both written by the bwunlock_nixos fish function), then BW_SESSION.
 # One-time setup and unlocking: see "Keys" in README.md.
 
 NIXOS_BW_DIR="${NIXOS_BW_DIR:-$HOME/.config/bw-nixos}"
@@ -16,13 +18,25 @@ bw() {
   BITWARDENCLI_APPDATA_DIR="$NIXOS_BW_DIR" BW_SESSION="${NIXOS_BW_SESSION:-${BW_SESSION:-}}" command bw "$@"
 }
 
+# vault_session_unlocked <session>: true if that session opens the nixos account
+vault_session_unlocked() {
+  [ -n "$1" ] || return 1
+  [ "$(BITWARDENCLI_APPDATA_DIR="$NIXOS_BW_DIR" BW_SESSION="$1" command bw status 2>/dev/null |
+    jq -r .status 2>/dev/null)" = unlocked ]
+}
+
 vault_require_unlocked() {
-  local status
-  status="$(bw status 2>/dev/null | jq -r .status 2>/dev/null || echo unknown)"
-  if [ "$status" != unlocked ]; then
-    cat >&2 <<EOF
+  local s file="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bw-session-nixos"
+  for s in "${NIXOS_BW_SESSION:-}" "${BW_SESSION_NIXOS:-}" "$(cat "$file" 2>/dev/null)" "${BW_SESSION:-}"; do
+    if vault_session_unlocked "$s"; then
+      NIXOS_BW_SESSION="$s"
+      return 0
+    fi
+  done
+  cat >&2 <<EOF
 error: the nixos Vaultwarden account is not unlocked (profile \$NIXOS_BW_DIR = $NIXOS_BW_DIR).
-Unlock it for this one command; your own BW_SESSION and bw profile are left alone:
+Run bwunlock_nixos (fish) and try again, or unlock it for this one command; your own
+BW_SESSION and bw profile are left alone:
   NIXOS_BW_SESSION="\$(BITWARDENCLI_APPDATA_DIR=$NIXOS_BW_DIR bw unlock --raw)" $0 [same arguments]
 or for the rest of this shell:
   export NIXOS_BW_SESSION="\$(BITWARDENCLI_APPDATA_DIR=$NIXOS_BW_DIR bw unlock --raw)"
@@ -30,8 +44,7 @@ First time only:
   BITWARDENCLI_APPDATA_DIR=$NIXOS_BW_DIR bw config server https://vault.<id-domain>
   BITWARDENCLI_APPDATA_DIR=$NIXOS_BW_DIR bw login <nixos account email>
 EOF
-    exit 1
-  fi
+  exit 1
 }
 
 # vault_note_id <name>: id of the item with exactly this name, or nothing

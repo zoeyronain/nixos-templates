@@ -62,7 +62,9 @@ CLI keeps that account in its own profile directory, `NIXOS_BW_DIR` (default
 # once
 BITWARDENCLI_APPDATA_DIR=~/.config/bw-nixos bw config server https://vault.<id-domain>
 BITWARDENCLI_APPDATA_DIR=~/.config/bw-nixos bw login <nixos account email>
-# unlock for one command (your own BW_SESSION and bw profile are untouched)...
+# with the bwunlock_nixos fish function: just run it, the scripts read its session
+# (BW_SESSION_NIXOS or $XDG_RUNTIME_DIR/bw-session-nixos, whichever is unlocked). Or unlock for one
+# command (your own BW_SESSION and bw profile are untouched)...
 NIXOS_BW_SESSION="$(BITWARDENCLI_APPDATA_DIR=~/.config/bw-nixos bw unlock --raw)" scripts/age-keys.sh
 # ...or for the rest of the shell
 export NIXOS_BW_SESSION="$(BITWARDENCLI_APPDATA_DIR=~/.config/bw-nixos bw unlock --raw)"
