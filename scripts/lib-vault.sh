@@ -1,17 +1,31 @@
 # shellcheck shell=bash
 # Vaultwarden helpers (Bitwarden CLI) shared by the scripts. Keys are secure notes in
 # the folder "nixos": "nixos-age/<name>" (age key files) and "nixos-deploy/ssh" (the
-# deploy SSH key). Needs an unlocked CLI: export BW_SESSION="$(bw unlock --raw)".
+# deploy SSH key).
+#
+# They live in a dedicated Vaultwarden account, not your personal one. The CLI keeps
+# that account in its own profile directory, so a session for it opens nothing else:
+#   NIXOS_BW_DIR      profile directory (default ~/.config/bw-nixos)
+#   NIXOS_BW_SESSION  session for that account; BW_SESSION is used when it is unset
+# One-time setup and unlocking: see "Keys" in README.md.
+
+NIXOS_BW_DIR="${NIXOS_BW_DIR:-$HOME/.config/bw-nixos}"
+
+# Every bw call in the scripts goes to the dedicated account.
+bw() {
+  BITWARDENCLI_APPDATA_DIR="$NIXOS_BW_DIR" BW_SESSION="${NIXOS_BW_SESSION:-${BW_SESSION:-}}" command bw "$@"
+}
 
 vault_require_unlocked() {
   local status
   status="$(bw status 2>/dev/null | jq -r .status 2>/dev/null || echo unknown)"
   if [ "$status" != unlocked ]; then
-    cat >&2 <<'EOF'
-error: the Bitwarden CLI is not unlocked. Against your Vaultwarden:
+    cat >&2 <<EOF
+error: the nixos Vaultwarden account is not unlocked (profile \$NIXOS_BW_DIR = $NIXOS_BW_DIR).
+  export BITWARDENCLI_APPDATA_DIR=$NIXOS_BW_DIR
   bw config server https://vault.<id-domain>    # once
-  bw login                                      # once
-  export BW_SESSION="$(bw unlock --raw)"
+  bw login <nixos account email>                # once
+  export NIXOS_BW_SESSION="\$(bw unlock --raw)"
 then run this again from the same shell.
 EOF
     exit 1

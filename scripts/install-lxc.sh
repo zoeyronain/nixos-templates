@@ -21,7 +21,7 @@
 # key from Vaultwarden (nixos-age/<template>) to /var/lib/sops-nix/key.txt, owned by
 # the container's root. The key never enters the Nix store or the template.
 #
-# Needs an unlocked Bitwarden CLI (export BW_SESSION="$(bw unlock --raw)").
+# Needs the nixos Vaultwarden account unlocked (NIXOS_BW_SESSION; see scripts/lib-vault.sh).
 set -euo pipefail
 
 if ! command -v bw >/dev/null || ! command -v jq >/dev/null; then
