@@ -216,9 +216,9 @@ in
       configuration = {
         global = {
           resolve_timeout = "5m";
-          smtp_smarthost = "${site.mailtrap.smtpHost}:${site.mailtrap.smtpPort}"; # Adjust to your SMTP host:port
-          smtp_from = "${site.mailtrap.fromAddress}";
-          smtp_auth_username = "${site.mailtrap.username}";
+          smtp_smarthost = "${site.mailtrap.host}:${toString site.mailtrap.port}"; # Adjust to your SMTP host:port
+          smtp_from = "${site.mailtrap.from}";
+          smtp_auth_username = "${site.mailtrap.user}";
           smtp_auth_password_file = "/run/credentials/alertmanager.service/smtp-password";
           smtp_require_tls = true;
         };
