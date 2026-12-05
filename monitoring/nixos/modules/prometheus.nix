@@ -44,11 +44,17 @@ in
         - job_name: 'rclone-b2'
           scrape_interval: 15s
           static_configs:
-            - targets: ['${site.ip.pve}:9100']
+            - targets: ['${site.ip.pve}:5572']
               labels:
                 instance: 'pve'
                 remote: 'b2'
-
+        - job_name: 'proxmox-node'
+          scrape_interval: 15s
+          static_configs:
+            - targets: ['${site.ip.pve}:9100']
+              labels:
+                instance: 'pve'
+                
         - job_name: "prometheus"
           static_configs:
             - targets: ["localhost:9090"]
