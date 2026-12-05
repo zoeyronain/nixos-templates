@@ -3,6 +3,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/vaultwarden.nix
+    ../../modules/firewall.nix
     ../../modules/ddclient-cloudflare.nix
   ];
 

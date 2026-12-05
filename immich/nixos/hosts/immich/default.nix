@@ -3,6 +3,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/immich.nix
+    ../../modules/firewall.nix
   ];
 
   networking.hostName = "immich";

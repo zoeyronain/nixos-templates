@@ -181,8 +181,17 @@ in
   networking.firewall.allowedTCPPorts = [
     9000
     9443
-    9300
     389
     636
   ];
+  # Metrics: only monitoring scrapes them (modules/firewall.nix).
+  firewall.allowFrom = [
+    {
+      source = site.ip.monitoring;
+      tcp = [ 9300 ];
+    }
+  ];
+  # The podman module opens DNS on podman+ bridges; every container here uses host
+  # networking, so there are none, and the firewalld backend has no per-interface rules.
+  networking.firewall.interfaces = lib.mkForce { };
 }

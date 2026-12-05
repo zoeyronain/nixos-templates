@@ -3,6 +3,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/technitium.nix
+    ../../modules/firewall.nix
   ];
 
   networking.hostName = "technitium";

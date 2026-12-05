@@ -3,6 +3,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/media.nix
+    ../../modules/firewall.nix
     ../../modules/seerr.nix
     ../../modules/arr.nix
   ];

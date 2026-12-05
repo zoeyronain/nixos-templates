@@ -3,6 +3,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/nginx.nix
+    ../../modules/firewall.nix
     ../../modules/bluesky-pds.nix
     ../../modules/ddclient-cloudflare.nix
   ];

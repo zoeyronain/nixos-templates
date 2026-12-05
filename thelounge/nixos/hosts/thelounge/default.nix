@@ -3,6 +3,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/thelounge.nix
+    ../../modules/firewall.nix
   ];
 
   networking.hostName = "thelounge";

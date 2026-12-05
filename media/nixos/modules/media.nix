@@ -66,16 +66,32 @@ in
   environment.variables.RUSTICL_ENABLE = "radeonsi";
   systemd.services.jellyfin.environment.RUSTICL_ENABLE = "radeonsi";
 
+  # Not openFirewall (Plex/Jellyfin): they open their whole default list (DLNA,
+  # companion, HTTPS, mDNS), most of which nothing here listens on. Only what is used:
+  networking.firewall = {
+    allowedTCPPorts = [
+      32400 # Plex
+      8096 # Jellyfin HTTP
+    ];
+    allowedUDPPorts = [
+      32410 # Plex GDM discovery
+      32412
+      32413
+      32414
+      7359 # Jellyfin client discovery
+    ];
+  };
+
   services.plex = {
     enable = true;
     package = plex;
-    openFirewall = true;
+    openFirewall = false;
   };
 
   services.jellyfin = {
     enable = true;
     package = jellyfin;
-    openFirewall = true;
+    openFirewall = false;
     # Lets the service reach the render node. The existing encoding.xml (VA-API on
     # renderD128, tone mapping, HEVC) is kept: forceEncodingConfig stays off.
     hardwareAcceleration = {

@@ -3,6 +3,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/uptime-kuma.nix
+    ../../modules/firewall.nix
     ../../modules/beszel-agent.nix
   ];
 

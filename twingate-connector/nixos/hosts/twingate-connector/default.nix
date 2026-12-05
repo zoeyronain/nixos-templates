@@ -3,6 +3,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/twingate-connector.nix
+    ../../modules/firewall.nix
   ];
 
   networking.hostName = "twingate-connector";

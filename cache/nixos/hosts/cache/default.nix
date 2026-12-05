@@ -3,6 +3,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/cache.nix
+    ../../modules/firewall.nix
   ];
 
   networking.hostName = "cache";

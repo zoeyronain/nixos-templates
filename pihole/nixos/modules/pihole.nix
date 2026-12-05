@@ -13,7 +13,7 @@
 #   /var/lib/secrets/pihole.env   web UI password, as FTLCONF_webserver_api_password
 #                                 (Pi-hole) and PIHOLE_PASSWORD (exporter).
 # Generated on first boot by pihole-password-init; read it with the `phpw` alias.
-{ pkgs, ... }:
+{ pkgs, site, ... }:
 let
   secretFile = "/var/lib/secrets/pihole.env";
 in
@@ -120,7 +120,8 @@ in
   # --- Prometheus exporter (monitoring CT 803 scrapes <pihole-ip>:9617) ------
   services.prometheus.exporters.pihole = {
     enable = true;
-    openFirewall = true;
+    # Not openFirewall: it adds rules firewalld ignores. Only monitoring scrapes it.
+    openFirewall = false;
     piholeHostname = "127.0.0.1";
     piholePort = 80;
     # password stays "" here (it would land in the Nix store and on the command
@@ -137,4 +138,11 @@ in
 
   # pihole-FTL binds 53 on eth0 only (BIND mode), so resolved's 127.0.0.53 stub
   # doesn't clash; the CT itself resolves through Proxmox's nameserver setting.
+
+  firewall.allowFrom = [
+    {
+      source = site.ip.monitoring;
+      tcp = [ 9617 ];
+    }
+  ];
 }

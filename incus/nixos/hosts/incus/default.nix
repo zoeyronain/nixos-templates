@@ -18,6 +18,7 @@ in
   imports = [
     ./hardware-configuration.nix
     ../../modules/incus.nix
+    ../../modules/firewall.nix
   ];
 
   networking.hostName = "incus";

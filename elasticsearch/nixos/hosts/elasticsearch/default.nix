@@ -3,6 +3,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/elasticsearch.nix
+    ../../modules/firewall.nix
   ];
 
   networking.hostName = "elasticsearch";

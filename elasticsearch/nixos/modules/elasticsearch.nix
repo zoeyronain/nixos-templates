@@ -1,6 +1,6 @@
 # Elasticsearch 9.5 for Nextcloud full-text search (fulltextsearch_elasticsearch on
 # the nextcloud host). Single node, HTTP on :9200 without TLS, X-Pack security on with
-# the file realm only. The firewall lets only the nextcloud host reach port 9200.
+# the file realm only. Only the nextcloud host may reach port 9200 (firewall.allowFrom).
 #
 # Not the upstream services.elasticsearch module: it targets 7.x, and its postStart
 # polls the HTTP port without credentials, which never succeeds with security on.
@@ -138,8 +138,11 @@ in
     };
   };
 
-  # Port 9200 only for the nextcloud host (and this host itself, via lo).
-  networking.firewall.extraCommands = ''
-    iptables -A nixos-fw -p tcp -s ${site.ip.nextcloud} --dport 9200 -j nixos-fw-accept
-  '';
+  # Port 9200 only for the nextcloud host (modules/firewall.nix).
+  firewall.allowFrom = [
+    {
+      source = site.ip.nextcloud;
+      tcp = [ 9200 ];
+    }
+  ];
 }

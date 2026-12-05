@@ -88,8 +88,9 @@
     };
   };
 
-  # Incus manages its own nftables rules (NAT, bridge filtering); the module
-  # requires the nftables firewall backend.
+  # Incus manages its own nftables rules (NAT, bridge filtering) and needs nftables;
+  # the host firewall is firewalld on top (modules/firewall.nix), with incusbr0 in its
+  # trusted zone.
   networking.nftables.enable = true;
   networking.firewall = {
     allowedTCPPorts = [ 8443 ]; # API + web UI (client-certificate auth)

@@ -3,6 +3,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/prometheus.nix
+    ../../modules/firewall.nix
     ../../modules/grafana.nix
     ../../modules/ddclient-cloudflare.nix
   ];

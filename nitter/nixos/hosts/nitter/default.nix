@@ -3,6 +3,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/nitter.nix
+    ../../modules/firewall.nix
   ];
 
   networking.hostName = "nitter";
