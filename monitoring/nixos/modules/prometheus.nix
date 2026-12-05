@@ -123,18 +123,23 @@ in
             password_file: /run/credentials/prometheus.service/uptime-password
 
         - job_name: "OpenLinkHub"
-          scrape_interval: 30s
+          scrape_interval: 5s
           scheme: http
           metrics_path: /api/metrics
           static_configs:
             - targets: ["${site.ip.openlinkhub}:27003"]
 
         - job_name: "nvidia-smi"
-          scrape_interval: 30s
+          scrape_interval: 5s
           scheme: http
           metrics_path: /metrics
           static_configs:
             - targets: ["${site.ip.openlinkhub}:9835"]
+
+        - job_name: "zensmu"
+          scrape_interval: 5s
+          static_configs:
+            - targets: ["${site.ip.openlinkhub}:9452"]
 
       otlp:
         keep_identifying_resource_attributes: true
