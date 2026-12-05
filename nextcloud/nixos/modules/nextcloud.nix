@@ -46,7 +46,7 @@
         ;
 
       # Full-text search, not packaged in nixpkgs, so taken from the app store
-      # releases. Index: Elasticsearch 9.5 on CT 108 (<elasticsearch-ip>:9200), user
+      # releases. Index: Elasticsearch 9.5 on CT 819 (<elasticsearch-ip>:9200, ../../elasticsearch), user
       # `nextcloud` (password in /var/lib/secrets/elasticsearch-nextcloud, set into
       # the app config by occ, see README). Text extraction is done by
       # Elasticsearch's ingest-attachment plugin.

@@ -23,10 +23,10 @@ TLS terminates on edge (CT 802):
 - MariaDB database `nextcloud`, reached over the unix socket as user `nextcloud`.
 
 ## Full-text search
-Nextcloud indexes into Elasticsearch 9.5 on **CT 108** (<elasticsearch-ip>:9200), using the
+Nextcloud indexes into Elasticsearch 9.5 on **CT 819** (<elasticsearch-ip>:9200, template `../../elasticsearch`), using the
 `fulltextsearch`, `fulltextsearch_elasticsearch` and `files_fulltextsearch` apps.
 - **Login:** the Elasticsearch user is `nextcloud` with role `nextcloud_fts`, which allows only `nextcloud*` indexes
-  and managing ingest pipelines. Both are defined in CT 108's `/etc/elasticsearch/{users,roles.yml}`.
+  and managing ingest pipelines. Both are defined in the elasticsearch template (`modules/elasticsearch.nix`, `secrets/elasticsearch-users`).
 - **Password:** kept in `/var/lib/secrets/elasticsearch-nextcloud` on this host. occ writes it into
   the app config, as part of `elastic_host`.
 - **Text extraction:** Elasticsearch's built-in `ingest-attachment` plugin does it. The standalone Tika
