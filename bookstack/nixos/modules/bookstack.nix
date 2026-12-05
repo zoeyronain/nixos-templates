@@ -61,7 +61,8 @@ in
       DB_SOCKET = "/run/mysqld/mysqld.sock";
       DB_DATABASE = "bookstack";
       DB_USERNAME = "bookstack";
-      LOG_CHANNEL = "stderr";
+      # Errors go to /var/lib/bookstack/storage/logs/laravel.log (the default). Not
+      # "stderr": PHP-FPM workers' stderr is discarded, which hides every error.
     };
   };
 
@@ -72,7 +73,11 @@ in
     owner = config.services.bookstack.user;
     group = config.services.bookstack.group;
     mode = "0400";
-    restartUnits = [ "phpfpm-bookstack.service" ];
+    # bookstack-setup caches the config (with the key): rebuild it, then restart FPM.
+    restartUnits = [
+      "bookstack-setup.service"
+      "phpfpm-bookstack.service"
+    ];
   };
 
   services.mysql = {

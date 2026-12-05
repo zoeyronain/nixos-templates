@@ -21,12 +21,16 @@ vhost (proxy to `<bookstack-ip>:80`) did not change.
 | `/var/lib/bookstack/storage/uploads` | attachments |
 | `/var/backup/mysql/bookstack.gz` | last nightly dump (03:15) |
 
+An "An Error Occurred" page with `No application encryption key` in laravel.log means
+the cached config predates the key: `sudo systemctl restart bookstack-setup phpfpm-bookstack`.
+
 ## Day to day
 Changes deploy through comin (see `../../README.md`). `bookstack-setup` runs
 `artisan migrate` before PHP-FPM starts, so an upgrade only means bumping `version`
 and both hashes in `modules/bookstack.nix` (set them to `lib.fakeHash`, build, copy
 what nix reports).
 
-Aliases: `bsl` (logs), `bsr` (restart PHP-FPM), `bsh` (HTTP status of /login).
+Aliases: `bsl` (service logs), `bsr` (restart PHP-FPM), `bsh` (HTTP status of /login).
+Application errors: `/var/lib/bookstack/storage/logs/laravel.log`.
 `sudo systemctl restart bookstack-setup` reruns the maintenance steps (clear caches,
 migrate, rebuild caches) without a deploy.
