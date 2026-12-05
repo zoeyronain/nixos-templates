@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Refuse commits that would put secrets or site data into this public repo.
+# Enabled by: git config core.hooksPath .githooks   (scripts/setup-hooks.sh)
+exec "$(git rev-parse --show-toplevel)/scripts/leak-check.sh" --staged

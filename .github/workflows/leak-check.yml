@@ -1,0 +1,28 @@
+# Last line of defence for this public repo: the same checks as the git hooks,
+# over every tracked file and the full history. The site denylist comes from the
+# repository secret LEAK_DENYLIST (the contents of nixos-site/denylist.txt).
+name: leak-check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  leak-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: |
+          v=8.30.1
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${v}/gitleaks_${v}_linux_x64.tar.gz" |
+            sudo tar -xz -C /usr/local/bin gitleaks
+      - name: Leak check
+        env:
+          LEAK_DENYLIST: ${{ secrets.LEAK_DENYLIST }}
+        run: bash scripts/leak-check.sh --all

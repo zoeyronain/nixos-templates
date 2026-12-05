@@ -1,0 +1,43 @@
+# technitium — NixOS + Home Manager (Technitium DNS Server)
+
+The LAN's DNS server, replacing the router's built-in DNS. Runs as CT 808 at **<technitium-ip>**.
+
+```
+flake.nix                  nixos-26.11 + home-manager release-26.11, host `technitium`
+hosts/technitium/          base system, admin user, sshd; Proxmox LXC (CT 808)
+modules/technitium.nix     technitium-dns-server (nixpkgs) + first-start settings
+home/default.nix           Home Manager: zsh, starship, git, td* aliases
+```
+
+No ddclient: this host owns no DNS records.
+
+## Using it
+- **DNS:** `<technitium-ip>`, port 53, UDP and TCP.
+- **Web console:** <http://<technitium-ip>:5380>, LAN only. The user is `admin`; the password is in
+  `/var/lib/secrets/technitium-admin-password` on the CT (run the `tdpw` alias).
+- **Router:** set the DHCP server's DNS server to `<technitium-ip>`, so clients get it in their leases.
+
+## Configuration
+The `DNS_SERVER_*` variables in `modules/technitium.nix` only seed the **first** start. After that,
+Technitium's config lives in `/var/lib/private/technitium-dns-server` and you change it in the web
+console. That directory is the thing to back up. The seeded settings:
+- **Upstream:** Cloudflare and Quad9 over DNS-over-HTTPS.
+- **Recursion:** allowed for private networks only.
+- **Blocking:** off at first; `scripts/configure-blocking.sh` turns it on (see below).
+- **Logs:** kept 30 days. **Stats:** kept 365 days.
+
+## Ad blocking
+`scripts/configure-blocking.sh` carries the Pi-hole's setup (CT 116, now CT 814 at .162, the backup DNS: see `../../pihole`) over through Technitium's API. It's
+the record of that setup, and it's safe to re-run:
+```
+ssh zastra@<technitium-ip> 'sudo bash -s' < scripts/configure-blocking.sh
+```
+- **Block lists:** the Pi-hole's four (StevenBlack, hagezi pro, r0xd4n3t, oisd big), about 2.36M
+  domains after de-duplication, refreshed every 24 h. Blocked names answer `0.0.0.0` / `::`.
+- **Allowed zone:** the Pi-hole's allowlist, plus `mangadex.org`.
+- **Blocked zone:** the Pi-hole's deny regexes as domains (Samsung ads/telemetry, Roku ads/logs).
+  Both zones cover subdomains, which is what the `(\.|^)domain$` regexes did.
+- **Why was this blocked?** `dig @<technitium-ip> <name> TXT` names the list that matched.
+
+With the lists loaded, the CT uses about 550 MB. Its memory was raised to 3 GB with
+`pct set 808 --memory 3072` for headroom while lists reload.

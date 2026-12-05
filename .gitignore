@@ -1,0 +1,52 @@
+# Deny by default. This repo is PUBLIC: only the template flakes (<name>/nixos),
+# the shared scripts and the repo tooling are tracked. Everything else in this
+# folder (edge's old-server copies, notes, build links) stays local.
+/*
+!/*/
+/*/*
+!/*/nixos/
+!/.gitignore
+!/.gitleaks.toml
+!/README.md
+!/.githooks/**
+!/.github/**
+!/scripts/**
+!/installer/**
+
+# Build outputs and local state inside the flakes
+result
+result-*
+.direnv/
+*.qcow2
+*.img
+*.iso
+*.tar.gz
+*.tar.xz
+*.tar.zst
+
+# Plaintext secrets, wherever they appear. Encrypted ones live in
+# <name>/nixos/secrets/ (re-included below); scripts/leak-check.sh verifies
+# that everything there really is sops-encrypted.
+.env
+.env.*
+*.env
+*.key
+*.pem
+*.p12
+*.pfx
+*.ini
+*.kdbx
+*.sqlite*
+*.db
+keys.txt
+id_rsa
+id_ecdsa
+id_ed25519
+.htpasswd
+.netrc
+!/*/nixos/secrets/
+!/*/nixos/secrets/*
+
+# Python bytecode
+__pycache__/
+*.pyc
