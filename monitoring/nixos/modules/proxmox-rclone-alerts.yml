@@ -1,0 +1,21 @@
+groups:
+  - name: proxmox-and-rclone-alerts
+    rules:
+      - alert: RcloneVfsErroredFiles
+        expr: rclone_vfs_cache_errored_files > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Rclone VFS cache has {{ $value }} errored file(s) on {{ $labels.instance }}"
+          description: "Rclone VFS upload errors detected for more than 5 minutes on {{ $labels.instance }}. Check rclone logs or remote API quota."
+
+      - alert: ProxmoxHostSwapHigh
+        expr: (node_memory_SwapTotal_bytes - node_memory_SwapFree_bytes) > 1073741824
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Proxmox host {{ $labels.instance }} swap usage > 1 GiB"
+          description: "Swap used on {{ $labels.instance }} is {{ $value | humanize1024 }}B (threshold: 1 GiB). Check proxmox_lxc_swap_bytes and proxmox_process_swap_bytes."
+

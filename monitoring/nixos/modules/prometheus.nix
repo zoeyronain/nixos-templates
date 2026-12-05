@@ -1,31 +1,49 @@
-# Prometheus + Proxmox VE exporter (replaces CT 101 "prometheus" and
+# Prometheus + Proxmox VE exporter + Alertmanager (replaces CT 101 "prometheus" and
 # CT 110 "prometheus-pve-exporter").
 #
-# prometheus.yml is the old /etc/prometheus/prometheus.yml with these changes:
-#   - the `pve` job scrapes the local exporter (it pointed at <pve-ip>:9221,
-#     where nothing listens; the exporter really ran on CT 110 at .62:9221);
-#   - the dead hytale, pumpkin, Hardcore and proxy jobs are gone;
-#   - the `nextcloud` job scrapes a local nextcloud-exporter (it pointed at
-#     <pve-exporter-old-ip>:9205, where no exporter ever ran);
-#   - the uptime basic-auth password is read from a file instead of inline.
-# Data: the old /var/lib/prometheus TSDB lives in /var/lib/prometheus2/data.
-#
-# Secrets (root-managed, never in the Nix store), see scripts/migrate-monitoring.sh:
-#   /var/lib/secrets/pve.yml                    pve_exporter config (PVE user/password)
-#   /var/lib/secrets/prometheus-uptime-password Uptime Kuma /metrics API key (LoadCredential)
-#   /var/lib/secrets/nextcloud-serverinfo-token Nextcloud serverinfo app token (LoadCredential)
-{ site, ... }:
+# Secrets (root-managed, never in the Nix store):
+#   /var/lib/secrets/pve.yml                       pve_exporter config (PVE user/password)
+#   /var/lib/secrets/prometheus-uptime-password    Uptime Kuma /metrics API key (LoadCredential)
+#   /var/lib/secrets/nextcloud-serverinfo-token    Nextcloud serverinfo app token (LoadCredential)
+#   /var/lib/secrets/alertmanager-telegram-token   Telegram BotFather token (LoadCredential)
+#   /var/lib/secrets/alertmanager-smtp-password    SMTP password for Alertmanager email (LoadCredential)
+{ pkgs, site, ... }:
 let
   pveConfig = "/var/lib/secrets/pve.yml";
   uptimePassword = "/var/lib/secrets/prometheus-uptime-password";
   nextcloudToken = "/var/lib/secrets/nextcloud-serverinfo-token";
+  telegramTokenFile = "/var/lib/secrets/alertmanager-telegram-token";
+  smtpPasswordFile = "/var/lib/secrets/alertmanager-smtp-password";
+
+  proxmoxRcloneRules = pkgs.writeText "proxmox-rclone-alerts.yml" ''
+    groups:
+      - name: proxmox-and-rclone-alerts
+        rules:
+          - alert: RcloneVfsErroredFiles
+            expr: rclone_vfs_cache_errored_files > 0
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Rclone VFS cache has {{ $value }} errored file(s) on {{ $labels.instance }}"
+              description: "Rclone VFS upload errors detected for more than 5 minutes on {{ $labels.instance }}. Check rclone logs or remote API quota."
+
+          - alert: ProxmoxHostSwapHigh
+            expr: (node_memory_SwapTotal_bytes - node_memory_SwapFree_bytes) > 1073741824
+            for: 10m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Proxmox host {{ $labels.instance }} swap usage > 1 GiB"
+              description: "Swap used on {{ $labels.instance }} is {{ $value | humanize1024 }}B (threshold: 1 GiB). Check proxmox_lxc_swap_bytes and proxmox_process_swap_bytes."
+  '';
 in
 {
   services.prometheus = {
     enable = true;
     listenAddress = "0.0.0.0";
     port = 9090;
-    retentionTime = "15d"; # Prometheus default, same as before
+    retentionTime = "15d";
     extraFlags = [
       "--web.enable-otlp-receiver"
       "--web.enable-remote-write-receiver"
@@ -39,25 +57,32 @@ in
         scrape_interval: 15s
         evaluation_interval: 15s
 
+      rule_files:
+        - ${proxmoxRcloneRules}
+
+      alerting:
+        alertmanagers:
+          - static_configs:
+              - targets: ["127.0.0.1:9093"]
+
       scrape_configs:
-    
-      - job_name: 'llama-cpp'
-        metrics_path: /metrics
-        static_configs:
-          - targets:
-              - qwen3-coder-fast
-              - swift-inkling-2-64k
-              - qwen3-coder-hq
-        relabel_configs:
-          # 1. MUST come first: copy alias from targets into ?model=<alias>
-          - source_labels: [__address__]
-            target_label: __param_model
-          # 2. Preserve clean model label on metrics
-          - source_labels: [__param_model]
-            target_label: model
-          # 3. MUST come last: point actual scrape to host:8081
-          - target_label: __address__
-            replacement: ${site.ip.openlinkhub}:8081
+        - job_name: 'llama-cpp'
+          metrics_path: /metrics
+          static_configs:
+            - targets:
+                - qwen3-coder-fast
+                - swift-inkling-2-64k
+                - qwen3-coder-hq
+          relabel_configs:
+            # 1. MUST come first: copy alias from targets into ?model=<alias>
+            - source_labels: [__address__]
+              target_label: __param_model
+            # 2. Preserve clean model label on metrics
+            - source_labels: [__param_model]
+              target_label: model
+            # 3. MUST come last: point actual scrape to host:8081
+            - target_label: __address__
+              replacement: ${site.ip.openlinkhub}:8081
 
         - job_name: 'strata'
           metrics_path: /metrics
@@ -71,13 +96,14 @@ in
               labels:
                 instance: 'pve'
                 remote: 'b2'
+
         - job_name: 'proxmox-node'
           scrape_interval: 15s
           static_configs:
             - targets: ['${site.ip.pve}:9100']
               labels:
                 instance: 'pve'
-                
+
         - job_name: "prometheus"
           static_configs:
             - targets: ["localhost:9090"]
@@ -164,26 +190,79 @@ in
           - k8s.statefulset.name
     '';
 
-    # Proxmox VE exporter from nixpkgs (prometheus-pve-exporter, built from the
-    # upstream github.com/prometheus-pve/prometheus-pve-exporter release).
-    # Only the local Prometheus scrapes it.
     exporters.pve = {
       enable = true;
       listenAddress = "127.0.0.1";
       port = 9221;
-      configFile = pveConfig; # loaded via systemd LoadCredential at runtime
+      configFile = pveConfig;
     };
 
-    # Nextcloud serverinfo exporter (xperimental/nextcloud-exporter). Uses the
-    # public name because nextcloud.<lab-domain> is Nextcloud's only trusted domain.
     exporters.nextcloud = {
       enable = true;
       listenAddress = "127.0.0.1";
       port = 9205;
       url = "https://nextcloud.${site.domain.lab}";
-      timeout = "30s"; # serverinfo is slow on a big instance
-      # systemd credential, loaded from nextcloudToken below
+      timeout = "30s";
       tokenFile = "/run/credentials/prometheus-nextcloud-exporter.service/token";
+    };
+
+    alertmanager = {
+      enable = true;
+      listenAddress = "127.0.0.1";
+      port = 9093;
+      # Skip build-time validation since /run/credentials/* only exists at runtime
+      checkConfig = false;
+
+      configuration = {
+        global = {
+          resolve_timeout = "5m";
+          smtp_smarthost = "${site.mailtrap.smtpHost}:${site.mailtrap.smtpPort}"; # Adjust to your SMTP host:port
+          smtp_from = "${site.mailtrap.fromAddress}";
+          smtp_auth_username = "${site.mailtrap.username}";
+          smtp_auth_password_file = "/run/credentials/alertmanager.service/smtp-password";
+          smtp_require_tls = true;
+        };
+
+        route = {
+          receiver = "telegram-and-email";
+          group_by = [ "alertname" "instance" ];
+          group_wait = "30s";
+          group_interval = "5m";
+          repeat_interval = "4h";
+        };
+
+        receivers = [
+          {
+            name = "telegram-and-email";
+
+            telegram_configs = [
+              {
+                bot_token_file = "/run/credentials/alertmanager.service/telegram-token";
+                chat_id_file = "/run/credentials/alertmanager.service/telegram-chat-id";
+                parse_mode = "HTML";
+                send_resolved = true;
+                message = ''
+                  <b>[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}</b>
+                  {{ range .Alerts -}}
+                  • <b>{{ .Labels.instance }}</b>: {{ .Annotations.summary }}
+                  {{ .Annotations.description }}
+                  {{ end -}}
+                '';
+              }
+            ];
+
+            email_configs = [
+              {
+                to = "${site.email.personalMail}"; # Replace with your destination email address
+                send_resolved = true;
+                headers = {
+                  Subject = ''[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }} ({{ .CommonLabels.instance }})'';
+                };
+              }
+            ];
+          }
+        ];
+      };
     };
   };
 
@@ -194,11 +273,20 @@ in
 
   systemd.services.prometheus-pve-exporter.unitConfig.ConditionPathExists = pveConfig;
 
-  # Secrets stay root:root 0600 in /var/lib/secrets; systemd hands the service
-  # a private copy under /run/credentials/prometheus.service/.
   systemd.services.prometheus = {
     unitConfig.ConditionPathExists = uptimePassword;
     serviceConfig.LoadCredential = [ "uptime-password:${uptimePassword}" ];
+  };
+
+  systemd.services.alertmanager = {
+    unitConfig.ConditionPathExists = [
+      telegramTokenFile
+      smtpPasswordFile
+    ];
+    serviceConfig.LoadCredential = [
+      "telegram-token:${telegramTokenFile}"
+      "smtp-password:${smtpPasswordFile}"
+    ];
   };
 
   systemd.tmpfiles.rules = [ "d /var/lib/secrets 0700 root root -" ];
