@@ -89,7 +89,11 @@ echo "== age key -> /var/lib/sops-nix/key.txt"
 # Unprivileged CT: its root is uid/gid 100000 on the host.
 root="$(ssh "$pve" "pct mount $vmid" | sed -nE "s/.*mounted at '?([^']+)'?.*/\1/p")"
 root="${root:-/var/lib/lxc/$vmid/rootfs}"
-ssh "$pve" "install -d -m 0700 -o 100000 -g 100000 $root/var/lib/sops-nix &&
+# The template has no /var: create each level owned by the CT's root. (A plain
+# `install -d` makes /var and /var/lib host-root-owned, i.e. nobody in the CT, and
+# NixOS's first activation then fails before it creates any user.)
+ssh "$pve" "for d in var var/lib; do [ -d $root/\$d ] || install -d -m 0755 -o 100000 -g 100000 $root/\$d; done &&
+  install -d -m 0700 -o 100000 -g 100000 $root/var/lib/sops-nix &&
   install -m 0400 -o 100000 -g 100000 /dev/stdin $root/var/lib/sops-nix/key.txt" <"$tmp/key.txt"
 ssh "$pve" "pct unmount $vmid"
 
