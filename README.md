@@ -113,6 +113,9 @@ The per-template READMEs describe how each host was migrated, including the old
 
 ## Day to day
 
+- **Merging**: a PR with the `automerge` label, opened by the repo owner, merges itself
+  once every `leak-check` run on its head commit passes (`.github/workflows/automerge.yml`;
+  nixos-site has the same). Leave the label off to review and merge by hand.
 - **Change a host**: edit, commit, push. comin polls every 60 s, then builds
   `<name>/nixos` on the host and switches (`journalctl -u comin -f` to watch). A
   commit that changes several templates rolls out to each of those hosts.

@@ -1,0 +1,74 @@
+# Merges a pull request once all of these hold:
+#   - it carries the label `automerge`
+#   - it was opened by the repository owner, from a branch of this repository
+#   - every `leak-check` run on its head commit finished successfully
+# The merge pins that head commit (--match-head-commit), so a push after the
+# checks passed cannot slip in unchecked; it simply waits for the new checks.
+#
+# Runs when the label is added or the branch changes, and again whenever a
+# leak-check run finishes, so whichever comes last triggers the merge.
+# To stop: remove the label, or delete this file.
+name: automerge
+
+on:
+  pull_request:
+    types: [labeled, synchronize, reopened, ready_for_review]
+  workflow_run:
+    workflows: [leak-check]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+
+concurrency:
+  group: automerge-${{ github.event.pull_request.number || github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  automerge:
+    runs-on: ubuntu-latest
+    if: >-
+      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'automerge')) ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    steps:
+      - name: Merge if every condition holds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          PR_FROM_EVENT: ${{ github.event.pull_request.number }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          if [ -n "$PR_FROM_EVENT" ]; then
+            prs="$PR_FROM_EVENT"
+          else
+            # workflow_run: the open PRs whose head is the commit that was checked
+            prs=$(gh api "repos/$REPO/commits/$RUN_SHA/pulls" --jq '.[] | select(.state == "open") | .number')
+          fi
+          [ -n "$prs" ] || { echo "no open pull request for this event"; exit 0; }
+
+          for pr in $prs; do
+            info=$(gh pr view "$pr" -R "$REPO" --json state,isDraft,author,isCrossRepository,labels,headRefOid)
+            sha=$(jq -r .headRefOid <<<"$info")
+            why=""
+            [ "$(jq -r .state <<<"$info")" = OPEN ] || why="not open"
+            [ "$(jq -r .isDraft <<<"$info")" = false ] || why="draft"
+            [ "$(jq -r .author.login <<<"$info")" = "$OWNER" ] || why="not opened by $OWNER"
+            [ "$(jq -r .isCrossRepository <<<"$info")" = false ] || why="from a fork"
+            jq -e '.labels | map(.name) | index("automerge")' <<<"$info" >/dev/null || why="no automerge label"
+            if [ -n "$why" ]; then echo "#$pr: skipped ($why)"; continue; fi
+
+            runs=$(gh api "repos/$REPO/commits/$sha/check-runs?check_name=leak-check" --jq '.check_runs')
+            total=$(jq length <<<"$runs")
+            passed=$(jq '[.[] | select(.status == "completed" and .conclusion == "success")] | length' <<<"$runs")
+            if [ "$total" -eq 0 ] || [ "$passed" -ne "$total" ]; then
+              echo "#$pr: waiting for leak-check on ${sha:0:7} ($passed of $total passed)"
+              continue
+            fi
+
+            echo "#$pr: all conditions hold, merging ${sha:0:7}"
+            gh pr merge "$pr" -R "$REPO" --merge --match-head-commit "$sha"
+          done
