@@ -40,6 +40,30 @@ in
         evaluation_interval: 15s
 
       scrape_configs:
+    
+        - job_name: 'llama-cpp'
+          metrics_path: /metrics
+          static_configs:
+            - targets:
+                - qwen3-coder-fast
+                - swift-inkling-2-64k
+                - qwen3-coder-hq
+          relabel_configs:
+            # Pass target string as ?model=<alias>
+            - source_labels: [__address__]
+              target_label: __param_model
+            # Expose clean model label on time series
+            - source_labels: [__param_model]
+              target_label: model
+            # Route actual HTTP scrape to llama-server on 8081
+            - target_label: __address__
+              replacement: ${site.ip.openlinkhub}:8081
+
+
+        - job_name: 'strata'
+          metrics_path: /metrics
+          static_configs:
+            - targets: ['${site.ip.openlinkhub}:8080']
 
         - job_name: 'rclone-b2'
           scrape_interval: 15s
