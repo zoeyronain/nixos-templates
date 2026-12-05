@@ -2,7 +2,7 @@
 # Replaces Plex on CT 123 (Ubuntu, .241) and Jellyfin on CT 129 (Ubuntu, .38; the
 # *arr apps stay there).
 #
-#   Plex      :32400  data /var/lib/plex/Plex Media Server   (no nginx vhost)
+#   Plex      :32400  data /var/lib/plex/Plex Media Server   (edge: plex.<lab-domain>)
 #   Jellyfin  :8096   data /var/lib/jellyfin, config /var/lib/jellyfin/config,
 #                     cache /var/cache/jellyfin              (edge: jellyfin.<lab-domain>)
 #

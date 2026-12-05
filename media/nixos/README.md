@@ -7,7 +7,7 @@ stopped, onboot=0; its Fleet/orbit osquery agent was not moved).
 
 | Service  | Port  | Data                                              | Proxy                         |
 |----------|-------|---------------------------------------------------|-------------------------------|
-| Plex     | 32400 | `/var/lib/plex/Plex Media Server`                 | none (direct / Plex relay)    |
+| Plex     | 32400 | `/var/lib/plex/Plex Media Server`                 | `plex.<lab-domain>` (edge)    |
 | Jellyfin | 8096  | `/var/lib/jellyfin` (+ `config/`), `/var/cache/jellyfin` | edge: jellyfin.<lab-domain> |
 | Sonarr   | 8989  | `/var/lib/sonarr`                                 | none                          |
 | Radarr   | 7878  | `/var/lib/radarr`                                 | none                          |
