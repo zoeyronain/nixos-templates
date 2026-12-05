@@ -1,0 +1,12 @@
+# gitleaks: the default rules, minus files that are encrypted by design.
+# scripts/leak-check.sh separately verifies that everything in secrets/ is sops-encrypted.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "sops-encrypted secrets and their recipient lists"
+paths = [
+  '''^[^/]+/nixos/secrets/[^/]+$''',
+  '''(^|/)\.sops\.yaml$''',
+  '''(^|/)flake\.lock$''',
+]

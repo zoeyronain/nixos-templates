@@ -1,0 +1,15 @@
+# Who can decrypt secrets/*: you (admin age key in ~/.config/sops/age/keys.txt)
+# and VM 813 (its SSH host key, converted with ssh-to-age; sops-nix decrypts with
+# /etc/ssh/ssh_host_ed25519_key). After changing keys here, re-encrypt with
+# `sops updatekeys secrets/<file>` for each file.
+keys:
+  - &zastra age165rxfe0vfyxx0gr3ywemvn5rcp283rkjvnvpmlhld5rn8fvhfq5scvd9ae
+  # VM 813 "fluxer", ssh-keygen -lf: SHA256:q4lCG14TPuOAbw7C+CCBwmE/t160uNEchN+yVTZIRN0
+  - &fluxer age1u8qtfkhfsh6a8pndpez5qr9y97rvqcae3fc488j6z2yqcxyr4svsm5yphy
+
+creation_rules:
+  - path_regex: secrets/[^/]+$
+    key_groups:
+      - age:
+          - *zastra
+          - *fluxer
