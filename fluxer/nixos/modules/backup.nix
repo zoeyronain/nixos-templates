@@ -21,7 +21,7 @@
 let
   bucket = site.names.fluxerBackupBucket;
   keepDays = 30;
-  # Admin age key (same recipient as ../.sops.yaml's &zastra).
+  # Admin age key (same recipient as ../.sops.yaml's &admin; Vaultwarden: nixos-age/admin).
   recipient = "age165rxfe0vfyxx0gr3ywemvn5rcp283rkjvnvpmlhld5rn8fvhfq5scvd9ae";
   uid = toString config.apps.uid;
   docker = "${config.virtualisation.docker.rootless.package}/bin/docker";

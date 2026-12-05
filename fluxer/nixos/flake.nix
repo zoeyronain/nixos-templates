@@ -22,6 +22,12 @@
       flake = false;
     };
 
+    # Disk layout for installs with nixos-anywhere (modules/disk.nix).
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Pull-based deployment from the public repo (modules/gitops.nix).
     comin = {
       url = "github:nlewo/comin";
@@ -30,7 +36,7 @@
   };
 
   outputs =
-    { nixpkgs, home-manager, sops-nix, site, comin, ... }:
+    { nixpkgs, home-manager, sops-nix, site, comin, disko, ... }:
     let
       # Admin login on the box. Home Manager config lives in ./home/default.nix.
       username = "zastra";
@@ -46,6 +52,8 @@
           ./hosts/fluxer
           comin.nixosModules.comin
           ./modules/gitops.nix
+          disko.nixosModules.disko
+          ./modules/disk.nix
           sops-nix.nixosModules.sops
           home-manager.nixosModules.home-manager
           {

@@ -7,7 +7,8 @@ NixOS flakes for the homelab: one folder per host, `<name>/nixos`, each with its
 This repository is **public**. Two things keep it safe to publish:
 
 - **Secrets** are sops-encrypted in `<name>/nixos/secrets/`, readable only by the admin
-  age key and the host's own SSH host key (recipients in `<name>/nixos/.sops.yaml`).
+  age key and the host's own age key (recipients in `<name>/nixos/.sops.yaml`; the
+  private keys are in Vaultwarden).
 - **Site data** (LAN addresses, domains, e-mail addresses, the edge's nginx vhosts) lives
   in the private repo `zoeyronain/nixos-site`, which every flake takes as the input
   `site` and passes to its modules as the argument `site` (`site.ip.edge`,
@@ -21,8 +22,12 @@ This repository is **public**. Two things keep it safe to publish:
 | `<name>/nixos/` | the host's flake (hosts/, modules/, home/, scripts/) |
 | `<name>/nixos/modules/gitops.nix` | comin + sops-nix wiring, identical in every template |
 | `<name>/nixos/secrets/` | sops-encrypted files, linked to `/var/lib/secrets/<file>` on the host |
+| `scripts/age-keys.sh` | age keys in Vaultwarden + each host's `.sops.yaml` |
 | `scripts/pull-secrets.sh` | collect the hosts' live secrets into sops (you run it) |
-| `scripts/deploy.sh` | first deployment of a host from this machine |
+| `scripts/deploy.sh` | first deployment of a running host from this machine |
+| `scripts/install-vm.sh` | fresh install of a VM (amp, fluxer, incus) with nixos-anywhere |
+| `scripts/install-lxc.sh` | fresh Proxmox LXC from a template |
+| `installer/` | generic installer ISO for `install-vm.sh` (no secrets in it) |
 | `scripts/bump-site.sh` | update every flake's lock after a change to nixos-site |
 | `scripts/leak-check.sh` | the leak guard (git hooks + CI) |
 
@@ -34,19 +39,65 @@ gh repo clone zoeyronain/nixos-templates ~/projects/nixOS-templates
 cd ~/projects/nixOS-templates && scripts/setup-hooks.sh        # turn on the leak guard
 ```
 
-You need the admin age key at `~/.config/sops/age/keys.txt` to read or change secrets.
+## Keys
+
+| Key | Where | Used for |
+| --- | --- | --- |
+| admin age key | `~/.config/sops/age/keys.txt`, Vaultwarden `nixos-age/admin` | reading/editing every secret |
+| host age key | `/var/lib/sops-nix/key.txt` on the host, Vaultwarden `nixos-age/<name>` | sops-nix on that host |
+| deploy SSH key | `~/.ssh/nixos-deploy`, Vaultwarden `nixos-deploy/ssh` | every script's SSH login (as `zastra`, or `root` on the installer and pve) |
+
+`scripts/age-keys.sh` creates missing host keys in Vaultwarden, stores the admin and
+deploy keys there if they are not yet, restores them on a new machine, and writes
+each host's `.sops.yaml` (recipients: admin + host). It needs the Bitwarden CLI unlocked
+against your Vaultwarden:
+
+```bash
+bw config server https://vault.<id-domain> && bw login     # once
+export BW_SESSION="$(bw unlock --raw)"
+scripts/age-keys.sh
+```
+
+The deploy key is authorised for the admin user by `gitops.nix` (`gitops.deployKey`) and
+for root by the installer ISO. The scripts log in with it only (`ssh -F none -i
+~/.ssh/nixos-deploy`), never with your other keys. A running host learns it from its
+first deploy of these configs, so that one run needs `BOOTSTRAP_SSH=1` (your usual key).
+For `install-lxc.sh`, add `~/.ssh/nixos-deploy.pub` to root's `authorized_keys` on pve.
+
 Nix fetches the private `site` input with your GitHub CLI token; the scripts set
 `NIX_CONFIG="access-tokens = github.com=$(gh auth token)"` for you. For plain `nix`
 commands, export that yourself.
 
-## Moving a host to comin (once per host)
+## Moving a running host to comin (once per host)
 
 ```bash
-scripts/pull-secrets.sh <name>          # host secrets + .sops.yaml + nix-access-tokens
-git add <name>/nixos && git commit -m "<name>: secrets in sops" && git push
-scripts/deploy.sh <name> test           # optional dry run on the host
-scripts/deploy.sh <name>                # switch; from now on comin follows main
+scripts/age-keys.sh <name>                            # host key + .sops.yaml
+BOOTSTRAP_SSH=1 scripts/pull-secrets.sh <name>        # host secrets + nix-access-tokens
+git switch -c <name>-secrets && git add <name>/nixos && git commit -m "<name>: secrets in sops"
+git push -u origin <name>-secrets                     # open a PR, merge it
+BOOTSTRAP_SSH=1 scripts/deploy.sh <name>              # installs the age key, switches
 ```
+
+From then on comin follows main, and the host accepts the deploy key (no more
+`BOOTSTRAP_SSH`). `deploy.sh <name> test` activates without making it the boot default.
+
+## Installing a host from scratch
+
+The host's age key goes in at install time, so its secrets work on the first boot.
+It never enters the Nix store or an image.
+
+- **VM** (amp, fluxer, incus; `modules/disk.nix` holds the disko layout):
+  `nix build ./installer`, boot the VM from `result/iso/*.iso`, then
+  `scripts/install-vm.sh <name> <installer-address>`. It lists the disks and erases the
+  `/dev/disk/by-id/...` one you confirm, then runs nixos-anywhere with the key as
+  `--extra-files`.
+- **LXC** (the rest): `scripts/install-lxc.sh <name> <vmid>` builds the container
+  template, creates the CT on pve (stopped), writes the key into its root filesystem, and
+  starts it with `START=1`. Host-specific options (mount points, devices) go in
+  `EXTRA_PCT_ARGS`; see the template's README.
+
+Both need the Bitwarden CLI unlocked; secrets must already be in the repo
+(`pull-secrets.sh` from the old host, or `sops` by hand).
 
 `pull-secrets.sh` asks once for a fine-grained GitHub token (owner zoeyronain, only
 repository nixos-site, Contents: read-only). It is stored encrypted for every host as
@@ -72,8 +123,10 @@ The per-template READMEs describe how each host was migrated, including the old
 - **Change site data**: edit `site.nix` (or a vhost) in nixos-site, `./gen-vars.sh`,
   commit, push; then `scripts/bump-site.sh` here, commit the locks, push. If
   `denylist.txt` changed: `gh secret set LEAK_DENYLIST -R zoeyronain/nixos-templates < ~/projects/nixos-site/denylist.txt`.
-- **New host key** (reinstalled host): `scripts/pull-secrets.sh <name>` rewrites
-  `.sops.yaml` and re-keys the existing secrets.
+- **Reinstalled host**: nothing to re-key; the host gets the same age key from
+  Vaultwarden. To rotate a host's key, delete `nixos-age/<name>` in Vaultwarden, run
+  `scripts/age-keys.sh <name>` (new key, re-keys the secrets), commit, then put the new
+  key on the host (`sudo rm /var/lib/sops-nix/key.txt` there, then `scripts/deploy.sh <name>`).
 
 ## Leak guard
 

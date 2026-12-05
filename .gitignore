@@ -11,6 +11,7 @@
 !/.githooks/**
 !/.github/**
 !/scripts/**
+!/installer/**
 
 # Build outputs and local state inside the flakes
 result

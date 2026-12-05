@@ -2,7 +2,7 @@
 #
 # - comin follows the public nixos-templates repo (main branch) and switches to
 #   nixosConfigurations.<hostName> from <hostName>/nixos whenever it changes.
-# - sops-nix decrypts ../secrets/* with this host's SSH host key. By default every
+# - sops-nix decrypts ../secrets/* with this host's age key. By default every
 #   file there is a whole-file (binary) secret, linked to /var/lib/secrets/<file>,
 #   the path the service modules read. Create/refresh them with
 #   ../../scripts/pull-secrets.sh; recipients are in ../.sops.yaml.
@@ -11,6 +11,7 @@
 {
   config,
   lib,
+  username,
   ...
 }:
 let
@@ -29,6 +30,13 @@ in
       type = lib.types.str;
       default = "https://github.com/zoeyronain/nixos-templates.git";
       description = "Public repository comin deploys from.";
+    };
+    deployKey = lib.mkOption {
+      type = lib.types.str;
+      # ~/.ssh/nixos-deploy on the admin machine (private key also in Vaultwarden:
+      # nixos-deploy/ssh). Used only by scripts/ and the installer ISO.
+      default = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILmnnwMAdwBPcdWUbn35JcEFy2tJkHD7XdYkdCBkwAzg nixos-deploy";
+      description = "SSH key the deployment scripts log in with (as the admin user, which has passwordless sudo).";
     };
     binarySecrets = lib.mkOption {
       type = lib.types.listOf lib.types.str;
@@ -58,6 +66,8 @@ in
   };
 
   config = {
+    users.users.${username}.openssh.authorizedKeys.keys = [ cfg.deployKey ];
+
     services.comin = {
       enable = true;
       remotes = [
@@ -71,7 +81,12 @@ in
     };
 
     sops = {
-      age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+      # The host's own age key (Vaultwarden: nixos-age/<hostName>), put there by
+      # scripts/install-vm.sh / install-lxc.sh / deploy.sh. sops-nix fails every
+      # secret while it is missing, so it must exist before this config is first
+      # activated.
+      age.keyFile = "/var/lib/sops-nix/key.txt";
+      age.sshKeyPaths = [ ];
       gnupg.sshKeyPaths = [ ];
       secrets = lib.genAttrs (builtins.filter (f: builtins.elem f present) cfg.binarySecrets) (
         f:
