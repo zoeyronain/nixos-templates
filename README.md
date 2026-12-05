@@ -50,12 +50,19 @@ cd ~/projects/nixOS-templates && scripts/setup-hooks.sh        # turn on the lea
 
 `scripts/age-keys.sh` creates missing host keys in Vaultwarden, stores the admin and
 deploy keys there if they are not yet, restores them on a new machine, and writes
-each host's `.sops.yaml` (recipients: admin + host). It needs the Bitwarden CLI unlocked
-against your Vaultwarden:
+each host's `.sops.yaml` (recipients: admin + host).
+
+The keys live in a **dedicated Vaultwarden account** (folder `nixos`), not a personal
+one, so a session the scripts (or an agent running them) hold opens nothing else. The
+CLI keeps that account in its own profile directory, `NIXOS_BW_DIR` (default
+`~/.config/bw-nixos`); `scripts/lib-vault.sh` points every `bw` call there and uses
+`NIXOS_BW_SESSION` (falling back to `BW_SESSION`):
 
 ```bash
-bw config server https://vault.<id-domain> && bw login     # once
-export BW_SESSION="$(bw unlock --raw)"
+export BITWARDENCLI_APPDATA_DIR=~/.config/bw-nixos
+bw config server https://vault.<id-domain> && bw login <nixos account email>   # once
+export NIXOS_BW_SESSION="$(bw unlock --raw)"
+unset BITWARDENCLI_APPDATA_DIR
 scripts/age-keys.sh
 ```
 

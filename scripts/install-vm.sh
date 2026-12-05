@@ -16,7 +16,7 @@
 # 4. Remove the ISO and boot: the host comes up on its static address and comin takes
 #    over from the repo's main branch.
 #
-# Needs an unlocked Bitwarden CLI (export BW_SESSION="$(bw unlock --raw)").
+# Needs the nixos Vaultwarden account unlocked (NIXOS_BW_SESSION; see scripts/lib-vault.sh).
 set -euo pipefail
 
 if ! command -v bw >/dev/null || ! command -v jq >/dev/null; then
