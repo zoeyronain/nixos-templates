@@ -7,11 +7,17 @@
 # For each host it:
 #   1. picks the SSH login: the deploy key if the host already accepts it, otherwise
 #      your usual key (BOOTSTRAP_SSH=1; this deploy authorises the deploy key)
-#   2. asks: deploy / test first / skip / quit
+#   2. asks: deploy / test first / skip / quit. Your answer at the first host
+#      (deploy or test first) is reused for the rest of the run without asking
+#      again; skip and quit only ever apply to that one host. Set
+#      ROLLOUT_ACTION=deploy or ROLLOUT_ACTION=test to skip the question entirely.
 #   3. runs scripts/deploy.sh (installs the age key from Vaultwarden if missing, switches)
 #   4. checks the host with the deploy key: sops secrets installed, comin running,
 #      no failed units, reboot needed or not
 #   5. records it as done, so a rerun carries on where you stopped
+#
+# With a reused answer it carries straight on to the next host, but it still stops
+# and asks whenever something goes wrong (unreachable, failed deploy, failed check).
 #
 # Done hosts are listed in ~/.local/state/nixos-templates/rollout-done (delete a line
 # to do that host again). Run it from an up-to-date main, with the Bitwarden CLI
@@ -29,8 +35,10 @@ cd "$(dirname "$0")/.."
 # and Vaultwarden last, since the age keys come from it.
 ORDER=(
   thelounge nitter uptimekuma twingate-connector immich media nextcloud
-  amp fluxer incus monitoring authentik technitium pihole edge vaultwarden
+  amp fluxer monitoring authentik technitium pihole edge vaultwarden
 )
+# Not incus: the live one is the libvirt VM on the desktop, updated with
+# incus/nixos/scripts/libvirt-define.sh (see scripts/deploy.sh).
 if [ $# -gt 0 ]; then ORDER=("$@"); fi
 
 state="${XDG_STATE_HOME:-$HOME/.local/state}/nixos-templates/rollout-done"
@@ -92,6 +100,14 @@ exit $ok
 EOF
 }
 
+# The answer reused for every host after the first: d (deploy) or t (test first).
+case "${ROLLOUT_ACTION:-}" in
+"") auto="" ;;
+d | deploy) auto=d ;;
+t | test) auto=t ;;
+*) echo "error: ROLLOUT_ACTION must be deploy or test" >&2; exit 1 ;;
+esac
+
 done_count=0
 for t in "${ORDER[@]}"; do
   [ -f "$t/nixos/flake.nix" ] || { echo "no template $t - skipped" >&2; continue; }
@@ -113,16 +129,31 @@ for t in "${ORDER[@]}"; do
     continue
   fi
 
-  case "$(ask "[d]eploy, [t]est first, [s]kip, [q]uit?" dtsq)" in
+  if [ -n "$auto" ]; then
+    choice="$auto"
+    echo "  $( [ "$auto" = d ] && echo deploy || echo "test first") (your first answer; Ctrl-C to stop)"
+  else
+    choice="$(ask "[d]eploy, [t]est first, [s]kip, [q]uit? (deploy/test is then used for every host)" dtsq)"
+    case "$choice" in d | t) auto="$choice" ;; esac
+  fi
+  case "$choice" in
   q) break ;;
   s) continue ;;
   t)
-    BOOTSTRAP_SSH=$boot scripts/deploy.sh "$t" test || echo "  test activation FAILED (see above)"
-    verify "$target" || true
-    case "$(ask "Looks right? [d]eploy for real, [s]kip, [q]uit:" dsq)" in
-    s) continue ;;
-    q) break ;;
-    esac
+    tested=0
+    if BOOTSTRAP_SSH=$boot scripts/deploy.sh "$t" test; then
+      verify "$target" && tested=1
+    else
+      echo "  test activation FAILED (see above)"
+    fi
+    if [ "$tested" = 1 ]; then
+      echo "  test looks right - switching for real"
+    else
+      case "$(ask "Problems in the test. [d]eploy anyway, [s]kip, [q]uit:" dsq)" in
+      s) continue ;;
+      q) break ;;
+      esac
+    fi
     ;;
   esac
 
@@ -145,7 +176,6 @@ for t in "${ORDER[@]}"; do
     q) break ;;
     esac
   fi
-  [ "$(ask "Next host? [y]es / [q]uit:" yq)" = q ] && break
 done
 
 bold "Done: $done_count of ${#ORDER[@]} hosts (list: $state)"

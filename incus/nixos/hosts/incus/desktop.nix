@@ -28,6 +28,13 @@ let
   lanMac = "52:54:00:50:00:01";
 in
 {
+  # This VM boots the kernel from the desktop's /nix/store and is updated from there
+  # (scripts/libvirt-define.sh, then restart the VM), not in place. comin would build
+  # nixosConfigurations.incus, the Proxmox image with GRUB on an EFI partition, and fail
+  # on this BIOS VM's whole-disk ext4 root, so it stays off here. sops-nix still works:
+  # the age key is at /var/lib/sops-nix/key.txt on the guest's qcow2.
+  services.comin.enable = lib.mkForce false;
+
   virtualisation.vmVariant = {
     virtualisation = {
       cores = lib.mkForce 12;
