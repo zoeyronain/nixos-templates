@@ -28,6 +28,7 @@ This repository is **public**. Two things keep it safe to publish:
 | `scripts/rollout.sh` | `deploy.sh` for every host in turn, with a health check after each |
 | `scripts/install-vm.sh` | fresh install of a VM (amp, fluxer, incus) with nixos-anywhere |
 | `scripts/install-lxc.sh` | fresh Proxmox LXC from a template |
+| `scripts/install-lxc.fish` | fish front end: runs `bwunlock_nixos` if the vault is locked; `--tmp` (migration address), `--start` |
 | `installer/` | generic installer ISO for `install-vm.sh` (no secrets in it) |
 | `scripts/bump-site.sh` | update every flake's lock after a change to nixos-site |
 | `scripts/leak-check.sh` | the leak guard (git hooks + CI) |
