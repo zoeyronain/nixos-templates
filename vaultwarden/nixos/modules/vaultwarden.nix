@@ -42,5 +42,6 @@ in
     "d /var/lib/secrets 0700 root root -"
   ];
 
-  networking.firewall.allowedTCPPorts = [ port ];
+  # Reverse-proxied by the edge; reachable from the LAN only.
+  firewall.allowFrom = [ { source = site.lan.cidr; tcp = [ port ]; } ];
 }

@@ -8,7 +8,7 @@
 #
 # Not included: kitinerary-extractor (booking-confirmation import). The Debian CT
 # never had it installed either; add kdePackages.kitinerary if that is wanted.
-{ pkgs, ... }:
+{ pkgs, site, ... }:
 let
   stateDir = "/var/lib/trek";
   trek = pkgs.callPackage ../pkgs/trek.nix { inherit stateDir; };
@@ -107,5 +107,6 @@ in
     '')
   ];
 
-  networking.firewall.allowedTCPPorts = [ 3000 ];
+  # Reverse-proxied by the edge; reachable from the LAN only.
+  firewall.allowFrom = [ { source = site.lan.cidr; tcp = [ 3000 ]; } ];
 }

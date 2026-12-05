@@ -7,7 +7,7 @@
 #   /var/lib/private/nitter/hmac            hmacKey for signed media URLs; the module
 #                                           generates one if missing (migrated here)
 # The cache is a local Redis (services.redis.servers.nitter, 127.0.0.1:6379).
-{ pkgs, site, ... }:
+{ config, pkgs, site, ... }:
 let
   nitter = pkgs.callPackage ../pkgs/nitter.nix { };
 in
@@ -15,7 +15,6 @@ in
   services.nitter = {
     enable = true;
     package = nitter;
-    openFirewall = true;
     sessionsFile = "/var/lib/secrets/nitter-sessions.jsonl";
     redisCreateLocally = true;
 
@@ -76,4 +75,7 @@ in
   systemd.services.nitter.unitConfig.ConditionPathExists = "/var/lib/secrets/nitter-sessions.jsonl";
 
   systemd.tmpfiles.rules = [ "d /var/lib/secrets 0700 root root -" ];
+
+  # Reverse-proxied by the edge; reachable from the LAN only.
+  firewall.allowFrom = [ { source = site.lan.cidr; tcp = [ config.services.nitter.server.port ]; } ];
 }
