@@ -25,6 +25,7 @@ This repository is **public**. Two things keep it safe to publish:
 | `scripts/age-keys.sh` | age keys in Vaultwarden + each host's `.sops.yaml` |
 | `scripts/pull-secrets.sh` | collect the hosts' live secrets into sops (you run it) |
 | `scripts/deploy.sh` | first deployment of a running host from this machine |
+| `scripts/rollout.sh` | `deploy.sh` for every host in turn, with a health check after each |
 | `scripts/install-vm.sh` | fresh install of a VM (amp, fluxer, incus) with nixos-anywhere |
 | `scripts/install-lxc.sh` | fresh Proxmox LXC from a template |
 | `installer/` | generic installer ISO for `install-vm.sh` (no secrets in it) |
