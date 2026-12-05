@@ -64,6 +64,7 @@ in
     # first-start admin seed: the users are already in the database.
     environment = {
       NODE_ENV = "production";
+      LANG = "C.UTF-8"; # as upstream's image (5.2)
       HOST = "0.0.0.0";
       PORT = "3000";
       TZ = "UTC";
