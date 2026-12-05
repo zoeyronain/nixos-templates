@@ -2,7 +2,8 @@
 
 NixOS flakes for the homelab: one folder per host, `<name>/nixos`, each with its own
 `flake.nix` exposing `nixosConfigurations.<name>`. Hosts deploy themselves with
-[comin](https://github.com/nlewo/comin) from this repo's `main` branch.
+[comin](https://github.com/nlewo/comin) from this repo's `built` branch (`main`, once
+`scripts/cache-build.sh` has built it into the LAN cache).
 
 This repository is **public**. Two things keep it safe to publish:
 
@@ -129,12 +130,13 @@ The per-template READMEs describe how each host was migrated, including the old
 - **Merging**: a PR with the `automerge` label, opened by the repo owner, merges itself
   once every `leak-check` run on its head commit passes (`.github/workflows/automerge.yml`;
   nixos-site has the same). Leave the label off to review and merge by hand.
-- **Change a host**: edit, commit, push. comin polls on a per-host period of 5-25
-  minutes (`gitops.pollPeriod`, from a hash of the host name, so hosts don't all build
-  at once on pve), then builds `<name>/nixos` on the host at idle CPU/IO priority and
-  switches (`journalctl -u comin -f` to watch). A commit that changes several
-  templates reaches its hosts spread over up to ~25 minutes. To deploy one host right
-  away: `sudo systemctl restart comin` there (or `scripts/deploy.sh`).
+- **Change a host**: edit, commit, push (merge to main). `scripts/cache-build.sh` on
+  the admin machine builds every host's system for the commit into the LAN cache
+  (`cache/nixos`), then moves the `built` branch to it; comin on each host follows
+  `built`, polls every 60 s, downloads the system and switches (`journalctl -u comin -f`
+  to watch). Roughly: build time on the admin machine + a minute. A commit that does
+  not build never reaches `built`; while the admin machine is off nothing deploys
+  (`scripts/deploy.sh <name>` still does). Build log: `journalctl --user -u cache-build`.
 - **Change a secret**: `sops <name>/nixos/secrets/<file>` (for whole-file secrets:
   `sops edit --input-type binary --output-type binary <file>`), commit, push. To restart
   a service when its secret changes, list it in `gitops.restartUnits` in the host's config.

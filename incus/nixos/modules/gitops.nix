@@ -8,12 +8,15 @@
 #   ../../scripts/pull-secrets.sh; recipients are in ../.sops.yaml.
 # - ../secrets/nix-access-tokens (if present) lets Nix fetch the private `site`
 #   input (LAN addresses and domains), for comin's builds on this host.
-# - Rollouts are staggered so the hosts don't all build at once on pve: each host
-#   polls on its own period (gitops.pollPeriod, 5-25 min from a hash of its name),
-#   and nix-daemon builds at idle CPU/IO priority, one derivation at a time.
+# - Hosts don't build their own systems: comin follows the `built` branch, which
+#   scripts/cache-build.sh on the admin machine moves only after it has built every
+#   host's system for that commit and put it in the LAN cache (../../cache/nixos).
+#   The cache is a substituter here, so comin downloads. If it misses or is down,
+#   nix-daemon builds at idle CPU/IO priority, one derivation at a time.
 {
   config,
   lib,
+  site,
   username,
   ...
 }:
@@ -26,23 +29,28 @@ let
     else
       [ ];
   tokenFile = "nix-access-tokens";
-  # 300-1500 s, stable per host name.
-  hashedPeriod =
-    300
-    + lib.mod (lib.fromHexString (
-      builtins.substring 0 8 (builtins.hashString "sha256" config.networking.hostName)
-    )) 1201;
 in
 {
   options.gitops = {
-    pollPeriod = lib.mkOption {
-      type = lib.types.ints.positive;
-      default = hashedPeriod;
-      defaultText = lib.literalExpression "300-1500, from a hash of networking.hostName";
+    branch = lib.mkOption {
+      type = lib.types.str;
+      default = "built";
       description = ''
-        Seconds between comin's polls of the repository. Different on every host so
-        a push to main is picked up (and built) at different times, not all at once.
+        Branch comin deploys. `built` trails main: scripts/cache-build.sh moves it once a
+        commit's systems are all in the LAN cache. "main" deploys without waiting (and
+        builds here).
       '';
+    };
+    cache = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = "http://${site.ip.cache}:5000";
+      description = "LAN binary cache (harmonia, CT 821); null to not use it.";
+    };
+    cachePublicKey = lib.mkOption {
+      type = lib.types.str;
+      # Private half: ../../cache/nixos/secrets/cache-signing-key.
+      default = "nixos-cache-1:n/vz91eMBwz2kdpuNcu+o7i6dpS+mg/9mqXQn6PyucI=";
+      description = "Key the LAN cache signs with.";
     };
 
     repository = lib.mkOption {
@@ -93,8 +101,7 @@ in
         {
           name = "origin";
           url = cfg.repository;
-          branches.main.name = "main";
-          poller.period = cfg.pollPeriod;
+          branches.main.name = cfg.branch;
         }
       ];
       repositorySubdir = "${config.networking.hostName}/nixos";
@@ -121,11 +128,22 @@ in
       );
     };
 
-    # comin's builds yield to the services (LXCs share pve's kernel, so this holds
-    # across containers too). Deploys from scripts/deploy.sh build elsewhere.
+    nix.settings = lib.mkMerge [
+      (lib.mkIf (cfg.cache != null) {
+        substituters = [ cfg.cache ];
+        trusted-public-keys = [ cfg.cachePublicKey ];
+        # A cache that is off or unreachable costs seconds, not a failed deploy: nix
+        # then builds what it cannot download.
+        connect-timeout = 5;
+        fallback = true;
+      })
+      # Builds that still happen here: one derivation at a time...
+      { max-jobs = lib.mkDefault 1; }
+    ];
+    # ...at idle priority, so they yield to the services (LXCs share pve's kernel, so
+    # this holds across containers). Deploys from scripts/deploy.sh build elsewhere.
     nix.daemonCPUSchedPolicy = lib.mkDefault "idle";
     nix.daemonIOSchedClass = lib.mkDefault "idle";
-    nix.settings.max-jobs = lib.mkDefault 1;
 
     # `!include` skips a missing file, so the first deploy works before the
     # secret exists; after that the daemon (and comin) can fetch `site`.
