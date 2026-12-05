@@ -8,6 +8,9 @@
 #   ../../scripts/pull-secrets.sh; recipients are in ../.sops.yaml.
 # - ../secrets/nix-access-tokens (if present) lets Nix fetch the private `site`
 #   input (LAN addresses and domains), for comin's builds on this host.
+# - Rollouts are staggered so the hosts don't all build at once on pve: each host
+#   polls on its own period (gitops.pollPeriod, 5-25 min from a hash of its name),
+#   and nix-daemon builds at idle CPU/IO priority, one derivation at a time.
 {
   config,
   lib,
@@ -23,9 +26,25 @@ let
     else
       [ ];
   tokenFile = "nix-access-tokens";
+  # 300-1500 s, stable per host name.
+  hashedPeriod =
+    300
+    + lib.mod (lib.fromHexString (
+      builtins.substring 0 8 (builtins.hashString "sha256" config.networking.hostName)
+    )) 1201;
 in
 {
   options.gitops = {
+    pollPeriod = lib.mkOption {
+      type = lib.types.ints.positive;
+      default = hashedPeriod;
+      defaultText = lib.literalExpression "300-1500, from a hash of networking.hostName";
+      description = ''
+        Seconds between comin's polls of the repository. Different on every host so
+        a push to main is picked up (and built) at different times, not all at once.
+      '';
+    };
+
     repository = lib.mkOption {
       type = lib.types.str;
       default = "https://github.com/zoeyronain/nixos-templates.git";
@@ -75,6 +94,7 @@ in
           name = "origin";
           url = cfg.repository;
           branches.main.name = "main";
+          poller.period = cfg.pollPeriod;
         }
       ];
       repositorySubdir = "${config.networking.hostName}/nixos";
@@ -100,6 +120,12 @@ in
         // (cfg.secretOptions.${f} or { })
       );
     };
+
+    # comin's builds yield to the services (LXCs share pve's kernel, so this holds
+    # across containers too). Deploys from scripts/deploy.sh build elsewhere.
+    nix.daemonCPUSchedPolicy = lib.mkDefault "idle";
+    nix.daemonIOSchedClass = lib.mkDefault "idle";
+    nix.settings.max-jobs = lib.mkDefault 1;
 
     # `!include` skips a missing file, so the first deploy works before the
     # secret exists; after that the daemon (and comin) can fetch `site`.
