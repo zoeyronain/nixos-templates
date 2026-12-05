@@ -8,8 +8,8 @@ admin machine) instead of twenty.
 ## How a commit reaches the hosts
 
 1. You merge to `main`.
-2. `scripts/cache-build.sh` on the admin machine (a systemd user timer, see
-   `scripts/cache-build.service`) sees the new commit, builds every
+2. `scripts/cache-build.sh` on the admin machine (a systemd user timer; install steps
+   at the top of the script) sees the new commit, builds every
    `nixosConfigurations.<name>`, copies the closures here with `nix copy`, and pins each
    as `/nix/var/nix/profiles/cache/<name>` (a profile, so rollbacks stay too).
 3. Only when all of that worked does it move the `built` branch to the commit.

@@ -7,8 +7,13 @@
 #   scripts/cache-build.sh            one pass; does nothing if built == main
 #   FORCE=1 scripts/cache-build.sh    rebuild main even if it is built or failed before
 #
-# Run by the systemd user timer scripts/cache-build.timer (every 2 min). It works in
-# its own clone, $XDG_CACHE_HOME/nixos-cache-build/repo, never in your checkout.
+# Run by the systemd user timer scripts/cache-build.timer (every 2 min), from its own
+# clone, ~/.cache/nixos-cache-build/repo (never your checkout), which each run moves
+# to the commit it builds, so the script and units update themselves. Install once:
+#   git clone https://github.com/zoeyronain/nixos-templates ~/.cache/nixos-cache-build/repo
+#   ln -s ~/.cache/nixos-cache-build/repo/scripts/cache-build.{service,timer} ~/.config/systemd/user/
+#   systemctl --user daemon-reload && systemctl --user enable --now cache-build.timer
+# Watch: journalctl --user -u cache-build -f
 # All-or-nothing: if any host fails to build or the copy fails, `built` stays where it
 # was and the commit is marked failed (skipped until main moves on, or FORCE=1).
 #
@@ -16,8 +21,10 @@
 # key (~/.ssh/nixos-deploy) for the cache CT, ~/projects/nixos-site/site-vars.sh.
 set -euo pipefail
 
+# Everything in main(): the run checks out a new revision of this very file.
+main() {
 self=$(cd "$(dirname "$0")" && pwd)
-work=${XDG_CACHE_HOME:-$HOME/.cache}/nixos-cache-build
+work=$HOME/.cache/nixos-cache-build
 repo_url=https://github.com/zoeyronain/nixos-templates.git
 mkdir -p "$work/out" "$work/failed"
 exec 9>"$work/lock"
@@ -81,3 +88,5 @@ ssh -o BatchMode=yes "$cache" "$pins"
 git_ push -q origin "$main:refs/heads/built"
 rm -f "$work/failed/$main"
 echo "built -> ${main:0:12} (${#hosts[@]} hosts)"
+}
+main "$@"
