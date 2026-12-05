@@ -105,6 +105,13 @@ in
           static_configs:
             - targets: ["${site.ip.openlinkhub}:27003"]
 
+        - job_name: "nvidia-smi"
+          scrape_interval: 30s
+          scheme: http
+          metrics_path: /metrics
+          static_configs:
+            - targets: ["${site.ip.openlinkhub}:9835"]
+
       otlp:
         keep_identifying_resource_attributes: true
         promote_resource_attributes:
