@@ -53,7 +53,11 @@ placed in `Backups/`. Friendly names set via `ADSModule/UpdateInstanceInfo`.
 
 Open item: the instances' web UIs are bound to `0.0.0.0` (VM 145: `127.0.0.1`).
 `ampinstmgr RebindInstance` would not take arguments here; change it in ADS (instance
-settings) if it matters. AMP's firewall sync opens 8081-8084 once instances run.
+settings) if it matters. They are not opened in the firewall: ADS reaches them over localhost.
+
+Firewall: firewalld (`modules/firewall.nix`). AMP's own firewall sync is off (nix-amp
+supports it only with iptables), so the instances' ports are listed in `modules/amp.nix`;
+a new instance or changed port has to be added there.
 
 The copied webhook/email plugin settings are live: starting an instance here sends
 the same notifications VM 145 does.

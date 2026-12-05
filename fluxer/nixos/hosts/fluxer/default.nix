@@ -3,6 +3,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/apps.nix
+    ../../modules/firewall.nix
     ../../modules/fluxer.nix
     ../../modules/bots.nix
     ../../modules/backup.nix

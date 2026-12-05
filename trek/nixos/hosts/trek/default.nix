@@ -3,6 +3,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/trek.nix
+    ../../modules/firewall.nix
   ];
 
   networking.hostName = "trek";

@@ -110,7 +110,16 @@ in
   };
 
   # Bot web/API ports: LAN only (the edge proxies fluxy, bifrost, FishingBucket).
-  networking.firewall.extraInputRules = ''
-    ip saddr ${lan} tcp dport { 3000, 4000, 5005, 8088, 9092 } accept
-  '';
+  firewall.allowFrom = [
+    {
+      source = lan;
+      tcp = [
+        3000
+        4000
+        5005
+        8088
+        9092
+      ];
+    }
+  ];
 }

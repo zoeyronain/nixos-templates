@@ -3,6 +3,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/bookstack.nix
+    ../../modules/firewall.nix
   ];
 
   networking.hostName = "bookstack";

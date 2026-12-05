@@ -17,7 +17,7 @@
 # generated once into /var/lib/secrets/amp-admin-password (root 0600). No licence
 # is configured here: it is entered in the ADS web UI (a second licence; the old VM
 # keeps its own).
-{ lib, pkgs, ... }:
+{ lib, pkgs, site, ... }:
 let
   adminPasswordFile = "/var/lib/secrets/amp-admin-password";
 in
@@ -34,6 +34,9 @@ in
       createInContainers = false; # native instances, like VM 145
       allowAnalytics = false;
     };
+    # nix-amp's sync only works with the iptables backend; firewalld is used here
+    # (modules/firewall.nix), so the instances' ports are declared below instead.
+    firewallSync.enable = false;
   };
 
   # Java at the paths the old instances' configs use.
@@ -57,7 +60,48 @@ in
     '';
   };
 
-  # ADS web UI; AMP's own firewall sync (enabled by default) opens the instances'
-  # declared game ports.
-  networking.firewall.allowedTCPPorts = [ 8080 ];
+  # Ports of the instances (read from their configs on 2026-12-04). A new instance or
+  # a changed port must be added here: AMP no longer opens ports itself.
+  #   ADS01       web 8080 (the edge proxies amp.<mc-domain>)
+  #   Velocity01  proxy 25565 (Vanilla01 and Hardcore01 sit behind it on localhost),
+  #               Geyser 19132/udp, voice chat 24456/udp, Plan 8804
+  #   Vanilla01   BlueMap 9503 and ImageFrame 8517 (the edge proxies both),
+  #               UnifiedMetrics 9100
+  #   Hardcore01  BlueMap 9502, UnifiedMetrics 9101
+  #   FTB01       game 25568 (not behind the proxy)
+  #   all four    AMP SFTP 2224-2227
+  # The instances' own web ports (8081-8084) are reached by ADS over localhost.
+  networking.firewall = {
+    allowedTCPPorts = [
+      8080
+      25565
+      25568
+    ];
+    allowedUDPPorts = [
+      19132
+      24456
+    ];
+  };
+  firewall.allowFrom = [
+    {
+      source = site.lan.cidr;
+      tcp = [
+        8804
+        9502
+        9503
+        8517
+        2224
+        2225
+        2226
+        2227
+      ];
+    }
+    {
+      source = site.ip.monitoring;
+      tcp = [
+        9100
+        9101
+      ];
+    }
+  ];
 }

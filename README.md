@@ -21,6 +21,7 @@ This repository is **public**. Two things keep it safe to publish:
 | --- | --- |
 | `<name>/nixos/` | the host's flake (hosts/, modules/, home/, scripts/) |
 | `<name>/nixos/modules/gitops.nix` | comin + sops-nix wiring, identical in every template |
+| `<name>/nixos/modules/firewall.nix` | firewalld (nftables), identical in every template: `allowedTCPPorts`/`allowedUDPPorts` for everyone, `firewall.allowFrom` for given sources, SSH always |
 | `<name>/nixos/secrets/` | sops-encrypted files, linked to `/var/lib/secrets/<file>` on the host |
 | `scripts/age-keys.sh` | age keys in Vaultwarden + each host's `.sops.yaml` |
 | `scripts/pull-secrets.sh` | collect the hosts' live secrets into sops (you run it) |

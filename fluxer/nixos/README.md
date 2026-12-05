@@ -47,7 +47,7 @@ admin Voice Servers check, and a first `bk` (see Open items).
   `apps.secrets` (sops -> `/run/secrets/<name>`, only declared once the file
   exists) and `apps.projects` (compose project -> user unit `compose-<name>`,
   skipped while its secrets are missing). Helpers: `appc <project> <compose args>`,
-  `appsdocker <docker args>`. nftables firewall.
+  `appsdocker <docker args>`. firewalld on nftables (`modules/firewall.nix`).
 - `modules/fluxer.nix`: the Fluxer compose file (generated), non-secret overrides
   (`FLUXER_EDGE_MODE=proxy`, upgrade hint).
 - `modules/bots.nix`: the bots' projects; their `.env`/`config.json` are links to

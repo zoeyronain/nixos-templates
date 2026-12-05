@@ -3,6 +3,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/mysql.nix
+    ../../modules/firewall.nix
   ];
 
   networking.hostName = "mysql";

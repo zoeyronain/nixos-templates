@@ -3,6 +3,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/nextcloud.nix
+    ../../modules/firewall.nix
     ../../modules/collabora.nix
     ../../modules/ddclient-cloudflare.nix
   ];

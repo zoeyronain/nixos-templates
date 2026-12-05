@@ -64,7 +64,11 @@ in
     singleTransaction = true;
   };
 
-  networking.firewall.extraCommands = ''
-    iptables -A nixos-fw -p tcp -s ${site.lan.cidr} --dport 3306 -j nixos-fw-accept
-  '';
+  # 3306 for the LAN only (modules/firewall.nix).
+  firewall.allowFrom = [
+    {
+      source = site.lan.cidr;
+      tcp = [ 3306 ];
+    }
+  ];
 }

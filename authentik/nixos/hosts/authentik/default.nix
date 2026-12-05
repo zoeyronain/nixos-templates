@@ -3,6 +3,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/authentik.nix
+    ../../modules/firewall.nix
     ../../modules/ddclient-cloudflare.nix
   ];
 

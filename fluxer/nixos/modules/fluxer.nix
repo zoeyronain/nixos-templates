@@ -64,10 +64,13 @@ in
 
   # 8080 only from the edge: Fluxer trusts the client address a private-network
   # peer sends, so anything else reaching 8080 could pose as any visitor.
+  firewall.allowFrom = [
+    {
+      source = edge;
+      tcp = [ 8080 ];
+    }
+  ];
   networking.firewall = {
-    extraInputRules = ''
-      ip saddr ${edge} tcp dport 8080 accept
-    '';
     allowedTCPPorts = [ 7881 ];
     allowedUDPPorts = [ 7882 ];
   };

@@ -3,6 +3,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/amp.nix
+    ../../modules/firewall.nix
   ];
 
   networking.hostName = "amp";
