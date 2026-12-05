@@ -30,6 +30,7 @@ This repository is **public**. Two things keep it safe to publish:
 | `scripts/install-lxc.sh` | fresh Proxmox LXC from a template |
 | `scripts/install-lxc.fish` | fish front end: runs `bwunlock_nixos` if the vault is locked; `--tmp` (migration address), `--start` |
 | `installer/` | generic installer ISO for `install-vm.sh` (no secrets in it) |
+| `scripts/cache-build.sh` | builds every host once per commit on main into the LAN cache (`cache/nixos`), then moves `built`; systemd user timer `scripts/cache-build.{service,timer}` |
 | `scripts/bump-site.sh` | update every flake's lock after a change to nixos-site |
 | `scripts/leak-check.sh` | the leak guard (git hooks + CI) |
 

@@ -1,0 +1,15 @@
+# systemd user unit for scripts/cache-build.sh on the admin machine. Install:
+#   ln -s ~/projects/nixOS-templates/scripts/cache-build.{service,timer} ~/.config/systemd/user/
+#   systemctl --user daemon-reload && systemctl --user enable --now cache-build.timer
+# Watch: journalctl --user -u cache-build -f
+[Unit]
+Description=Build the NixOS hosts' systems into the LAN cache, then move `built`
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/projects/nixOS-templates/scripts/cache-build.sh
+Environment=PATH=%h/.nix-profile/bin:/nix/var/nix/profiles/default/bin:/usr/local/bin:/usr/bin
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=3h
