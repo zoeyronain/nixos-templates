@@ -22,11 +22,13 @@ vault_require_unlocked() {
   if [ "$status" != unlocked ]; then
     cat >&2 <<EOF
 error: the nixos Vaultwarden account is not unlocked (profile \$NIXOS_BW_DIR = $NIXOS_BW_DIR).
-  export BITWARDENCLI_APPDATA_DIR=$NIXOS_BW_DIR
-  bw config server https://vault.<id-domain>    # once
-  bw login <nixos account email>                # once
-  export NIXOS_BW_SESSION="\$(bw unlock --raw)"
-then run this again from the same shell.
+Unlock it for this one command; your own BW_SESSION and bw profile are left alone:
+  NIXOS_BW_SESSION="\$(BITWARDENCLI_APPDATA_DIR=$NIXOS_BW_DIR bw unlock --raw)" $0 [same arguments]
+or for the rest of this shell:
+  export NIXOS_BW_SESSION="\$(BITWARDENCLI_APPDATA_DIR=$NIXOS_BW_DIR bw unlock --raw)"
+First time only:
+  BITWARDENCLI_APPDATA_DIR=$NIXOS_BW_DIR bw config server https://vault.<id-domain>
+  BITWARDENCLI_APPDATA_DIR=$NIXOS_BW_DIR bw login <nixos account email>
 EOF
     exit 1
   fi

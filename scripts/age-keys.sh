@@ -15,10 +15,9 @@
 # scripts/install-lxc.sh and scripts/deploy.sh put it there.
 #
 # Private keys only pass through a 0700 temp dir (shredded) and Vaultwarden; nothing is
-# printed. Run it after unlocking the Bitwarden CLI against your Vaultwarden:
-#   bw config server https://vault.<id-domain>   # once
-#   bw login                                     # once
-#   export BW_SESSION="$(bw unlock --raw)"
+# printed. Needs the nixos Vaultwarden account unlocked, without touching your own
+# BW_SESSION or bw profile (first-time login: "Keys" in README.md):
+#   NIXOS_BW_SESSION="$(BITWARDENCLI_APPDATA_DIR=~/.config/bw-nixos bw unlock --raw)" scripts/age-keys.sh
 set -euo pipefail
 
 if ! command -v bw >/dev/null || ! command -v sops >/dev/null || ! command -v age-keygen >/dev/null || ! command -v jq >/dev/null; then

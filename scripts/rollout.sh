@@ -21,7 +21,7 @@
 #
 # Done hosts are listed in ~/.local/state/nixos-templates/rollout-done (delete a line
 # to do that host again). Run it from an up-to-date main, with the Bitwarden CLI
-# unlocked: export BW_SESSION="$(bw unlock --raw)".
+# nixos Vaultwarden account unlocked (NIXOS_BW_SESSION; see "Keys" in README.md).
 set -euo pipefail
 
 if ! command -v bw >/dev/null || ! command -v jq >/dev/null; then

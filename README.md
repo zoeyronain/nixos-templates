@@ -59,11 +59,13 @@ CLI keeps that account in its own profile directory, `NIXOS_BW_DIR` (default
 `NIXOS_BW_SESSION` (falling back to `BW_SESSION`):
 
 ```bash
-export BITWARDENCLI_APPDATA_DIR=~/.config/bw-nixos
-bw config server https://vault.<id-domain> && bw login <nixos account email>   # once
-export NIXOS_BW_SESSION="$(bw unlock --raw)"
-unset BITWARDENCLI_APPDATA_DIR
-scripts/age-keys.sh
+# once
+BITWARDENCLI_APPDATA_DIR=~/.config/bw-nixos bw config server https://vault.<id-domain>
+BITWARDENCLI_APPDATA_DIR=~/.config/bw-nixos bw login <nixos account email>
+# unlock for one command (your own BW_SESSION and bw profile are untouched)...
+NIXOS_BW_SESSION="$(BITWARDENCLI_APPDATA_DIR=~/.config/bw-nixos bw unlock --raw)" scripts/age-keys.sh
+# ...or for the rest of the shell
+export NIXOS_BW_SESSION="$(BITWARDENCLI_APPDATA_DIR=~/.config/bw-nixos bw unlock --raw)"
 ```
 
 The deploy key is authorised for the admin user by `gitops.nix` (`gitops.deployKey`) and
