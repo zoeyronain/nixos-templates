@@ -44,7 +44,7 @@ in
         - job_name: 'rclone-b2'
           scrape_interval: 15s
           static_configs:
-            - targets: ['${site.ip.pve}:5572']
+            - targets: ['${site.ip.pve}:9100']
               labels:
                 instance: 'pve'
                 remote: 'b2'
