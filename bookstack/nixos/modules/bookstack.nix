@@ -65,10 +65,12 @@ in
     };
   };
 
-  # Read by bookstack-setup and PHP-FPM, both running as `bookstack`.
+  # Read by bookstack-setup and PHP-FPM, both running as `bookstack`. The module's
+  # group is `nginx` when it has an nginx vhost (no `bookstack` group exists then),
+  # and an unknown group makes sops-install-secrets skip every secret.
   gitops.secretOptions."bookstack-app-key" = {
-    owner = "bookstack";
-    group = "bookstack";
+    owner = config.services.bookstack.user;
+    group = config.services.bookstack.group;
     mode = "0400";
     restartUnits = [ "phpfpm-bookstack.service" ];
   };
