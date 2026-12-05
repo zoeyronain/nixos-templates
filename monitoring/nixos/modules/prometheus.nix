@@ -41,24 +41,23 @@ in
 
       scrape_configs:
     
-        - job_name: 'llama-cpp'
-          metrics_path: /metrics
-          static_configs:
-            - targets:
-                - qwen3-coder-fast
-                - swift-inkling-2-64k
-                - qwen3-coder-hq
-          relabel_configs:
-            # Pass target string as ?model=<alias>
-            - source_labels: [__address__]
-              target_label: __param_model
-            # Expose clean model label on time series
-            - source_labels: [__param_model]
-              target_label: model
-            # Route actual HTTP scrape to llama-server on 8081
-            - target_label: __address__
-              replacement: ${site.ip.openlinkhub}:8081
-
+      - job_name: 'llama-cpp'
+        metrics_path: /metrics
+        static_configs:
+          - targets:
+              - qwen3-coder-fast
+              - swift-inkling-2-64k
+              - qwen3-coder-hq
+        relabel_configs:
+          # 1. MUST come first: copy alias from targets into ?model=<alias>
+          - source_labels: [__address__]
+            target_label: __param_model
+          # 2. Preserve clean model label on metrics
+          - source_labels: [__param_model]
+            target_label: model
+          # 3. MUST come last: point actual scrape to host:8081
+          - target_label: __address__
+            replacement: ${site.ip.openlinkhub}:8081
 
         - job_name: 'strata'
           metrics_path: /metrics
