@@ -31,6 +31,7 @@ This repository is **public**. Two things keep it safe to publish:
 | `scripts/install-lxc.sh` | fresh Proxmox LXC from a template |
 | `scripts/install-lxc.fish` | fish front end: runs `bwunlock_nixos` if the vault is locked; `--tmp` (migration address), `--start` |
 | `installer/` | generic installer ISO for `install-vm.sh` (no secrets in it) |
+| `scripts/cache-build.sh` | builds every host once per commit on main into the LAN cache (`cache/nixos`), then moves `built`; systemd user timer `scripts/cache-build.{service,timer}` |
 | `scripts/bump-site.sh` | update every flake's lock after a change to nixos-site |
 | `scripts/leak-check.sh` | the leak guard (git hooks + CI) |
 
@@ -129,9 +130,12 @@ The per-template READMEs describe how each host was migrated, including the old
 - **Merging**: a PR with the `automerge` label, opened by the repo owner, merges itself
   once every `leak-check` run on its head commit passes (`.github/workflows/automerge.yml`;
   nixos-site has the same). Leave the label off to review and merge by hand.
-- **Change a host**: edit, commit, push. comin polls every 60 s, then builds
-  `<name>/nixos` on the host and switches (`journalctl -u comin -f` to watch). A
-  commit that changes several templates rolls out to each of those hosts.
+- **Change a host**: edit, commit, push. comin polls on a per-host period of 5-25
+  minutes (`gitops.pollPeriod`, from a hash of the host name, so hosts don't all build
+  at once on pve), then builds `<name>/nixos` on the host at idle CPU/IO priority and
+  switches (`journalctl -u comin -f` to watch). A commit that changes several
+  templates reaches its hosts spread over up to ~25 minutes. To deploy one host right
+  away: `sudo systemctl restart comin` there (or `scripts/deploy.sh`).
 - **Change a secret**: `sops <name>/nixos/secrets/<file>` (for whole-file secrets:
   `sops edit --input-type binary --output-type binary <file>`), commit, push. To restart
   a service when its secret changes, list it in `gitops.restartUnits` in the host's config.
