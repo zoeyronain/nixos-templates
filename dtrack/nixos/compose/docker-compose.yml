@@ -1,0 +1,49 @@
+# Dependency-Track 5 containers for the dtrack host. This file is the source;
+# ../modules/dtrack-containers.nix is generated from it (never edit that one):
+#
+#   cd dtrack/nixos/compose && nix run nixpkgs#compose2nix -- \
+#     -inputs docker-compose.yml -output ../modules/dtrack-containers.nix \
+#     -project dtrack -runtime podman -write_nix_setup=false -create_root_target=false \
+#     && cd .. && nix fmt
+#
+# Only what does not depend on the site lives here. ../modules/dtrack.nix adds the
+# site-specific environment (domains), the secrets env file, PostgreSQL and the unit
+# ordering. Upgrading: bump the tag and both digests (`skopeo inspect --format
+# '{{.Digest}}' docker://ghcr.io/dependencytrack/<image>:<tag>`), regenerate, read
+# the upstream upgrade notes, rebuild.
+#
+# Host networking (no bridges in the unprivileged LXC, as authentik): the API server
+# listens on 8080 (API) and 9000 (health/metrics); the frontend's nginx would also
+# take 8080, so it gets our own template that listens on 127.0.0.1:8081.
+name: dtrack
+services:
+  apiserver:
+    image: ghcr.io/dependencytrack/apiserver:5.2.2@sha256:cd5bed12ff30fd36980dbee2d6c3b177c37b99c63b60f5a5b15fbca0b31d0f38
+    network_mode: host
+    environment:
+      DT_DATASOURCE_URL: jdbc:postgresql://127.0.0.1:5432/dtrack
+      DT_DATASOURCE_USERNAME: dtrack
+      # DT_DATASOURCE_PASSWORD comes from /var/lib/secrets/dtrack.env (dtrack.nix).
+      # The image's JAVA_OPTIONS use 80% of RAM; leave room for PostgreSQL.
+      EXTRA_JAVA_OPTIONS: -Xmx3g
+      DT_OIDC_ENABLED: "true"
+      DT_OIDC_CLIENT_ID: dependency-track
+      DT_OIDC_USERNAME_CLAIM: preferred_username
+      DT_OIDC_USER_PROVISIONING: "true"
+      DT_OIDC_TEAM_SYNCHRONIZATION: "false"
+    volumes:
+      - /var/lib/dtrack:/data
+    restart: unless-stopped
+
+  frontend:
+    image: ghcr.io/dependencytrack/frontend:5.2.2@sha256:fd15b6cdc38692518a703eab0ed2867fa34e1276034cbe00773c61a9975cf719
+    network_mode: host
+    environment:
+      OIDC_CLIENT_ID: dependency-track
+      OIDC_SCOPE: openid profile email
+      OIDC_LOGIN_BUTTON_TEXT: Log in with authentik
+    volumes:
+      - /etc/dtrack/frontend-default.conf.template:/etc/nginx/templates/default.conf.template:ro
+    depends_on:
+      - apiserver
+    restart: unless-stopped

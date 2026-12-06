@@ -1,0 +1,28 @@
+# The frontend image's own default.conf.template (5.2.2), changed only in `listen`:
+# with host networking its 8080 would collide with the API server's. The image's
+# entrypoint runs envsubst on it (${BASE_PATH}).
+server {
+  listen      127.0.0.1:8081;
+  server_name _;
+
+  location / {
+    root      /opt/owasp/dependency-track-frontend;
+    index     index.html;
+    try_files $uri $uri/ /index.html;
+
+    location ~ (config\.json|index\.html)$ {
+      add_header Cache-Control "max-age=0, no-cache, no-store, must-revalidate";
+      add_header Pragma "no-cache";
+      add_header Expires 0;
+    }
+
+    sub_filter '<base href=/'  '<base href=${BASE_PATH}';
+    sub_filter_once on;
+  }
+
+  error_page 500 502 503 504 /50x.html;
+
+  location = /50x.html {
+    root /usr/share/nginx/html;
+  }
+}
