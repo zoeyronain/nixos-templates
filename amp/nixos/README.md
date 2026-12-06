@@ -67,5 +67,11 @@ VM 145's instances were stopped and the `Minecraft/` folders of Vanilla01 and FT
 copied over as they were at shutdown (tar stream, every path and size checked), replacing
 the 2026-12-04 restore, which is kept as `Minecraft.pre-cutover/` in each instance.
 Hardcore01 and Velocity01 are retired and were not moved: their instances here stay
-stopped. VM 145 is stopped with onboot=0; VM 812 has 32 GB RAM and took over .96
+stopped. VM 145 is stopped with onboot=0; VM 812 has 48 GB RAM and took over .96
 (`site.ip.amp` in the site repo), so the edge and DNS reach it unchanged.
+
+Memory: raised from 32 GB to 48 GB on 2026-12-05 (`memory` and `balloon` both 49152 in
+Proxmox). The balloon device is there only so the guest can report its real usage:
+without it (`balloon: 0`) Proxmox shows the QEMU process's whole footprint, which sits
+at 100% once the JVM heaps and the page cache have touched all RAM. With `balloon`
+equal to `memory` nothing is ever taken away from the VM.
