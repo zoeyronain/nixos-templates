@@ -8,7 +8,7 @@
 # datasource credentials stored in grafana.db, so the same value is needed.
 # It sits in /var/lib/secrets/grafana-secret-key (root 0600, written by
 # scripts/migrate-monitoring.sh) and reaches Grafana as a systemd credential.
-{ ... }:
+_:
 let
   secretKey = "/var/lib/secrets/grafana-secret-key";
 in

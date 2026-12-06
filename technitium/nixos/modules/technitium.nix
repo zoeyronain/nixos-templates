@@ -11,7 +11,7 @@
 #   /var/lib/secrets/technitium-admin-password   web console `admin` password
 # Generated on the host before the first start; the service won't start without
 # it, so Technitium never comes up with its default admin/admin login.
-{ ... }:
+_:
 let
   adminPasswordFile = "/var/lib/secrets/technitium-admin-password";
 in

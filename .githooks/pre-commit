@@ -1,4 +1,13 @@
 #!/usr/bin/env bash
-# Refuse commits that would put secrets or site data into this public repo.
+# Refuse commits that would put secrets or site data into this public repo, then
+# lint the Nix files (only when .nix files are staged).
 # Enabled by: git config core.hooksPath .githooks   (scripts/setup-hooks.sh)
-exec "$(git rev-parse --show-toplevel)/scripts/leak-check.sh" --staged
+set -euo pipefail
+top="$(git rev-parse --show-toplevel)"
+"$top/scripts/leak-check.sh" --staged
+if git diff --cached --name-only --diff-filter=ACMR | grep -q '\.nix$'; then
+  "$top/scripts/statix.sh" || {
+    echo "statix found issues (see above). Fix them, or try scripts/statix.sh fix" >&2
+    exit 1
+  }
+fi

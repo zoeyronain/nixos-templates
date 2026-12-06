@@ -7,6 +7,7 @@
 !/*/nixos/
 !/.gitignore
 !/.gitleaks.toml
+!/statix.toml
 !/README.md
 !/.githooks/**
 !/.github/**
