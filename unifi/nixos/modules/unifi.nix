@@ -13,6 +13,9 @@
     enable = true;
     openFirewall = false;
     mongodbPackage = pkgs.mongodb-ce;
+    # Memory budget for the 4096 MB CT: ~1 GB Java heap, ~1.5 GB MongoDB
+    # WiredTiger cache (its default for this size), the rest for the OS.
+    maximumJavaHeapSize = 1024;
   };
 
   # Both are unfree; allow exactly these and nothing else.
