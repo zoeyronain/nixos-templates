@@ -14,6 +14,7 @@ let
   nextcloudToken = "/var/lib/secrets/nextcloud-serverinfo-token";
   telegramTokenFile = "/var/lib/secrets/alertmanager-telegram-token";
   smtpPasswordFile = "/var/lib/secrets/alertmanager-smtp-password";
+  telegramChatIdFile = "/var/lib/secrets/alertmanager-telegram-chat-id";
 
   proxmoxRcloneRules = pkgs.writeText "proxmox-rclone-alerts.yml" ''
     groups:
@@ -216,7 +217,7 @@ in
       configuration = {
         global = {
           resolve_timeout = "5m";
-          smtp_smarthost = "${site.mailtrap.host}:${toString site.mailtrap.port}"; # Adjust to your SMTP host:port
+          smtp_smarthost = "${site.mailtrap.host}:${site.mailtrap.port}"; # Adjust to your SMTP host:port
           smtp_from = "${site.mailtrap.from}";
           smtp_auth_username = "${site.mailtrap.user}";
           smtp_auth_password_file = "/run/credentials/alertmanager.service/smtp-password";
