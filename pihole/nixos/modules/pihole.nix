@@ -13,11 +13,13 @@
 #   /var/lib/secrets/pihole.env   web UI password, as FTLCONF_webserver_api_password
 #                                 (Pi-hole) and PIHOLE_PASSWORD (exporter).
 # Generated on first boot by pihole-password-init; read it with the `phpw` alias.
-{ pkgs, site, ... }:
-let
-  secretFile = "/var/lib/secrets/pihole.env";
-in
 {
+  pkgs,
+  site,
+  ...
+}: let
+  secretFile = "/var/lib/secrets/pihole.env";
+in {
   services.pihole-ftl = {
     enable = true;
     openFirewallDNS = true;
@@ -76,7 +78,7 @@ in
           "Referrer-Policy: strict-origin-when-cross-origin"
         ];
       };
-      misc.dnsmasq_lines = [ "edns-packet-max=1232" ];
+      misc.dnsmasq_lines = ["edns-packet-max=1232"];
     };
   };
 
@@ -92,14 +94,14 @@ in
   # --- Password ---------------------------------------------------------------
   systemd.services.pihole-password-init = {
     description = "Generate the Pi-hole web/API password if missing";
-    wantedBy = [ "multi-user.target" ];
+    wantedBy = ["multi-user.target"];
     before = [
       "pihole-ftl.service"
       "prometheus-pihole-exporter.service"
     ];
     unitConfig.ConditionPathExists = "!${secretFile}";
     serviceConfig.Type = "oneshot";
-    path = [ pkgs.openssl ];
+    path = [pkgs.openssl];
     script = ''
       umask 077
       install -d -m 0700 /var/lib/secrets
@@ -110,8 +112,8 @@ in
   };
 
   systemd.services.pihole-ftl = {
-    requires = [ "pihole-password-init.service" ];
-    after = [ "pihole-password-init.service" ];
+    requires = ["pihole-password-init.service"];
+    after = ["pihole-password-init.service"];
     # Never start without a password (FTL would come up with an open API).
     unitConfig.ConditionPathExists = secretFile;
     serviceConfig.EnvironmentFile = secretFile;
@@ -142,7 +144,7 @@ in
   firewall.allowFrom = [
     {
       source = site.ip.monitoring;
-      tcp = [ 9617 ];
+      tcp = [9617];
     }
   ];
 }

@@ -14,8 +14,7 @@
 #
 # Preseed runs at every boot/switch: it creates or updates these entities but never
 # deletes anything created by hand or in the UI.
-_:
-{
+_: {
   virtualisation.incus = {
     enable = true;
     ui.enable = true;
@@ -93,9 +92,9 @@ _:
   # trusted zone.
   networking.nftables.enable = true;
   networking.firewall = {
-    allowedTCPPorts = [ 8443 ]; # API + web UI (client-certificate auth)
+    allowedTCPPorts = [8443]; # API + web UI (client-certificate auth)
     # Instances on incusbr0 need the host's DHCP/DNS (dnsmasq run by Incus).
-    trustedInterfaces = [ "incusbr0" ];
+    trustedInterfaces = ["incusbr0"];
   };
 
   # Incus VMs: KVM + vhost for virtio networking.

@@ -1,5 +1,5 @@
-# Lint every tracked .nix file with statix (settings: statix.toml), the same check
-# the pre-commit hook runs.
+# Run the Nix checks (alejandra, deadnix, statix; defined in flake.nix) over every
+# tracked file, sandboxed. The pre-commit hook runs the same checks on staged files.
 name: lint
 
 on:
@@ -10,10 +10,10 @@ permissions:
   contents: read
 
 jobs:
-  statix:
+  nix-checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
-      - name: statix
-        run: bash scripts/statix.sh
+      - name: nix flake check
+        run: nix flake check -L

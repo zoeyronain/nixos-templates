@@ -11,8 +11,11 @@
 #
 # Data: the contents of pds/service/data (account/sequencer/did_cache sqlite
 # + WAL files, actors/, blocks/) go to /var/lib/pds, owned by pds:pds.
-{ pkgs, site, ... }:
-let
+{
+  pkgs,
+  site,
+  ...
+}: let
   dataDir = "/var/lib/pds";
 
   pdsPaths = pkgs.writeText "pds-nixos-paths.env" ''
@@ -20,8 +23,7 @@ let
     PDS_DATA_DIRECTORY=${dataDir}
     PDS_BLOBSTORE_DISK_LOCATION=${dataDir}/blocks
   '';
-in
-{
+in {
   services.bluesky-pds = {
     enable = true;
 

@@ -17,8 +17,12 @@
 # generated once into /var/lib/secrets/amp-admin-password (root 0600). No licence
 # is configured here: it is entered in the ADS web UI (a second licence; the old VM
 # keeps its own).
-{ lib, pkgs, site, ... }:
-let
+{
+  lib,
+  pkgs,
+  site,
+  ...
+}: let
   adminPasswordFile = "/var/lib/secrets/amp-admin-password";
 
   # The JDK with OpenSSL on LD_LIBRARY_PATH. Plugins that unpack a native library and
@@ -26,19 +30,17 @@ let
   # have: Geyser's NetherNet (Bedrock) transport failed with "libcrypto.so.3: cannot
   # open shared object file". nix-amp's NIX_LD_LIBRARY_PATH doesn't help here, since
   # java is a Nix binary, not one run through nix-ld.
-  withNativeLibs =
-    jdk:
+  withNativeLibs = jdk:
     pkgs.symlinkJoin {
       name = "${jdk.name}-native-libs";
-      paths = [ jdk ];
-      nativeBuildInputs = [ pkgs.makeWrapper ];
+      paths = [jdk];
+      nativeBuildInputs = [pkgs.makeWrapper];
       postBuild = ''
-        wrapProgram $out/bin/java --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ pkgs.openssl ]}
+        wrapProgram $out/bin/java --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [pkgs.openssl]}
       '';
     };
-in
-{
-  nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "ampinstmgr" ];
+in {
+  nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) ["ampinstmgr"];
 
   services.amp = {
     enable = true;
@@ -77,9 +79,9 @@ in
   # Generate the ADS admin password once, before nix-amp's bootstrap reads it.
   systemd.services.amp-admin-password = {
     description = "Generate the AMP ADS admin password (once)";
-    wantedBy = [ "multi-user.target" ];
-    before = [ "ampads-bootstrap.service" ];
-    requiredBy = [ "ampads-bootstrap.service" ];
+    wantedBy = ["multi-user.target"];
+    before = ["ampads-bootstrap.service"];
+    requiredBy = ["ampads-bootstrap.service"];
     unitConfig.ConditionPathExists = "!${adminPasswordFile}";
     serviceConfig.Type = "oneshot";
     script = ''

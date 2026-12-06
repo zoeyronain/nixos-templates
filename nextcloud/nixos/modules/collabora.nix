@@ -3,8 +3,11 @@
 # coolwsd listens on plain HTTP :9980; TLS terminates on the edge proxy
 # (edge/nixos/nginx/conf.d/office.<lab-domain>.conf). Nextcloud's richdocuments
 # app points at https://office.<lab-domain> for both wopi_url and public_wopi_url.
-{ site, lib, ... }:
 {
+  site,
+  lib,
+  ...
+}: {
   services.collabora-online = {
     enable = true;
     port = 9980;
@@ -27,10 +30,10 @@
       # Only open documents served by our Nextcloud.
       storage.wopi = {
         "@allow" = true;
-        host = [ "nextcloud.${site.domain.lab}" ];
+        host = ["nextcloud.${site.domain.lab}"];
       };
     };
-    aliasGroups = [ { host = "https://nextcloud.${site.domain.lab}:443"; } ];
+    aliasGroups = [{host = "https://nextcloud.${site.domain.lab}:443";}];
   };
 
   # Reach our own public names through the edge proxy on the LAN, instead of
@@ -42,5 +45,5 @@
     "office.${site.domain.lab}"
   ];
 
-  networking.firewall.allowedTCPPorts = [ 9980 ];
+  networking.firewall.allowedTCPPorts = [9980];
 }

@@ -1,9 +1,8 @@
 # Proxmox LXC container (CT 821 "cache" on pve): unprivileged, nesting=1
 # Networking comes from the Proxmox container config
 # (static <cache-ip> on eth0).
-{ modulesPath, ... }:
-{
-  imports = [ (modulesPath + "/virtualisation/proxmox-lxc.nix") ];
+{modulesPath, ...}: {
+  imports = [(modulesPath + "/virtualisation/proxmox-lxc.nix")];
 
   proxmoxLXC = {
     privileged = false;

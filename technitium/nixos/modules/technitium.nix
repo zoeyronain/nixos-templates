@@ -11,15 +11,13 @@
 #   /var/lib/secrets/technitium-admin-password   web console `admin` password
 # Generated on the host before the first start; the service won't start without
 # it, so Technitium never comes up with its default admin/admin login.
-_:
-let
+_: let
   adminPasswordFile = "/var/lib/secrets/technitium-admin-password";
-in
-{
+in {
   services.technitium-dns-server = {
     enable = true;
     openFirewall = true;
-    firewallUDPPorts = [ 53 ];
+    firewallUDPPorts = [53];
     firewallTCPPorts = [
       53
       5380 # web console (HTTP, LAN only)
@@ -55,5 +53,5 @@ in
   # binding port 53 on all addresses.
   services.resolved.settings.Resolve.DNSStubListener = "no";
 
-  systemd.tmpfiles.rules = [ "d /var/lib/secrets 0700 root root -" ];
+  systemd.tmpfiles.rules = ["d /var/lib/secrets 0700 root root -"];
 }

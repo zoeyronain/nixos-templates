@@ -1,5 +1,10 @@
-{ lib, pkgs, username, site, ... }:
-let
+{
+  lib,
+  pkgs,
+  username,
+  site,
+  ...
+}: let
   # pve's big disk over NFS; see fileSystems."/mnt/10tb" below.
   pveTenTB = {
     device = "${site.ip.pve}:/mnt/10tb";
@@ -13,8 +18,7 @@ let
       "x-systemd.mount-timeout=30s"
     ];
   };
-in
-{
+in {
   imports = [
     ./hardware-configuration.nix
     ../../modules/incus.nix
@@ -60,8 +64,8 @@ in
   fileSystems."/mnt/10tb" = pveTenTB;
   # (the VM variants replace fileSystems wholesale; they get it again in vmVariant below)
   systemd.services.incus = {
-    after = [ "remote-fs.target" ];
-    wants = [ "remote-fs.target" ];
+    after = ["remote-fs.target"];
+    wants = ["remote-fs.target"];
   };
 
   nix.settings = {
@@ -69,7 +73,7 @@ in
       "nix-command"
       "flakes"
     ];
-    trusted-users = [ "@wheel" ];
+    trusted-users = ["@wheel"];
   };
   nix.gc = {
     automatic = true;
@@ -131,7 +135,7 @@ in
       memorySize = 6144;
       diskSize = lib.mkForce 20480;
       graphics = false;
-      qemu.options = [ "-cpu host" ]; # nested KVM for Incus VMs
+      qemu.options = ["-cpu host"]; # nested KVM for Incus VMs
       forwardPorts = [
         {
           from = "host";

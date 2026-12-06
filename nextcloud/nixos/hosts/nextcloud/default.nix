@@ -1,5 +1,8 @@
-{ pkgs, username, ... }:
 {
+  pkgs,
+  username,
+  ...
+}: {
   imports = [
     ./hardware-configuration.nix
     ../../modules/nextcloud.nix
@@ -7,7 +10,6 @@
     ../../modules/collabora.nix
   ];
 
- 
   networking.hostName = "nextcloud";
   time.timeZone = "America/Chicago";
   i18n.defaultLocale = "en_US.UTF-8";
@@ -17,7 +19,7 @@
       "nix-command"
       "flakes"
     ];
-    trusted-users = [ "@wheel" ];
+    trusted-users = ["@wheel"];
   };
   nix.gc = {
     automatic = true;
@@ -29,7 +31,7 @@
   programs.zsh.enable = true;
   users.users.${username} = {
     isNormalUser = true;
-    extraGroups = [ "wheel" ];
+    extraGroups = ["wheel"];
     shell = pkgs.zsh;
     openssh.authorizedKeys.keys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHRArVi3Uo2aU2G67SIF3FB63HhK6+7gkQj1l2UGApWG"

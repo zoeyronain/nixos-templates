@@ -24,9 +24,8 @@
   pkgs,
   site,
   ...
-}:
-let
-  elasticsearch = pkgs.callPackage ../pkgs/elasticsearch.nix { };
+}: let
+  elasticsearch = pkgs.callPackage ../pkgs/elasticsearch.nix {};
   stateDir = "/var/lib/elasticsearch";
   confDir = "${stateDir}/config";
   heap = "1g";
@@ -36,7 +35,7 @@ let
     "node.name" = "elasticsearch";
     "path.data" = "${stateDir}/data";
     "path.logs" = "/var/log/elasticsearch";
-    "path.repo" = [ "${stateDir}/snapshots" ];
+    "path.repo" = ["${stateDir}/snapshots"];
     "network.host" = "0.0.0.0";
     "http.port" = 9200;
     "transport.host" = "127.0.0.1";
@@ -49,7 +48,7 @@ let
     "xpack.security.authc.realms.native.native1.order" = 1;
     "xpack.ml.enabled" = false;
   };
-  yml = (pkgs.formats.yaml { }).generate "elasticsearch.yml" settings;
+  yml = (pkgs.formats.yaml {}).generate "elasticsearch.yml" settings;
 
   rolesYml = pkgs.writeText "roles.yml" ''
     nextcloud_fts:
@@ -66,8 +65,7 @@ let
     -Xms${heap}
     -Xmx${heap}
   '';
-in
-{
+in {
   nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "elasticsearch";
 
   gitops.secretOptions = {
@@ -77,22 +75,22 @@ in
     };
     elasticsearch-admin.mode = "0400";
   };
-  gitops.restartUnits.elasticsearch-users = [ "elasticsearch.service" ];
+  gitops.restartUnits.elasticsearch-users = ["elasticsearch.service"];
 
-  users.groups.elasticsearch = { };
+  users.groups.elasticsearch = {};
   users.users.elasticsearch = {
     isSystemUser = true;
     group = "elasticsearch";
     home = stateDir;
   };
 
-  environment.systemPackages = [ elasticsearch ];
+  environment.systemPackages = [elasticsearch];
 
   systemd.services.elasticsearch = {
     description = "Elasticsearch";
-    wantedBy = [ "multi-user.target" ];
-    after = [ "network-online.target" ];
-    wants = [ "network-online.target" ];
+    wantedBy = ["multi-user.target"];
+    after = ["network-online.target"];
+    wants = ["network-online.target"];
     environment = {
       ES_PATH_CONF = confDir;
       ES_TMPDIR = "/tmp";
@@ -142,7 +140,7 @@ in
   firewall.allowFrom = [
     {
       source = site.ip.nextcloud;
-      tcp = [ 9200 ];
+      tcp = [9200];
     }
   ];
 }

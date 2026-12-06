@@ -1,5 +1,9 @@
-{ pkgs, username, site, ... }:
 {
+  pkgs,
+  username,
+  site,
+  ...
+}: {
   imports = [
     ./hardware-configuration.nix
     ../../modules/amp.nix
@@ -16,9 +20,9 @@
   networking.useNetworkd = true;
   systemd.network.networks."10-lan" = {
     matchConfig.Name = "en*";
-    address = [ "${site.ip.amp}/${toString site.lan.prefixLength}" ];
-    gateway = [ site.lan.gateway ];
-    dns = [ site.lan.dns ];
+    address = ["${site.ip.amp}/${toString site.lan.prefixLength}"];
+    gateway = [site.lan.gateway];
+    dns = [site.lan.dns];
   };
 
   nix.settings = {
@@ -26,7 +30,7 @@
       "nix-command"
       "flakes"
     ];
-    trusted-users = [ "@wheel" ];
+    trusted-users = ["@wheel"];
   };
   nix.gc = {
     automatic = true;
@@ -38,7 +42,7 @@
   programs.zsh.enable = true;
   users.users.${username} = {
     isNormalUser = true;
-    extraGroups = [ "wheel" ];
+    extraGroups = ["wheel"];
     shell = pkgs.zsh;
     openssh.authorizedKeys.keys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHRArVi3Uo2aU2G67SIF3FB63HhK6+7gkQj1l2UGApWG"

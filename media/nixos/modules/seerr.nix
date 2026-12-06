@@ -4,8 +4,7 @@
 #
 # Fresh install: the old Seerr CT (<seerr-old-ip>) no longer exists, so the setup
 # wizard runs on first visit. Jellyfin is on this host: use http://127.0.0.1:8096.
-{ pkgs-unstable, ... }:
-{
+{pkgs-unstable, ...}: {
   services.seerr = {
     enable = true;
     package = pkgs-unstable.seerr;

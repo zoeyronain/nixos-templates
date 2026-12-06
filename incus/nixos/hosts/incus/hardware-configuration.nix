@@ -2,9 +2,8 @@
 #   nix build .#nixosConfigurations.incus.config.system.build.VMA
 # and restore it with qmrestore when wanted (see README). A VM rather than an LXC:
 # Incus runs its own containers and VMs, which needs a real kernel + /dev/kvm.
-{ modulesPath, ... }:
-{
-  imports = [ (modulesPath + "/virtualisation/proxmox-image.nix") ];
+{modulesPath, ...}: {
+  imports = [(modulesPath + "/virtualisation/proxmox-image.nix")];
 
   proxmox = {
     qemuConf = {

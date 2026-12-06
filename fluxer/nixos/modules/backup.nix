@@ -17,22 +17,25 @@
 #
 # Credentials: /run/secrets/backup.env (sops: secrets/backup.env) with
 #   RCLONE_CONFIG_B2_ACCESS_KEY_ID=...  RCLONE_CONFIG_B2_SECRET_ACCESS_KEY=...
-{ config, lib, pkgs, site, ... }:
-let
+{
+  config,
+  pkgs,
+  site,
+  ...
+}: let
   bucket = site.names.fluxerBackupBucket;
   keepDays = 30;
   # Admin age key (same recipient as ../.sops.yaml's &admin; Vaultwarden: nixos-age/admin).
   recipient = "age165rxfe0vfyxx0gr3ywemvn5rcp283rkjvnvpmlhld5rn8fvhfq5scvd9ae";
   uid = toString config.apps.uid;
   docker = "${config.virtualisation.docker.rootless.package}/bin/docker";
-in
-{
-  apps.secrets."backup.env" = { };
+in {
+  apps.secrets."backup.env" = {};
 
   systemd.services.apps-backup = {
     description = "Back up Fluxer and the bots to B2 (age-encrypted)";
-    after = [ "network-online.target" ];
-    wants = [ "network-online.target" ];
+    after = ["network-online.target"];
+    wants = ["network-online.target"];
     unitConfig.ConditionPathExists = "/run/secrets/backup.env";
     path = with pkgs; [
       coreutils
@@ -113,7 +116,7 @@ in
   };
 
   systemd.timers.apps-backup = {
-    wantedBy = [ "timers.target" ];
+    wantedBy = ["timers.target"];
     timerConfig = {
       OnCalendar = "*-*-* 03:30:00";
       RandomizedDelaySec = "15m";

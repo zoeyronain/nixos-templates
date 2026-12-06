@@ -1,8 +1,7 @@
 # Proxmox LXC container (CT 801 "vaultwarden" on pve): unprivileged, nesting=1.
 # Networking comes from the Proxmox container config (static <vaultwarden-ip> on eth0).
-{ modulesPath, ... }:
-{
-  imports = [ (modulesPath + "/virtualisation/proxmox-lxc.nix") ];
+{modulesPath, ...}: {
+  imports = [(modulesPath + "/virtualisation/proxmox-lxc.nix")];
 
   proxmoxLXC = {
     privileged = false;

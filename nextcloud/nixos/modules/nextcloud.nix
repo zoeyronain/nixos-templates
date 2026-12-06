@@ -15,8 +15,12 @@
 # Apps come from nixpkgs (nextcloud35Packages.apps) plus the three full-text
 # search apps from their app-store release tarballs; the app store is off.
 # files_antivirus/ClamAV was dropped on purpose.
-{ config, pkgs, site, ... }:
 {
+  config,
+  pkgs,
+  site,
+  ...
+}: {
   services.nextcloud = {
     enable = true;
     package = pkgs.nextcloud35;
@@ -35,7 +39,8 @@
     maxUploadSize = "16G";
 
     extraApps = {
-      inherit (config.services.nextcloud.package.packages.apps)
+      inherit
+        (config.services.nextcloud.package.packages.apps)
         oidc
         oidc_login
         richdocuments
@@ -77,7 +82,7 @@
       # Only the edge proxy. Trusting the whole LAN (the old config had
       # <lan-cidr>) makes LAN clients look like proxies, so Nextcloud
       # logs and rate-limits them as the edge's IP.
-      trusted_proxies = [ site.ip.edge ]; # edge (CT 802)
+      trusted_proxies = [site.ip.edge]; # edge (CT 802)
       default_phone_region = "US";
       maintenance_window_start = 1;
       log_type = "file";
@@ -103,5 +108,5 @@
   };
   services.redis.package = pkgs.valkey;
 
-  networking.firewall.allowedTCPPorts = [ 80 ];
+  networking.firewall.allowedTCPPorts = [80];
 }

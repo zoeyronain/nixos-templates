@@ -9,8 +9,7 @@
 #   ML         immich-machine-learning on CPU, model cache in /var/cache/immich
 #
 # `settings` stays null: the server settings live in the database (admin UI), as before.
-{ site, ... }:
-{
+{site, ...}: {
   services.immich = {
     enable = true;
     host = "0.0.0.0";
@@ -26,5 +25,10 @@
   users.groups.immich.gid = 2283;
 
   # Reverse-proxied by the edge; reachable from the LAN only.
-  firewall.allowFrom = [ { source = site.lan.cidr; tcp = [ 2283 ]; } ];
+  firewall.allowFrom = [
+    {
+      source = site.lan.cidr;
+      tcp = [2283];
+    }
+  ];
 }

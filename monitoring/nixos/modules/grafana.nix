@@ -8,11 +8,9 @@
 # datasource credentials stored in grafana.db, so the same value is needed.
 # It sits in /var/lib/secrets/grafana-secret-key (root 0600, written by
 # scripts/migrate-monitoring.sh) and reaches Grafana as a systemd credential.
-_:
-let
+_: let
   secretKey = "/var/lib/secrets/grafana-secret-key";
-in
-{
+in {
   services.grafana = {
     enable = true;
     settings = {
@@ -31,8 +29,8 @@ in
 
   systemd.services.grafana = {
     unitConfig.ConditionPathExists = secretKey;
-    serviceConfig.LoadCredential = [ "secret-key:${secretKey}" ];
+    serviceConfig.LoadCredential = ["secret-key:${secretKey}"];
   };
 
-  networking.firewall.allowedTCPPorts = [ 3000 ];
+  networking.firewall.allowedTCPPorts = [3000];
 }

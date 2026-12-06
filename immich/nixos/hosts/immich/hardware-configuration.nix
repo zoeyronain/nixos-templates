@@ -8,9 +8,8 @@
 #     asset paths stored in the database are unchanged. On the host the directory
 #     is owned by 102283:102283 (= immich 2283 inside the CT, default uid shift
 #     100000), mode 0700, with the inherited ACLs removed.
-{ modulesPath, ... }:
-{
-  imports = [ (modulesPath + "/virtualisation/proxmox-lxc.nix") ];
+{modulesPath, ...}: {
+  imports = [(modulesPath + "/virtualisation/proxmox-lxc.nix")];
 
   proxmoxLXC = {
     privileged = false;

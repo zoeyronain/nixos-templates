@@ -1,9 +1,8 @@
 # Proxmox LXC container (CT 806 "twingate-connector" on pve): unprivileged, nesting=1, keyctl=1
 # Networking comes from the Proxmox container config
 # (static <twingate-connector-ip> on eth0, the IP the old CT 114 used).
-{ modulesPath, ... }:
-{
-  imports = [ (modulesPath + "/virtualisation/proxmox-lxc.nix") ];
+{modulesPath, ...}: {
+  imports = [(modulesPath + "/virtualisation/proxmox-lxc.nix")];
 
   proxmoxLXC = {
     privileged = false;

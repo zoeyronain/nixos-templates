@@ -20,9 +20,8 @@
 #     lxc.idmap: g 0 100000 1000
 #     lxc.idmap: g 1000 1000 1
 #     lxc.idmap: g 1001 101001 64535
-{ modulesPath, ... }:
-{
-  imports = [ (modulesPath + "/virtualisation/proxmox-lxc.nix") ];
+{modulesPath, ...}: {
+  imports = [(modulesPath + "/virtualisation/proxmox-lxc.nix")];
 
   proxmoxLXC = {
     privileged = false;

@@ -20,7 +20,6 @@
   python3,
   stateDir ? "/var/lib/trek",
 }:
-
 buildNpmPackage (finalAttrs: {
   pname = "trek";
   version = "5.2.2";
@@ -36,9 +35,9 @@ buildNpmPackage (finalAttrs: {
   nodejs = nodejs_24;
 
   # Nothing for `npm rebuild` to do: better-sqlite3 is compiled in installPhase.
-  npmRebuildFlags = [ "--ignore-scripts" ];
+  npmRebuildFlags = ["--ignore-scripts"];
 
-  nativeBuildInputs = [ python3 ];
+  nativeBuildInputs = [python3];
 
   buildPhase = ''
     runHook preBuild

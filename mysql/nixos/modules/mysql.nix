@@ -9,13 +9,10 @@
 #   /var/lib/mysql          data directory
 #   /var/backup/mysql       nightly mysqldump of every database (03:30), <db>.gz
 {
-  config,
-  lib,
   pkgs,
   site,
   ...
-}:
-let
+}: let
   # Every database, empty ones included (the TrinityCore ones, fleet, rpgleveling), so
   # the nightly backup covers new data in them too.
   databases = [
@@ -38,8 +35,7 @@ let
     "tab"
     "world"
   ];
-in
-{
+in {
   services.mysql = {
     enable = true;
     package = pkgs.percona-server_9_7;
@@ -68,7 +64,7 @@ in
   firewall.allowFrom = [
     {
       source = site.lan.cidr;
-      tcp = [ 3306 ];
+      tcp = [3306];
     }
   ];
 }

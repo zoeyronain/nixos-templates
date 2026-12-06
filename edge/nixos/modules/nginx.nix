@@ -13,13 +13,10 @@
 #   /var/www/{server,cfg,html}, /var/www/assetlinks.json
 {
   config,
-  lib,
   pkgs,
   site,
   ...
-}:
-let
-  nginxUser = config.services.nginx.user;
+}: let
   nginxGroup = config.services.nginx.group;
 
   # The vhosts live in the private site repo (they name every domain and upstream).
@@ -28,7 +25,7 @@ let
   # Certbot DNS plugins your existing /etc/letsencrypt/renewal/*.conf use.
   # Wildcard certs (*.<id-domain>) need a DNS-01 plugin, e.g. ps.certbot-dns-cloudflare.
   # Check with: grep authenticator /etc/letsencrypt/renewal/*.conf
-  certbot = pkgs.certbot.withPlugins (ps: [ ps.certbot-dns-cloudflare ]);
+  certbot = pkgs.certbot.withPlugins (ps: [ps.certbot-dns-cloudflare]);
 
   # nginx runs as the unprivileged `nginx` user on NixOS, so it must be able to
   # read certbot's root-only private keys.
@@ -47,8 +44,7 @@ let
       fi
     done
   '';
-in
-{
+in {
   services.nginx = {
     enable = true;
     package = pkgs.nginx;
@@ -79,12 +75,12 @@ in
   };
 
   # Reload (not restart) nginx when the conf.d contents change.
-  systemd.services.nginx.reloadTriggers = [ confDir ];
+  systemd.services.nginx.reloadTriggers = [confDir];
 
   systemd.services.nginx-prereqs = {
     description = "Prepare TLS files for nginx";
-    wantedBy = [ "nginx.service" ];
-    before = [ "nginx.service" ];
+    wantedBy = ["nginx.service"];
+    before = ["nginx.service"];
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
@@ -106,8 +102,8 @@ in
 
   systemd.services.certbot-renew = {
     description = "Renew Let's Encrypt certificates";
-    after = [ "network-online.target" ];
-    wants = [ "network-online.target" ];
+    after = ["network-online.target"];
+    wants = ["network-online.target"];
     serviceConfig.Type = "oneshot";
     # The Cloudflare token comes from sops (secrets/cloudflare.ini, linked to
     # /var/lib/secrets/cloudflare.ini); it overrides the path in the renewal
@@ -123,7 +119,7 @@ in
     '';
   };
   systemd.timers.certbot-renew = {
-    wantedBy = [ "timers.target" ];
+    wantedBy = ["timers.target"];
     timerConfig = {
       OnCalendar = "*-*-* 03,15:17:00";
       RandomizedDelaySec = "1h";
@@ -141,6 +137,6 @@ in
       80
       443
     ];
-    allowedUDPPorts = [ 443 ]; # HTTP/3 (QUIC)
+    allowedUDPPorts = [443]; # HTTP/3 (QUIC)
   };
 }

@@ -10,21 +10,19 @@
 #                                             TWINGATE_REFRESH_TOKEN (+ labels)
 # The service doesn't start until it exists. Only one host may run with these
 # tokens at a time.
-{ pkgs, ... }:
-let
-  twingate-connector = pkgs.callPackage ../pkgs/twingate-connector.nix { };
+{pkgs, ...}: let
+  twingate-connector = pkgs.callPackage ../pkgs/twingate-connector.nix {};
   envFile = "/var/lib/secrets/twingate-connector.env";
-in
-{
+in {
   nixpkgs.config.allowUnfreePredicate = pkg: (pkg.pname or "") == "twingate-connector";
 
-  environment.systemPackages = [ twingate-connector ]; # twingate-connectorctl
+  environment.systemPackages = [twingate-connector]; # twingate-connectorctl
 
   systemd.services.twingate-connector = {
     description = "Twingate Connector";
-    wantedBy = [ "multi-user.target" ];
-    after = [ "network-online.target" ];
-    wants = [ "network-online.target" ];
+    wantedBy = ["multi-user.target"];
+    after = ["network-online.target"];
+    wants = ["network-online.target"];
     unitConfig = {
       ConditionPathExists = envFile;
       StartLimitIntervalSec = 0; # as upstream: keep retrying
@@ -53,7 +51,7 @@ in
       ProtectHostname = true;
       ProtectClock = true;
       ProtectKernelTunables = true;
-      RestrictAddressFamilies = [ "AF_INET" "AF_INET6" "AF_UNIX" "AF_NETLINK" ];
+      RestrictAddressFamilies = ["AF_INET" "AF_INET6" "AF_UNIX" "AF_NETLINK"];
       RestrictNamespaces = true;
       RestrictSUIDSGID = true;
       SystemCallArchitectures = "native";
@@ -80,5 +78,5 @@ in
   # gids are 61184-65519.
   boot.kernel.sysctl."net.ipv4.ping_group_range" = "0 65535";
 
-  systemd.tmpfiles.rules = [ "d /var/lib/secrets 0700 root root -" ];
+  systemd.tmpfiles.rules = ["d /var/lib/secrets 0700 root root -"];
 }

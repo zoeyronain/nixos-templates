@@ -14,7 +14,6 @@
   dpkg,
   autoPatchelfHook,
 }:
-
 stdenv.mkDerivation (finalAttrs: {
   pname = "orb";
   version = "0.12.5";
@@ -46,8 +45,8 @@ stdenv.mkDerivation (finalAttrs: {
     homepage = "https://orb.net";
     # The .deb's control file says MIT, but Orb ships no source; treat it as unfree.
     license = lib.licenses.unfree;
-    sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
-    platforms = [ "x86_64-linux" ];
+    sourceProvenance = [lib.sourceTypes.binaryNativeCode];
+    platforms = ["x86_64-linux"];
     mainProgram = "orb";
   };
 })

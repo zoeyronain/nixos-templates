@@ -6,9 +6,8 @@
 #
 # Set in `qm config 812` after the restore (not here): tags mcp-managed;nixos,
 # cpu host, the 512G virtio0 size (`qm resize`), onboot.
-{ modulesPath, ... }:
-{
-  imports = [ (modulesPath + "/virtualisation/proxmox-image.nix") ];
+{modulesPath, ...}: {
+  imports = [(modulesPath + "/virtualisation/proxmox-image.nix")];
 
   proxmox = {
     qemuConf = {

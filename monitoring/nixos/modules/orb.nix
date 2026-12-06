@@ -8,12 +8,15 @@
 #   sudo -u orb -H orb link
 # and open the printed URL. The link survives restarts and rebuilds (it lives in
 # /var/lib/orb, not in the store).
-{ pkgs, lib, site, ... }:
-let
-  orb = pkgs.callPackage ../pkgs/orb.nix { };
-in
 {
-  nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "orb" ];
+  pkgs,
+  lib,
+  site,
+  ...
+}: let
+  orb = pkgs.callPackage ../pkgs/orb.nix {};
+in {
+  nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) ["orb"];
 
   users.users.orb = {
     isSystemUser = true;
@@ -21,25 +24,25 @@ in
     home = "/var/lib/orb";
     description = "Orb sensor";
   };
-  users.groups.orb = { };
+  users.groups.orb = {};
 
   # `orb link`, `orb version`, `orb listen` for the admin (run them as the orb user).
-  environment.systemPackages = [ orb ];
+  environment.systemPackages = [orb];
 
   systemd.services.orb = {
     description = "Orb Sensor";
-    wantedBy = [ "multi-user.target" ];
-    wants = [ "network-online.target" ];
-    after = [ "network-online.target" ];
+    wantedBy = ["multi-user.target"];
+    wants = ["network-online.target"];
+    after = ["network-online.target"];
     serviceConfig = {
       ExecStart = "${lib.getExe orb} sensor";
       User = "orb";
       Group = "orb";
       StateDirectory = "orb";
       StateDirectoryMode = "0750";
-      Environment = [ "HOME=/var/lib/orb" ];
-      AmbientCapabilities = [ "CAP_NET_RAW" ];
-      CapabilityBoundingSet = [ "CAP_NET_RAW" ];
+      Environment = ["HOME=/var/lib/orb"];
+      AmbientCapabilities = ["CAP_NET_RAW"];
+      CapabilityBoundingSet = ["CAP_NET_RAW"];
       Restart = "on-failure";
       RestartSec = 5;
 
@@ -60,7 +63,7 @@ in
   firewall.allowFrom = [
     {
       source = site.lan.cidr;
-      tcp = [ 7443 ];
+      tcp = [7443];
       udp = [
         5353
         7443

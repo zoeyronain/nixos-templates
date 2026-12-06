@@ -1,5 +1,9 @@
-{ pkgs, username, site, ... }:
 {
+  pkgs,
+  username,
+  site,
+  ...
+}: {
   imports = [
     ./hardware-configuration.nix
     ../../modules/apps.nix
@@ -18,9 +22,9 @@
   networking.useNetworkd = true;
   systemd.network.networks."10-lan" = {
     matchConfig.Name = "en*";
-    address = [ "${site.ip.fluxer}/${toString site.lan.prefixLength}" ];
-    gateway = [ site.lan.gateway ];
-    dns = [ site.lan.dns ];
+    address = ["${site.ip.fluxer}/${toString site.lan.prefixLength}"];
+    gateway = [site.lan.gateway];
+    dns = [site.lan.dns];
   };
 
   # Off until cutover: no container starts on boot, so no bot token or Fluxer
@@ -31,14 +35,14 @@
   # in ../../.sops.yaml). Secrets land in /run/secrets/<name>; the app secrets
   # are declared by modules/apps.nix in their own formats, so gitops.nix only
   # handles the access token for the private `site` input.
-  gitops.binarySecrets = [ "nix-access-tokens" ];
+  gitops.binarySecrets = ["nix-access-tokens"];
 
   nix.settings = {
     experimental-features = [
       "nix-command"
       "flakes"
     ];
-    trusted-users = [ "@wheel" ];
+    trusted-users = ["@wheel"];
   };
   nix.gc = {
     automatic = true;
@@ -50,7 +54,7 @@
   programs.zsh.enable = true;
   users.users.${username} = {
     isNormalUser = true;
-    extraGroups = [ "wheel" ];
+    extraGroups = ["wheel"];
     shell = pkgs.zsh;
     openssh.authorizedKeys.keys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHRArVi3Uo2aU2G67SIF3FB63HhK6+7gkQj1l2UGApWG"

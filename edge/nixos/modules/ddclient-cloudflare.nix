@@ -9,8 +9,11 @@
 #   login=<cloudflare account email>
 #   password=<global API key>
 # ddclient stays inactive until that file exists.
-{ config, lib, ... }:
-let
+{
+  config,
+  lib,
+  ...
+}: let
   cfg = config.ddns.cloudflare;
   secrets = "/var/lib/secrets/ddclient-cloudflare.conf";
 
@@ -18,13 +21,12 @@ let
     lib.mapAttrsToList (zone: hosts: ''
       zone=${zone}
       ${lib.concatStringsSep "," hosts}
-    '') (lib.filterAttrs (_: hosts: hosts != [ ]) cfg.records)
+    '') (lib.filterAttrs (_: hosts: hosts != []) cfg.records)
   );
-in
-{
+in {
   options.ddns.cloudflare.records = lib.mkOption {
     type = lib.types.attrsOf (lib.types.listOf lib.types.str);
-    default = { };
+    default = {};
     example = {
       "example.com" = [
         "example.com"
@@ -42,12 +44,12 @@ in
       usev4 = "webv4, webv4=ipify-ipv4";
       usev6 = ""; # no public IPv6 here
       interval = "5min";
-      domains = [ ];
+      domains = [];
       extraConfig = zoneBlocks;
     };
 
     systemd.services.ddclient.unitConfig.ConditionPathExists = secrets;
 
-    systemd.tmpfiles.rules = [ "d /var/lib/secrets 0700 root root -" ];
+    systemd.tmpfiles.rules = ["d /var/lib/secrets 0700 root root -"];
   };
 }
