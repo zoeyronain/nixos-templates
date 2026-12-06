@@ -16,7 +16,7 @@ were not touched while building it.
 
 ## Layout
 - `flake.nix`, `flake.lock`: nixos-26.11, home-manager, `nix-amp` (follows our nixpkgs).
-- `hosts/amp/`: base system, static network (`en*`, .97 for now), Proxmox VMA image
+- `hosts/amp/`: base system, static network (`en*`, .96), Proxmox VMA image
   settings (OVMF, 8 cores, no cloud-init).
 - `modules/amp.nix`: `services.amp` (native instances, `createInContainers = false`),
   ADS01 bootstrap (admin `admin`), and `/usr/lib/jvm/java-{21,25}-amazon-corretto`
@@ -62,7 +62,10 @@ a new instance or changed port has to be added there.
 The copied webhook/email plugin settings are live: starting an instance here sends
 the same notifications VM 145 does.
 
-## Cutover (not done yet)
-Stop VM 145's instances, take a final backup and restore it here (or copy only the
-newer worlds), stop VM 145 (onboot=0), raise VM 812 to 32 GB RAM, change the address in
-`hosts/amp/default.nix` to .96 and rebuild. The edge and DNS keep pointing at .96.
+## Cutover (done 2026-12-05)
+VM 145's instances were stopped and the `Minecraft/` folders of Vanilla01 and FTB01
+copied over as they were at shutdown (tar stream, every path and size checked), replacing
+the 2026-12-04 restore, which is kept as `Minecraft.pre-cutover/` in each instance.
+Hardcore01 and Velocity01 are retired and were not moved: their instances here stay
+stopped. VM 145 is stopped with onboot=0; VM 812 has 32 GB RAM and took over .96
+(`site.ip.amp` in the site repo), so the edge and DNS reach it unchanged.

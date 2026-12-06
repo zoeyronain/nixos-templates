@@ -113,7 +113,7 @@ in
 
         - job_name: "Vanilla"
           static_configs:
-            - targets: ["${site.ip.amp-old}:9100"]
+            - targets: ["${site.ip.amp}:9100"]
               labels:
                 instance: "vanilla.${site.domain.mc}"
 
