@@ -15,7 +15,7 @@
       name = "amp";
       bios = "ovmf";
       cores = 8;
-      memory = 16384; # raised to 32768 at cutover (four heaps total ~23 GB)
+      memory = 16384; # raised on the VM: 32768 at cutover, 49152 (balloon 49152) since 2026-12-05
       net0 = "virtio=00:00:00:00:00:00,bridge=vmbr0";
     };
     # Static network below, no cloud-init drive.
