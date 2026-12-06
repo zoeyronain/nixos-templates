@@ -1,0 +1,4 @@
+# statix (Nix linter) settings, used by the pre-commit hook and the lint workflow.
+# repeated_keys is off: dotted keys such as `home.username = …; home.stateVersion = …;`
+# are the normal NixOS style here, and statix would have us nest every one of them.
+disabled = [ "repeated_keys" ]

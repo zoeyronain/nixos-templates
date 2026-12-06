@@ -14,7 +14,7 @@
 #
 # Preseed runs at every boot/switch: it creates or updates these entities but never
 # deletes anything created by hand or in the UI.
-{ ... }:
+_:
 {
   virtualisation.incus = {
     enable = true;

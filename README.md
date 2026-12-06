@@ -36,13 +36,14 @@ This repository is **public**. Two things keep it safe to publish:
 | `scripts/ssh-config.sh` | `~/.ssh/config.d/nixos`: `Host <name>` for every template (`ssh fluxer`), plus the `Include` in `~/.ssh/config` |
 | `scripts/bump-site.sh` | update every flake's lock after a change to nixos-site |
 | `scripts/leak-check.sh` | the leak guard (git hooks + CI) |
+| `scripts/statix.sh` | lint all `.nix` files with [statix](https://github.com/molybdenumsoftware/statix) (pre-commit hook + CI); `scripts/statix.sh fix` applies its fixes |
 
 ## Setup on a new machine
 
 ```bash
 gh repo clone zoeyronain/nixos-site ~/projects/nixos-site      # private
 gh repo clone zoeyronain/nixos-templates ~/projects/nixOS-templates
-cd ~/projects/nixOS-templates && scripts/setup-hooks.sh        # turn on the leak guard
+cd ~/projects/nixOS-templates && scripts/setup-hooks.sh        # turn on the leak guard + statix
 ```
 
 ## Keys
@@ -167,3 +168,13 @@ Findings show only the file, line and rule, never the matched text. GitHub secre
 scanning and push protection are enabled on the repository as a further, server-side
 check. `.gitignore` is deny-by-default: only `<name>/nixos/`, `scripts/` and the repo
 tooling can be added, so local leftovers (edge's old-server copies, keys, notes) stay out.
+
+## Lint
+
+`scripts/statix.sh` runs [statix](https://github.com/molybdenumsoftware/statix) over
+every tracked `.nix` file: in `pre-commit` when the commit stages a `.nix` file, and in
+CI (`.github/workflows/lint.yml`) on every push and pull request. Settings live in
+`statix.toml`; `repeated_keys` is turned off because dotted keys
+(`home.username = …; home.stateVersion = …;`) are the normal style here. Most findings
+can be fixed with `scripts/statix.sh fix`. It uses `statix` from PATH, or runs it from
+nixpkgs.

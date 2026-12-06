@@ -113,9 +113,9 @@ in
     users.groups.apps.gid = cfg.uid;
     users.users.apps = {
       isNormalUser = true;
-      uid = cfg.uid;
+      inherit (cfg) uid;
       group = "apps";
-      home = cfg.home;
+      inherit (cfg) home;
       createHome = true;
       homeMode = "750";
       linger = true; # user manager (and so dockerd) runs without a login

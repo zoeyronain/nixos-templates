@@ -12,7 +12,7 @@
 #   /nix/var/nix/profiles/cache/<host>   pinned systems; the weekly GC drops
 #                                        generations older than 14 days
 #   /var/lib/secrets/cache-signing-key   signing key (sops); public half in gitops.nix
-{ ... }:
+_:
 {
   services.harmonia.cache = {
     enable = true;
