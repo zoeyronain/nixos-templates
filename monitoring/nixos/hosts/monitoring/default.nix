@@ -7,10 +7,6 @@
     ../../modules/grafana.nix
   ];
 
-  # LAN-only service (Prometheus :9090, Grafana :3000); no public hostnames,
-  # so this host keeps no Cloudflare A records.
-  ddns.cloudflare.records = { };
-
   networking.hostName = "monitoring";
   time.timeZone = "America/Chicago";
   i18n.defaultLocale = "en_US.UTF-8";
