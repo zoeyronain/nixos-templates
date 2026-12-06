@@ -6,6 +6,8 @@ The LAN's DNS server, replacing the router's built-in DNS. Runs as CT 808 at **<
 flake.nix                  nixos-26.11 + home-manager release-26.11, host `technitium`
 hosts/technitium/          base system, admin user, sshd; Proxmox LXC (CT 808)
 modules/technitium.nix     technitium-dns-server (nixpkgs) + first-start settings
+modules/tftp.nix           TFTP (atftpd) serving netboot.xyz; DHCP port 67/udp
+scripts/                   configure-blocking.sh, configure-pxe.sh (Technitium API)
 home/default.nix           Home Manager: zsh, starship, git, td* aliases
 ```
 
@@ -41,3 +43,22 @@ ssh zastra@<technitium-ip> 'sudo bash -s' < scripts/configure-blocking.sh
 
 With the lists loaded, the CT uses about 550 MB. Its memory was raised to 3 GB with
 `pct set 808 --memory 3072` for headroom while lists reload.
+
+## Network boot (PXE)
+Technitium's DHCP scope `Default` (web console → DHCP → Scopes) can boot UEFI machines into the
+[netboot.xyz](https://netboot.xyz) menu:
+- **TFTP** (`modules/tftp.nix`): atftpd serves `netboot.xyz-snp.efi`, `netboot.xyz.efi` and
+  `netboot.xyz.kpxe` from release 2.0.88, pinned by hash (to update: bump `version` and the three
+  hashes there). Port 69/udp, LAN only. Test it: `curl -o x.efi tftp://<technitium-ip>/netboot.xyz-snp.efi`.
+- **Scope:** range, lease time, DNS and reservations are set in the web console.
+  `scripts/configure-pxe.sh` sets only the boot fields (boot file `netboot.xyz-snp.efi`, next
+  server = this host) and never turns the scope on or off; safe to re-run:
+  ```
+  ssh zastra@<technitium-ip> 'sudo bash -s' < scripts/configure-pxe.sh
+  ```
+- **UEFI only:** a scope has one boot file. For a BIOS machine, set the boot file to
+  `netboot.xyz.kpxe` instead.
+- **Turning DHCP on:** once the router's old leases have run out, switch the router's DHCP server
+  off, then web console → DHCP → Scopes → `Default` → **Enable**. Port 67/udp is already open (to
+  every source: a client without an address sends from 0.0.0.0). Going back = disable the scope,
+  turn the router's DHCP on again.
