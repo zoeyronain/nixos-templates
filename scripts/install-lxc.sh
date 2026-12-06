@@ -7,7 +7,7 @@
 #   IP=<address>            default: the template's address in site-vars.sh. Use a
 #                           temporary one (e.g. $IP_MIGRATE_TMP) while the old CT still
 #                           holds the real address.
-#   CORES=2 MEMORY=2048 SWAP=512 DISK=16 STORAGE=local-lvm
+#   CORES=2 MEMORY=2048 SWAP=0 DISK=16 STORAGE=local-lvm
 #   EXTRA_PCT_ARGS="..."    anything host-specific (mount points, devices, features);
 #                           see the template's README / scripts/migrate-*.sh
 #   START=1                 start the CT at the end (default: leave it stopped)
@@ -17,12 +17,21 @@
 #
 # Steps: build nixosConfigurations.<template>.config.system.build.tarball here, upload
 # it to pve's template cache, `pct create` (unprivileged, nesting, tags mcp-managed +
-# nixos + the final address as 50.x, VMID 800-899), then `pct mount` the stopped CT and write the host's age
+# nixos + the final address as 50.x, VMID 800-899, pinned to CCD1), then `pct mount` the stopped CT and write the host's age
 # key from Vaultwarden (nixos-age/<template>) to /var/lib/sops-nix/key.txt, owned by
 # the container's root. The key never enters the Nix store or the template.
 #
+# CCD1 pinning: every CT gets `lxc.cgroup2.cpuset.cpus: 6-11,18-23` (the 9900X's
+# second CCD; CCD0 is kept for the AMP VM) written into /etc/pve/lxc/<vmid>.conf, and
+# the pve hookscript local:snippets/pin-ccd1.sh, which puts that line (and swap: 0)
+# back on every start of a CT in 800-899. Hence SWAP defaults to 0.
+#
 # Needs the nixos Vaultwarden account unlocked (NIXOS_BW_SESSION; see scripts/lib-vault.sh).
 set -euo pipefail
+
+# Must match CPUS in pin-ccd1.sh on pve, which would overwrite anything else.
+ccd1_cpus="6-11,18-23"
+ccd1_hook="local:snippets/pin-ccd1.sh"
 
 if ! command -v bw >/dev/null || ! command -v jq >/dev/null; then
   exec nix --extra-experimental-features 'nix-command flakes' shell \
@@ -57,6 +66,10 @@ if ssh "$pve" "pct status $vmid" >/dev/null 2>&1; then
   echo "error: CT $vmid already exists on pve" >&2
   exit 1
 fi
+if ! ssh "$pve" "test -x /var/lib/vz/snippets/${ccd1_hook#local:snippets/}"; then
+  echo "error: hookscript $ccd1_hook is missing or not executable on pve" >&2
+  exit 1
+fi
 if ssh "$pve" "ping -c1 -W1 $ip" >/dev/null 2>&1; then
   echo "error: $ip already answers - set IP= to a free address (e.g. \$IP_MIGRATE_TMP)" >&2
   exit 1
@@ -83,11 +96,19 @@ echo "== create CT $vmid ($t, $ip)"
 # shellcheck disable=SC2086 # EXTRA_PCT_ARGS is a list of pct options
 ssh "$pve" pct create "$vmid" "local:vztmpl/$name" \
   --hostname "$t" --ostype nixos --arch amd64 --unprivileged 1 --features nesting=1 \
-  --cores "${CORES:-2}" --memory "${MEMORY:-2048}" --swap "${SWAP:-512}" \
+  --cores "${CORES:-2}" --memory "${MEMORY:-2048}" --swap "${SWAP:-0}" \
   --rootfs "${STORAGE:-local-lvm}:${DISK:-16}" \
   --net0 "name=eth0,bridge=vmbr0,firewall=1,ip=$ip/$LAN_PREFIXLENGTH,gw=$LAN_GATEWAY,type=veth" \
   --nameserver "$LAN_DNS" --onboot 1 --tags "'mcp-managed;nixos;$ip_tag'" \
-  --description "'$t (nixos-templates/$t/nixos); deployed by comin'" ${EXTRA_PCT_ARGS:-}
+  --description "'$t (nixos-templates/$t/nixos); deployed by comin'" \
+  --hookscript "$ccd1_hook" ${EXTRA_PCT_ARGS:-}
+
+echo "== pin CT $vmid to CCD1 ($ccd1_cpus)"
+# pct has no option for raw lxc.* keys: append the line to the CT's config.
+ssh "$pve" "conf=/etc/pve/lxc/$vmid.conf &&
+  sed -i '/^lxc\.cgroup2\.cpuset\.cpus:/d' \$conf &&
+  echo 'lxc.cgroup2.cpuset.cpus: $ccd1_cpus' >>\$conf &&
+  grep -qx 'lxc.cgroup2.cpuset.cpus: $ccd1_cpus' \$conf"
 
 echo "== age key -> /var/lib/sops-nix/key.txt"
 # Unprivileged CT: its root is uid/gid 100000 on the host.
