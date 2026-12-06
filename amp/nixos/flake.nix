@@ -4,7 +4,7 @@
   inputs = {
     # Same pin as ../../edge/nixos.
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
-
+    nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
     home-manager = {
       url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -43,7 +43,7 @@
   };
 
   outputs =
-    { nixpkgs, home-manager, nix-amp, site, sops-nix, comin, disko, ... }:
+    { nixpkgs, nix-cachyos-kernel, home-manager, nix-amp, site, sops-nix, comin, disko, ... }:
     let
       # Admin login on the box. Home Manager config lives in ./home/default.nix.
       username = "zastra";
@@ -52,7 +52,7 @@
       nixosConfigurations.amp = nixpkgs.lib.nixosSystem {
         system = "x86_64-linux";
         specialArgs = {
-          inherit username;
+          inherit username nix-cachyos-kernel;
           site = import "${site}/site.nix";
         };
         modules = [
@@ -60,6 +60,7 @@
           sops-nix.nixosModules.sops
           comin.nixosModules.comin
           ./modules/gitops.nix
+          ./modules/kernel.nix  
           disko.nixosModules.disko
           ./modules/disk.nix
           nix-amp.nixosModules.default

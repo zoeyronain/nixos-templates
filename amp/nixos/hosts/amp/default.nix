@@ -18,7 +18,7 @@
     matchConfig.Name = "en*";
     address = [ "${site.ip.amp}/${toString site.lan.prefixLength}" ];
     gateway = [ site.lan.gateway ];
-    dns = [ "1.1.1.1" ];
+    dns = [ site.lan.dns ];
   };
 
   nix.settings = {
