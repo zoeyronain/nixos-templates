@@ -67,10 +67,11 @@ in
   systemd.services.ampfirewall.enable = false;
   systemd.timers.ampfirewall.enable = false;
 
-  # Java at the paths the old instances' configs use.
+  # Java at the paths the old instances' configs use. "L+" replaces an existing
+  # link; plain "L" leaves it alone, so a changed JDK would never reach the path.
   systemd.tmpfiles.settings."20-amp-java" = {
-    "/usr/lib/jvm/java-21-amazon-corretto".L.argument = "${withNativeLibs pkgs.corretto21}";
-    "/usr/lib/jvm/java-25-amazon-corretto".L.argument = "${withNativeLibs pkgs.corretto25}";
+    "/usr/lib/jvm/java-21-amazon-corretto"."L+".argument = "${withNativeLibs pkgs.corretto21}";
+    "/usr/lib/jvm/java-25-amazon-corretto"."L+".argument = "${withNativeLibs pkgs.corretto25}";
   };
 
   # Generate the ADS admin password once, before nix-amp's bootstrap reads it.
