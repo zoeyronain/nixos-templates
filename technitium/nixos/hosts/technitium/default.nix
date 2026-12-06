@@ -3,6 +3,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/technitium.nix
+    ../../modules/tftp.nix
     ../../modules/firewall.nix
   ];
 
