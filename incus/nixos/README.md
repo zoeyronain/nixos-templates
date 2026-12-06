@@ -5,7 +5,7 @@ VMID or address is assigned yet. Tested locally on 2026-12-04 (see "Test locally
 
 ```
 flake.nix                    nixos-26.11 + home-manager release-26.11, host `incus`
-hosts/incus/default.nix      base system, br0 LAN bridge (DHCP for now), admin user, test-VM settings
+hosts/incus/default.nix      base system, br0 LAN bridge (static address), admin user, test-VM settings
 hosts/incus/hardware-configuration.nix   Proxmox VMA image: OVMF, 4 cores, 8 GB, cpu=host
 modules/incus.nix            Incus LTS + UI, preseed (pool, networks, profiles), firewall
 home/default.nix             Home Manager: zsh, starship, git, Incus aliases
@@ -23,8 +23,8 @@ MIGRATION.md                 runbook: moving pve guests onto this Incus (plan, n
   - `default`: NIC on `incusbr0` (NAT, 10.100.0.1/24, DHCP + DNS from Incus); 20 GiB root.
   - `lan`: NIC bridged onto `br0`, so the instance sits on <lan-cidr> and gets an address
     from the router's DHCP. Use `incus launch <image> <name> -p lan`.
-- The host's NIC is enslaved to `br0`; the host currently uses DHCP on `br0`. Pin a static
-  address in `hosts/incus/default.nix` (commented lines) when you place it.
+- The host's NIC is enslaved to `br0`, which has the host's static address (`site.ip.incus`,
+  gateway and DNS from `site.lan`). No template uses DHCP.
 - Preseed runs at every boot/rebuild: it creates or updates these, never deletes anything made by
   hand or in the UI.
 - `zastra` is in `incus-admin` (full local control without sudo).
@@ -84,8 +84,7 @@ shut the VM down and start it again (a guest reboot keeps the old kernel). `./re
 the GC root for those store paths: don't delete it, and don't `nix-collect-garbage` it away.
 `./scripts/run-desktop-vm.sh` still runs the same VM in a terminal, but never both at once.
 
-LAN address from the router's DHCP for MAC 52:54:00:50:00:01 (the guest's br0 takes the NIC's
-MAC); reserve it there to pin the address. `ssh zastra@<ip>`, `https://<ip>:8443/ui/`.
+LAN address: static `site.ip.incus` on the guest's br0 (MAC 52:54:00:50:00:01). `ssh zastra@<ip>`, `https://<ip>:8443/ui/`.
 
 LAN bridge on the desktop (one-time; NetworkManager, same static .39 moved onto br0):
 ```sh
