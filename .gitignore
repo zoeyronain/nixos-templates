@@ -8,6 +8,8 @@
 !/.gitignore
 !/.gitleaks.toml
 !/statix.toml
+!/flake.nix
+!/flake.lock
 !/README.md
 !/.githooks/**
 !/.github/**

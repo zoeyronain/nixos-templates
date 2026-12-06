@@ -36,14 +36,14 @@ This repository is **public**. Two things keep it safe to publish:
 | `scripts/ssh-config.sh` | `~/.ssh/config.d/nixos`: `Host <name>` for every template (`ssh fluxer`), plus the `Include` in `~/.ssh/config` |
 | `scripts/bump-site.sh` | update every flake's lock after a change to nixos-site |
 | `scripts/leak-check.sh` | the leak guard (git hooks + CI) |
-| `scripts/statix.sh` | lint all `.nix` files with [statix](https://github.com/molybdenumsoftware/statix) (pre-commit hook + CI); `scripts/statix.sh fix` applies its fixes |
+| `flake.nix` (repo root) | dev tooling only: the Nix checks (alejandra, deadnix, statix) via git-hooks.nix; `nix fmt` formats |
 
 ## Setup on a new machine
 
 ```bash
 gh repo clone zoeyronain/nixos-site ~/projects/nixos-site      # private
 gh repo clone zoeyronain/nixos-templates ~/projects/nixOS-templates
-cd ~/projects/nixOS-templates && scripts/setup-hooks.sh        # turn on the leak guard + statix
+cd ~/projects/nixOS-templates && scripts/setup-hooks.sh        # turn on the leak guard + Nix checks
 ```
 
 ## Keys
@@ -171,10 +171,18 @@ tooling can be added, so local leftovers (edge's old-server copies, keys, notes)
 
 ## Lint
 
-`scripts/statix.sh` runs [statix](https://github.com/molybdenumsoftware/statix) over
-every tracked `.nix` file: in `pre-commit` when the commit stages a `.nix` file, and in
-CI (`.github/workflows/lint.yml`) on every push and pull request. Settings live in
-`statix.toml`; `repeated_keys` is turned off because dotted keys
-(`home.username = …; home.stateVersion = …;`) are the normal style here. Most findings
-can be fixed with `scripts/statix.sh fix`. It uses `statix` from PATH, or runs it from
-nixpkgs.
+The root `flake.nix` defines the Nix checks with
+[git-hooks.nix](https://github.com/cachix/git-hooks.nix):
+[alejandra](https://github.com/kamadorueda/alejandra) (format),
+[deadnix](https://github.com/astro/deadnix) (unused code) and
+[statix](https://github.com/molybdenumsoftware/statix) (lints; settings in
+`statix.toml`, where `repeated_keys` is off because dotted keys such as
+`home.username = …;` are the normal style here). That flake is tooling only; the hosts
+stay separate flakes with their own locks.
+
+- `pre-commit` runs them on the staged files after the leak check (`nix run .#hooks`).
+  git-hooks.nix's own hook installer is off, so `.githooks` stays the hooks dir.
+- CI (`.github/workflows/lint.yml`) runs `nix flake check` on every push and pull request.
+- `nix fmt` formats the repo; `nix run .#hooks -- --all-files` runs every check on
+  every tracked file. New files must be `git add`ed before the checks see them.
+- To add a tool, enable its hook in `flake.nix` (`hooks.<name>.enable = true;`).

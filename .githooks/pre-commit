@@ -1,13 +1,9 @@
 #!/usr/bin/env bash
 # Refuse commits that would put secrets or site data into this public repo, then
-# lint the Nix files (only when .nix files are staged).
+# run the Nix checks (alejandra, deadnix, statix; defined in flake.nix) on the
+# staged files.
 # Enabled by: git config core.hooksPath .githooks   (scripts/setup-hooks.sh)
 set -euo pipefail
 top="$(git rev-parse --show-toplevel)"
 "$top/scripts/leak-check.sh" --staged
-if git diff --cached --name-only --diff-filter=ACMR | grep -q '\.nix$'; then
-  "$top/scripts/statix.sh" || {
-    echo "statix found issues (see above). Fix them, or try scripts/statix.sh fix" >&2
-    exit 1
-  }
-fi
+nix run "$top#hooks"
