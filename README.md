@@ -32,7 +32,9 @@ This repository is **public**. Two things keep it safe to publish:
 | `scripts/install-lxc.sh` | fresh Proxmox LXC from a template |
 | `scripts/install-lxc.fish` | fish front end: runs `bwunlock_nixos` if the vault is locked; `--tmp` (migration address), `--start` |
 | `installer/` | generic installer ISO for `install-vm.sh` (no secrets in it) |
-| `scripts/cache-build.sh` | builds every host once per commit on main into the LAN cache (`cache/nixos`), then moves `built`; systemd user timer `scripts/cache-build.{service,timer}` |
+| `scripts/cache-build.sh` | builds every host once per commit on main into the LAN cache (`cache/nixos`), then moves `built` and starts `sbom-upload.sh`; systemd user timer `scripts/cache-build.{service,timer}` |
+| `scripts/sbom-upload.sh` | one SBOM per host (sbomnix) to Dependency-Track (`dtrack/nixos`); `DRY_RUN=1` only generates |
+| `scripts/flake-update.sh` | weekly PR updating every flake's inputs except `site`, with what changes per host; systemd user timer `scripts/flake-update.{service,timer}` (Sunday 04:00) |
 | `scripts/ssh-config.sh` | `~/.ssh/config.d/nixos`: `Host <name>` for every template (`ssh fluxer`), plus the `Include` in `~/.ssh/config` |
 | `scripts/bump-site.sh` | update every flake's lock after a change to nixos-site |
 | `scripts/leak-check.sh` | the leak guard (git hooks + CI) |
@@ -140,6 +142,20 @@ The per-template READMEs describe how each host was migrated, including the old
   to watch). Roughly: build time on the admin machine + a minute. A commit that does
   not build never reaches `built`; while the admin machine is off nothing deploys
   (`scripts/deploy.sh <name>` still does). Build log: `journalctl --user -u cache-build`.
+- **Vulnerabilities**: every host's packages are in Dependency-Track (`dtrack/nixos/README.md`):
+  after each move of `built`, cache-build uploads fresh SBOMs (`journalctl --user -u 'sbom-upload-*'`).
+  New Critical/High findings come by e-mail, all of them in Discord.
+- **Updates**: on Sunday 04:00 `scripts/flake-update.sh` opens (or refreshes) one PR from
+  `flake-update` with every flake's inputs updated except `site`: the NixOS version,
+  changed packages and their hosts, closure sizes, full `nvd diff` per host. Draft while a
+  host fails to build; never `automerge`. Review, merge, and cache-build deploys it as usual.
+  Install once:
+  ```fish
+  git clone https://github.com/zoeyronain/nixos-templates ~/.cache/nixos-flake-update/repo
+  ln -s ~/.cache/nixos-flake-update/repo/scripts/flake-update.{service,timer} ~/.config/systemd/user/
+  systemctl --user daemon-reload; and systemctl --user enable --now flake-update.timer
+  ```
+  Run now: `systemctl --user start flake-update`; log: `journalctl --user -u flake-update`.
 - **Change a secret**: `sops <name>/nixos/secrets/<file>` (for whole-file secrets:
   `sops edit --input-type binary --output-type binary <file>`), commit, push. To restart
   a service when its secret changes, list it in `gitops.restartUnits` in the host's config.
