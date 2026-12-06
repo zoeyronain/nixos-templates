@@ -1,5 +1,5 @@
 {
-  description = "monitoring: Prometheus + Grafana + Proxmox VE exporter (NixOS + Home Manager)";
+  description = "monitoring: Prometheus + Grafana + Proxmox VE exporter + Orb sensor (NixOS + Home Manager)";
 
   inputs = {
     # Same pin as ../../edge/nixos (prometheus 3.16.0, grafana 13.3.2, pve-exporter 3.8.3).
