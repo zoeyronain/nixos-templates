@@ -5,10 +5,8 @@
 #
 #   ssh zastra@<technitium-ip> 'sudo bash -s' < scripts/configure-blocking.sh
 #
-# Runs on the CT as root; logs in to the local API with the admin password file
-# (never printed).
+# Runs on the CT as root; logs in to the local API with the admin password file.
 set -euo pipefail
-API=http://127.0.0.1:5380/api
 
 # Pi-hole CT 116's enabled adlists (same URLs; Technitium reads hosts and
 # Adblock Plus formats).
@@ -49,23 +47,57 @@ BLOCK=(
   cloudservices.roku.com
 )
 
-PW=$(cat /var/lib/secrets/technitium-admin-password)
-TOKEN=$(curl -s --data-urlencode user=admin --data-urlencode "pass=$PW" "$API/user/login" | jq -r '.token // empty')
-[ -n "$TOKEN" ] || { echo "login failed" >&2; exit 1; }
-trap 'curl -s "$API/user/logout?token=$TOKEN" >/dev/null' EXIT
+# --- Technitium API helpers (same in configure-pxe.sh) ------------------------------
+# The password and the session token never go on curl's command line (other users
+# could see it in ps): curl reads them from stdin, fed by bash builtins.
+API=${TECHNITIUM_API:-http://127.0.0.1:5380/api}
+PW_FILE=/var/lib/secrets/technitium-admin-password
 
-ok() { jq -r .status; }
+# api <path> [curl args...]: POST to the API with the session token; prints the JSON
+# response. Fails with a message on stderr unless the response's status is "ok".
+api() {
+  local path=$1 resp status
+  shift
+  resp=$(printf 'data-urlencode = "token=%s"\n' "${TOKEN:-}" | curl -sS -K - "$@" "$API/$path") \
+    || { echo "$path: no answer from $API" >&2; return 1; }
+  status=$(jq -r '.status // empty' <<<"$resp" 2>/dev/null) || true
+  [ "$status" = ok ] || { echo "$path: ${status:-bad response}: $(jq -r '.errorMessage // empty' <<<"$resp" 2>/dev/null || true)" >&2; return 1; }
+  printf '%s\n' "$resp"
+}
+
+login() {
+  local resp
+  [ -r "$PW_FILE" ] || { echo "login: can't read $PW_FILE (run as root)" >&2; return 1; }
+  resp=$(printf %s "$(<"$PW_FILE")" | curl -sS --data-urlencode user=admin --data-urlencode pass@- "$API/user/login") \
+    || { echo "login: no answer from $API (is technitium-dns-server running?)" >&2; return 1; }
+  TOKEN=$(jq -r '.token // empty' <<<"$resp" 2>/dev/null) || true
+  [ -n "$TOKEN" ] || { echo "login failed: $(jq -r '.errorMessage // empty' <<<"$resp" 2>/dev/null || true)" >&2; return 1; }
+  trap 'api user/logout >/dev/null 2>&1 || true' EXIT
+}
+# -------------------------------------------------------------------------------------
+
+login
 
 URLS=$(IFS=,; echo "${BLOCK_LISTS[*]}")
-echo "settings: $(curl -s "$API/settings/set" \
-  --data-urlencode "token=$TOKEN" \
+api settings/set \
   --data-urlencode "enableBlocking=true" \
   --data-urlencode "blockingType=AnyAddress" \
   --data-urlencode "allowTxtBlockingReport=true" \
   --data-urlencode "blockListUrls=$URLS" \
-  --data-urlencode "blockListUrlUpdateIntervalHours=24" | ok)"
+  --data-urlencode "blockListUrlUpdateIntervalHours=24" >/dev/null
+echo "settings: ok"
 
-for d in "${ALLOW[@]}"; do printf 'allow %-34s %s\n' "$d" "$(curl -s "$API/allowed/add" --data-urlencode "token=$TOKEN" --data-urlencode "domain=$d" | ok)"; done
-for d in "${BLOCK[@]}"; do printf 'block %-34s %s\n' "$d" "$(curl -s "$API/blocked/add" --data-urlencode "token=$TOKEN" --data-urlencode "domain=$d" | ok)"; done
+# One failed entry doesn't stop the rest; the script still fails at the end.
+failed=0
+for d in "${ALLOW[@]}"; do
+  if api allowed/add --data-urlencode "domain=$d" >/dev/null; then st=ok; else st=failed; failed=1; fi
+  printf 'allow %-34s %s\n' "$d" "$st"
+done
+for d in "${BLOCK[@]}"; do
+  if api blocked/add --data-urlencode "domain=$d" >/dev/null; then st=ok; else st=failed; failed=1; fi
+  printf 'block %-34s %s\n' "$d" "$st"
+done
 
-echo "force list download: $(curl -s "$API/settings/forceUpdateBlockLists" --data-urlencode "token=$TOKEN" | ok)"
+api settings/forceUpdateBlockLists >/dev/null
+echo "force list download: ok"
+exit "$failed"

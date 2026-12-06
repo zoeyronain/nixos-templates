@@ -29,10 +29,39 @@ let
   );
 in
 {
-  # Read-only: the root is in the Nix store; atftpd runs as nobody.
+  # Read-only: the root is in the Nix store.
   services.atftpd = {
     enable = true;
     inherit root;
+  };
+
+  # The nixpkgs unit starts atftpd as root (it then drops to nobody itself). Start it
+  # unprivileged instead, allowed only to bind port 69: atftpd skips its own drop when
+  # it isn't root.
+  systemd.services.atftpd.serviceConfig = {
+    DynamicUser = true;
+    AmbientCapabilities = [ "CAP_NET_BIND_SERVICE" ];
+    CapabilityBoundingSet = [ "CAP_NET_BIND_SERVICE" ];
+    NoNewPrivileges = true;
+    LockPersonality = true;
+    PrivateDevices = true;
+    PrivateTmp = true;
+    ProtectClock = true;
+    ProtectControlGroups = true;
+    ProtectHome = true;
+    ProtectHostname = true;
+    ProtectKernelLogs = true;
+    ProtectKernelModules = true;
+    ProtectKernelTunables = true;
+    ProtectSystem = "strict";
+    RestrictAddressFamilies = [
+      "AF_INET"
+      "AF_INET6"
+      "AF_UNIX" # syslog
+    ];
+    RestrictNamespaces = true;
+    RestrictRealtime = true;
+    RestrictSUIDSGID = true;
   };
 
   # TFTP from the LAN only.
