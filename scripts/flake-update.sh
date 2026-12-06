@@ -124,16 +124,21 @@ body=$work/pr-body.md
     done
     echo
   fi
-  echo "## Package changes"
-  echo
-  echo "| Package | Old → new | Hosts |"
-  echo "|---|---|---|"
-  for n in "${built[@]}"; do
+  # Version changes of all hosts: package \t old → new \t host. Each host's own
+  # nixos-system-<host> entry only carries the NixOS version label: one line for those.
+  changes=$(for n in "${built[@]}"; do
     [ -f "$work/diff/$n" ] || continue
     sed -n '/^Version changes:/,/^[A-Z][a-z]* packages:\|^Closure size:/p' "$work/diff/$n" |
       sed -nE 's/^\[[UDC][.*]\][[:space:]]+#[0-9]+[[:space:]]+([^[:space:]]+)[[:space:]]+(.+) -> (.+)$/\1\t\2\t\3/p' |
       awk -F'\t' -v h="$n" '$2 != $3 { print $1 "\t" $2 " → " $3 "\t" h }'
-  done | sort | awk -F'\t' '
+  done)
+  versions=$(grep -P '^nixos-system-[^\t]+\t' <<<"$changes" | cut -f2 | sort -u | paste -sd ';' | sed 's/;/; /g' || true)
+  [ -n "$versions" ] && echo "NixOS version: $versions" && echo
+  echo "## Package changes"
+  echo
+  echo "| Package | Old → new | Hosts |"
+  echo "|---|---|---|"
+  { grep -v -P '^nixos-system-[^\t]+\t' <<<"$changes" | grep . || true; } | sort | awk -F'\t' '
     { k = $1 "\t" $2; hosts[k] = (k in hosts) ? hosts[k] ", " $3 : $3; if (!(k in seen)) { seen[k] = 1; order[++i] = k } }
     END { for (j = 1; j <= i; j++) { split(order[j], a, "\t"); print "| " a[1] " | " a[2] " | " hosts[order[j]] " |" } }'
   echo
