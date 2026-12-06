@@ -17,7 +17,7 @@
 #
 # Credentials: /run/secrets/backup.env (sops: secrets/backup.env) with
 #   RCLONE_CONFIG_B2_ACCESS_KEY_ID=...  RCLONE_CONFIG_B2_SECRET_ACCESS_KEY=...
-{ config, lib, pkgs, site, ... }:
+{ config, pkgs, site, ... }:
 let
   bucket = site.names.fluxerBackupBucket;
   keepDays = 30;

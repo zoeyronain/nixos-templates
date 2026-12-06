@@ -14,7 +14,6 @@
 # here upgrades the database on the next deploy.
 {
   config,
-  lib,
   pkgs,
   site,
   ...
@@ -22,9 +21,9 @@
 let
   # nixpkgs 26.11 has 25.12.3, older than the database (CT 125 ran v26.09.2), so pin
   # it. v26.09.3 is a security release. To update: bump `version`, set both hashes to
-  # lib.fakeHash, build, and copy the hashes nix reports.
+  # pkgs.lib.fakeHash, build, and copy the hashes nix reports.
   version = "26.09.3";
-  bookstack = pkgs.bookstack.overrideAttrs (old: {
+  bookstack = pkgs.bookstack.overrideAttrs (_old: {
     inherit version;
     src = pkgs.fetchFromGitHub {
       owner = "bookstackapp";

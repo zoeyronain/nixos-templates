@@ -13,13 +13,11 @@
 #   /var/www/{server,cfg,html}, /var/www/assetlinks.json
 {
   config,
-  lib,
   pkgs,
   site,
   ...
 }:
 let
-  nginxUser = config.services.nginx.user;
   nginxGroup = config.services.nginx.group;
 
   # The vhosts live in the private site repo (they name every domain and upstream).

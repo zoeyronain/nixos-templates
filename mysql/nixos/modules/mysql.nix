@@ -9,8 +9,6 @@
 #   /var/lib/mysql          data directory
 #   /var/backup/mysql       nightly mysqldump of every database (03:30), <db>.gz
 {
-  config,
-  lib,
   pkgs,
   site,
   ...

@@ -14,7 +14,7 @@
 #
 # VM 117's ~/FishingBucket-bot (a newer checkout that crash-loops on
 # "Command 'upload cdn' not found") and ~/PluralKit-old are not carried over.
-{ config, lib, pkgs, site, ... }:
+{ config, pkgs, site, ... }:
 let
   home = config.apps.home;
   lan = site.lan.cidr;
