@@ -14,6 +14,8 @@
 #   ln -s ~/.cache/nixos-cache-build/repo/scripts/cache-build.{service,timer} ~/.config/systemd/user/
 #   systemctl --user daemon-reload && systemctl --user enable --now cache-build.timer
 # Watch: journalctl --user -u cache-build -f
+# After moving `built` it starts scripts/sbom-upload.sh (Dependency-Track SBOMs) as its
+# own unit, sbom-upload-<sha>; that one never affects this run.
 # All-or-nothing: if any host fails to build or the copy fails, `built` stays where it
 # was and the commit is marked failed (skipped until main moves on, or FORCE=1).
 #
@@ -102,5 +104,14 @@ ssh -o BatchMode=yes "$cache" "$pins"
 git_ push -q origin "$main:refs/heads/built"
 rm -f "$work/failed/$main"
 echo "built -> ${main:0:12} (${#hosts[@]} hosts)"
+
+# SBOMs for Dependency-Track (scripts/sbom-upload.sh), as a unit of its own: this run
+# holds the lock, and an upload must never delay the next build or `built`.
+if systemd-run --user --quiet --collect --unit="sbom-upload-${main:0:12}" \
+    --setenv=PATH="$PATH" "$work/repo/scripts/sbom-upload.sh" "${hosts[@]}"; then
+  echo "sbom upload started: journalctl --user -u sbom-upload-${main:0:12}"
+else
+  echo "sbom upload not started"
+fi
 }
 main "$@"
