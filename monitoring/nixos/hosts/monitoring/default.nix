@@ -5,6 +5,7 @@
     ../../modules/prometheus.nix
     ../../modules/firewall.nix
     ../../modules/grafana.nix
+    ../../modules/orb.nix
   ];
 
   networking.hostName = "monitoring";

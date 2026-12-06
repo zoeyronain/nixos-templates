@@ -1,4 +1,4 @@
-# monitoring — NixOS + Home Manager (Prometheus + Grafana + PVE exporter)
+# monitoring — NixOS + Home Manager (Prometheus + Grafana + PVE exporter + Orb)
 
 Replaces three community-script CTs: 101 `prometheus` (<monitoring-ip>), 107 `grafana` (.157)
 and 110 `prometheus-pve-exporter` (.62). Runs as CT 803 and keeps Prometheus's IP, **<monitoring-ip>**.
@@ -10,11 +10,27 @@ modules/prometheus.nix           Prometheus :9090 (OTLP + remote-write receivers
                                  prometheus-pve-exporter on 127.0.0.1:9221 (nixpkgs)
                                  alertmanager on 127.0.0.1:9093, e-mail and telegram alerts setup for sudden swap usage and rclone errors detected.
 modules/grafana.nix              Grafana :3000, recording rules on
+modules/orb.nix                  Orb sensor (orb.net), user orb, state in /var/lib/orb;
+                                 7443/tcp + mDNS 5353/udp from the LAN
+pkgs/orb.nix                     Orb from its official .deb (binary only, unfree), version pinned
 home/default.nix                 Home Manager: zsh, starship, git, prom*/pve*/graf* aliases
 scripts/migrate-monitoring.sh    copies TSDB, grafana.db/plugins and secrets out of the stopped old CTs
 ```
 
 Grafana moves from `<grafana-old-ip>:3000` to `<monitoring-ip>:3000`.
+
+## Orb
+Replaces community-script CT 121 `orb`. Orb ships binaries only, so `pkgs/orb.nix` unpacks
+the official `.deb` and patches the binary; updates are a `version` + `hash` bump (see the
+comment in that file) instead of Debian's `orb-update.timer`.
+
+After the first deploy, link the sensor to the Orb account once:
+
+```
+sudo -u orb -H orb link
+```
+
+Open the printed URL and sign in. Then stop CT 121 and remove its old sensor in the Orb app.
 
 ## Secrets never enter the Nix store
 In `/var/lib/secrets` (root 0600), handed to the services with systemd `LoadCredential`:
