@@ -11,7 +11,7 @@ modules/prometheus.nix           Prometheus :9090 (OTLP + remote-write receivers
                                  alertmanager on 127.0.0.1:9093, e-mail and telegram alerts setup for sudden swap usage and rclone errors detected.
 modules/grafana.nix              Grafana :3000, recording rules on
 modules/orb.nix                  Orb sensor (orb.net), user orb, state in /var/lib/orb;
-                                 7443/tcp + mDNS 5353/udp from the LAN
+                                 7443/tcp+udp + mDNS 5353/udp from the LAN
 pkgs/orb.nix                     Orb from its official .deb (binary only, unfree), version pinned
 home/default.nix                 Home Manager: zsh, starship, git, prom*/pve*/graf* aliases
 scripts/migrate-monitoring.sh    copies TSDB, grafana.db/plugins and secrets out of the stopped old CTs
