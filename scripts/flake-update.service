@@ -1,0 +1,12 @@
+# systemd user unit for scripts/flake-update.sh on the admin machine; install: see there.
+[Unit]
+Description=Update the NixOS host flakes' inputs and open/refresh the flake-update PR
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.cache/nixos-flake-update/repo/scripts/flake-update.sh
+Environment=PATH=%h/.nix-profile/bin:/nix/var/nix/profiles/default/bin:/usr/local/bin:/usr/bin
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=6h
