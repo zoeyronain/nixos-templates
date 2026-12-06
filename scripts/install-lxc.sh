@@ -16,8 +16,8 @@
 #                           pve, or run once with BOOTSTRAP_SSH=1)
 #
 # Steps: build nixosConfigurations.<template>.config.system.build.tarball here, upload
-# it to pve's template cache, `pct create` (unprivileged, nesting, tags nixos +
-# mcp-managed, VMID 800-899), then `pct mount` the stopped CT and write the host's age
+# it to pve's template cache, `pct create` (unprivileged, nesting, tags mcp-managed +
+# nixos + the final address as 50.x, VMID 800-899), then `pct mount` the stopped CT and write the host's age
 # key from Vaultwarden (nixos-age/<template>) to /var/lib/sops-nix/key.txt, owned by
 # the container's root. The key never enters the Nix store or the template.
 #
@@ -40,6 +40,10 @@ cd "$(dirname "$0")/.."
 . "${SITE_VARS:-$HOME/projects/nixos-site/site-vars.sh}"
 var="IP_$(tr 'a-z-' 'A-Z_' <<<"$t")"
 ip="${IP:-${!var:?no address for $t in site-vars.sh ($var); set IP=}}"
+# Tag with the host's final address in the short form the other guests use (50.58),
+# even when installing on a temporary IP=, which the tag would otherwise keep forever.
+final_ip="${!var:-$ip}"
+ip_tag="${final_ip#*.*.}"
 pve="${PVE:-root@$IP_PVE}"
 
 # shellcheck source=scripts/lib-ssh.sh
@@ -82,7 +86,7 @@ ssh "$pve" pct create "$vmid" "local:vztmpl/$name" \
   --cores "${CORES:-2}" --memory "${MEMORY:-2048}" --swap "${SWAP:-512}" \
   --rootfs "${STORAGE:-local-lvm}:${DISK:-16}" \
   --net0 "name=eth0,bridge=vmbr0,firewall=1,ip=$ip/$LAN_PREFIXLENGTH,gw=$LAN_GATEWAY,type=veth" \
-  --nameserver "$LAN_DNS" --onboot 1 --tags "'mcp-managed;nixos;$ip'" \
+  --nameserver "$LAN_DNS" --onboot 1 --tags "'mcp-managed;nixos;$ip_tag'" \
   --description "'$t (nixos-templates/$t/nixos); deployed by comin'" ${EXTRA_PCT_ARGS:-}
 
 echo "== age key -> /var/lib/sops-nix/key.txt"

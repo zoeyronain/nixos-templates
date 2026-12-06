@@ -20,7 +20,7 @@
     matchConfig.Name = "en*";
     address = [ "${site.ip.fluxer}/${toString site.lan.prefixLength}" ];
     gateway = [ site.lan.gateway ];
-    dns = [ "1.1.1.1" ];
+    dns = [ site.lan.dns ];
   };
 
   # Off until cutover: no container starts on boot, so no bot token or Fluxer

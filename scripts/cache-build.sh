@@ -77,11 +77,25 @@ if ! nix copy --no-check-sigs --to "ssh-ng://$cache" "${paths[@]}"; then
   echo "copy failed; not moving built (retried next run)"
   exit 1
 fi
+
 # Pin each system on the cache as a profile, so its GC keeps them (14 days of
 # generations, nix.gc there).
+# VM hosts (amp, fluxer, incus) also get their kernel and modules pinned as profiles of
+# their own, <host>-kernel and <host>-kernel-modules: a custom kernel (amp's CachyOS LTO
+# build) takes long to rebuild, so this keeps it even if its system is removed from the
+# cache. The paths come from the built system's own `kernel` / `kernel-modules` links, so
+# nothing is evaluated twice. Containers have no kernel and are skipped.
 pins="sudo mkdir -p /nix/var/nix/profiles/cache"
 for i in "${!hosts[@]}"; do
-  pins+=" && sudo nix-env -p /nix/var/nix/profiles/cache/${hosts[$i]} --set ${paths[$i]} >/dev/null"
+  h=${hosts[$i]} p=${paths[$i]}
+  pins+=" && sudo nix-env -p /nix/var/nix/profiles/cache/$h --set $p >/dev/null"
+  if [ -e "$p/kernel" ]; then
+    kernel=$(readlink -f "$p/kernel" | grep -oE '^/nix/store/[^/]+')
+    modules=$(readlink -f "$p/kernel-modules")
+    pins+=" && sudo nix-env -p /nix/var/nix/profiles/cache/$h-kernel --set $kernel >/dev/null"
+    pins+=" && sudo nix-env -p /nix/var/nix/profiles/cache/$h-kernel-modules --set $modules >/dev/null"
+    echo "  $h: pinning kernel $(basename "$kernel")"
+  fi
 done
 ssh -o BatchMode=yes "$cache" "$pins"
 

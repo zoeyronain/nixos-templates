@@ -13,9 +13,14 @@
 #    nixosConfigurations.<template> (built on this machine) and copies the host's age
 #    key from Vaultwarden (nixos-age/<template>) to /var/lib/sops-nix/key.txt, so
 #    sops secrets work on the first boot. The key never enters the Nix store.
-# 4. Remove the ISO and boot: the host comes up on its static address and comin takes
+# 4. Tags the VM on pve: mcp-managed + nixos + its final address as 50.x (from
+#    site-vars.sh), keeping any tags you added yourself (e.g. games). The VMID is found
+#    from the installer's MAC address, or set VMID=8xx; it must be in 800-899.
+# 5. Remove the ISO and boot: the host comes up on its static address and comin takes
 #    over from the repo's main branch.
 #
+# Settings (environment): VMID=8xx (default: looked up by MAC), PVE=root@<pve>
+# (default: root@$IP_PVE, deploy key), SITE_VARS (default ~/projects/nixos-site/site-vars.sh).
 # Needs the nixos Vaultwarden account unlocked (NIXOS_BW_SESSION; see scripts/lib-vault.sh).
 set -euo pipefail
 
@@ -30,13 +35,33 @@ disk="${3:-}"
 cd "$(dirname "$0")/.."
 [ -f "$t/nixos/modules/disk.nix" ] || { echo "error: $t has no modules/disk.nix (LXC templates: scripts/install-lxc.sh)" >&2; exit 1; }
 
+# shellcheck source=/dev/null
+. "${SITE_VARS:-$HOME/projects/nixos-site/site-vars.sh}"
+var="IP_$(tr 'a-z-' 'A-Z_' <<<"$t")"
+final_ip="${!var:?no address for $t in site-vars.sh ($var)}"
+ip_tag="${final_ip#*.*.}"
+pve="${PVE:-root@$IP_PVE}"
+
 # shellcheck source=scripts/lib-ssh.sh
 . scripts/lib-ssh.sh
 # shellcheck source=scripts/lib-vault.sh
 . scripts/lib-vault.sh
 target="root@$addr"
 deploy_ssh_check "$target" || exit 1
+deploy_ssh_check "$pve" || exit 1
 vault_require_unlocked
+
+# Which VM is this? Match the installer's NIC MAC against pve's VM configs.
+if [ -z "${VMID:-}" ]; then
+  for mac in $(ssh "$target" 'cat /sys/class/net/e*/address 2>/dev/null'); do
+    VMID=$(ssh "$pve" "grep -ilE '^net[0-9]+:.*=$mac(,|\$)' /etc/pve/qemu-server/*.conf" 2>/dev/null |
+      head -1 | sed -nE 's|.*/([0-9]+)\.conf$|\1|p')
+    [ -n "$VMID" ] && break
+  done
+  [ -n "${VMID:-}" ] || { echo "error: no VM on pve has the installer's MAC; set VMID=" >&2; exit 1; }
+fi
+[[ "$VMID" =~ ^8[0-9][0-9]$ ]] || { echo "error: VM $VMID is outside 800-899; not installing" >&2; exit 1; }
+echo "== VM $VMID on pve: $(ssh "$pve" "qm config $VMID | sed -n 's/^name: //p'")"
 
 echo "== disks on $addr"
 ssh "$target" 'lsblk -d -o NAME,SIZE,TYPE,MODEL,SERIAL; echo; ls -l /dev/disk/by-id/ 2>/dev/null | grep -v -- "-part[0-9]" | sed -n "2,\$p"'
@@ -71,6 +96,13 @@ nix run github:nix-community/nixos-anywhere -- \
   --disk main "$disk" \
   --extra-files "$tmp/extra" \
   "${DEPLOY_SSH_ARGS[@]}"
+
+# Tags: keep the user's own, drop any old address tag (50.x), add ours.
+old_tags=$(ssh "$pve" "qm config $VMID | sed -n 's/^tags: //p'")
+tags=$(tr ';, ' '\n' <<<"$old_tags" | grep -vE '^$|^[0-9]+\.[0-9]+$|^(mcp-managed|nixos)$' || true)
+tags=$(printf '%s\n' mcp-managed nixos "$ip_tag" $tags | paste -sd';')
+ssh "$pve" "qm set $VMID --tags '$tags'" >/dev/null
+echo "== tagged VM $VMID: $tags"
 
 echo
 echo "Installed $t. Remove the installer ISO from the VM and boot it; it comes up on its"
