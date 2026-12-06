@@ -45,6 +45,13 @@
       '';
     };
 
-    formatter.${system} = pkgs.alejandra;
+    # alejandra reads stdin when given no paths; plain `nix fmt` should format the repo.
+    formatter.${system} = pkgs.writeShellApplication {
+      name = "fmt";
+      text = ''
+        if [ "$#" -eq 0 ]; then set -- .; fi
+        exec ${pkgs.lib.getExe pkgs.alejandra} "$@"
+      '';
+    };
   };
 }
