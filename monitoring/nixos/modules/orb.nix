@@ -55,13 +55,16 @@ in
     };
   };
 
-  # The Orb app finds and talks to the sensor on the LAN: 7443/tcp (local API) and
-  # mDNS on 5353/udp. LAN only.
+  # The Orb app finds and talks to the sensor on the LAN: 7443 (local API; the sensor
+  # listens on both tcp and udp) and mDNS on 5353/udp. LAN only.
   firewall.allowFrom = [
     {
       source = site.lan.cidr;
       tcp = [ 7443 ];
-      udp = [ 5353 ];
+      udp = [
+        5353
+        7443
+      ];
     }
   ];
 }
