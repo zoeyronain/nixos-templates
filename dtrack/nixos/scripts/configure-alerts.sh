@@ -5,7 +5,8 @@
 #   . ~/projects/nixos-site/site-vars.sh
 #   ssh zastra@$IP_DTRACK "sudo env SMTP_HOST=$MAILTRAP_HOST SMTP_PORT=$MAILTRAP_PORT \
 #     SMTP_FROM=$MAILTRAP_FROM SMTP_USER=$MAILTRAP_USER MAIL_TO=$EMAIL_PERSONALMAIL \
-#     [ENABLE=0|1] [TEST=1] bash -s" < dtrack/nixos/scripts/configure-alerts.sh
+#     DISCORD_USER_ID=$NAME_DISCORDUSERID [ENABLE=0|1] [TEST=1] bash -s" \
+#     < dtrack/nixos/scripts/configure-alerts.sh
 #
 # What it sets (Dependency-Track 5.2 API, checked against the instance's own spec):
 #   - managed secret SMTP_PASSWORD (POST /v2/secrets, PATCH /v2/secrets/{name}) from
@@ -14,8 +15,13 @@
 #     email/config): host, port, user, sender; STARTTLS unless the port is 465 (TLS)
 #   - rule high-risk-email: NEW_VULNERABILITY, only Critical/High (filter below),
 #     to MAIL_TO
-#   - rule all-vulns-discord: NEW_VULNERABILITY + BOM_PROCESSING_FAILED, Slack
-#     publisher to the Discord webhook + /slack (Discord's Slack-compatible endpoint)
+#   - publisher "Discord" (webhook extension, PUT/POST /v1/notification/publisher) with
+#     a Discord-shaped template: an embed per finding (colour by severity, component,
+#     host, link) and, if DISCORD_USER_ID is set, a ping of that user only
+#     (allowed_mentions). The Slack publisher doesn't work for Discord: its block-only
+#     payload arrives empty at Discord's /slack endpoint (400 "Cannot send an empty
+#     message").
+#   - rule all-vulns-discord: NEW_VULNERABILITY + BOM_PROCESSING_FAILED via "Discord"
 #   Rules: GET/PUT (create)/POST (update) /v1/notification/rule; a rule's publisher
 #   can't be changed in place, so a rule with another publisher is recreated.
 #   Outbound: dt.outbound.allowed-destinations defaults to external,private, which
@@ -43,6 +49,9 @@ die() {
 for v in SMTP_HOST SMTP_PORT SMTP_FROM SMTP_USER MAIL_TO; do
   [ -n "${!v:-}" ] || die "$v is not set"
 done
+if [ -n "${DISCORD_USER_ID:-}" ] && ! [[ $DISCORD_USER_ID =~ ^[0-9]{17,20}$ ]]; then
+  die "DISCORD_USER_ID must be a numeric Discord user ID"
+fi
 curl -sf --max-time 10 "$api/version" >/dev/null || die "Dependency-Track API unreachable at $api"
 for f in dtrack-admin-api-key smtp-password discord-webhook; do
   [ -s "$sec/$f" ] || die "missing secret $sec/$f"
@@ -87,8 +96,53 @@ echo "e-mail publisher: $SMTP_HOST:$SMTP_PORT (starttls=$starttls, ssl=$ssl)"
 
 publisher_uuid() { dt GET /v1/notification/publisher | jq -r --arg n "$1" '.[] | select(.extensionName == $n) | .uuid'; }
 email_pub=$(publisher_uuid email)
-slack_pub=$(publisher_uuid slack)
-[ -n "$email_pub" ] && [ -n "$slack_pub" ] || die "e-mail or Slack publisher not found"
+[ -n "$email_pub" ] || die "e-mail publisher not found"
+
+# 3. Discord publisher (webhook extension, own template). Pebble; the user ID goes in
+#    as text (digits only, checked above).
+if [ -n "${DISCORD_USER_ID:-}" ]; then
+  ping="<@$DISCORD_USER_ID> " allow="[\"$DISCORD_USER_ID\"]"
+else
+  ping="" allow="[]"
+fi
+template=$(cat <<'EOF'
+{%- set newVuln = notification.group == "GROUP_NEW_VULNERABILITY" -%}
+{%- if newVuln -%}{%- set sev = "" ~ subject.vulnerability.severity -%}{%- endif -%}
+{
+  "content": "@@PING@@{{ notification.title | escape(strategy="json") }}",
+  "allowed_mentions": { "users": @@ALLOW@@ },
+  "embeds": [{
+{%- if newVuln %}
+    "title": "{{ subject.vulnerability.vulnId | escape(strategy="json") }} ({{ sev | escape(strategy="json") }})",
+    "color": {% if sev contains "CRITICAL" %}9109504{% elseif sev contains "HIGH" %}15158332{% elseif sev contains "MEDIUM" %}15105570{% elseif sev contains "LOW" %}15844367{% else %}9807270{% endif %},
+    "fields": [
+      { "name": "Component", "value": "{{ subject.component | summarize | escape(strategy="json") }}" }{% if subject.project.name is not empty %},
+      { "name": "Host", "value": "{{ subject.project.name | escape(strategy="json") }}", "inline": true }{% endif %},
+      { "name": "Source", "value": "{{ subject.vulnerability.source | escape(strategy="json") }}", "inline": true }
+    ]{% if baseUrl is not empty %},
+    "url": "{{ baseUrl }}/vulnerabilities/{{ subject.vulnerability.source | escape(strategy="json") }}/{{ subject.vulnerability.vulnId | escape(strategy="json") }}"{% endif %}
+{%- else %}
+    "title": "{{ notification.title | escape(strategy="json") }}",
+    "color": 9807270,
+    "description": "{{ notification.content | escape(strategy="json") }}"
+{%- endif %}
+  }]
+}
+EOF
+)
+template=${template//@@PING@@/$ping}
+template=${template//@@ALLOW@@/$allow}
+pub_body=$(jq -n --arg t "$template" '{name: "Discord", description: "Discord webhook: embed per finding, optional user ping",
+  extensionName: "webhook", templateMimeType: "application/json", template: $t}')
+discord_pub=$(dt GET /v1/notification/publisher | jq -r '.[] | select(.name == "Discord") | .uuid')
+if [ -z "$discord_pub" ]; then
+  discord_pub=$(dt PUT /v1/notification/publisher --data-binary @- <<<"$pub_body" | jq -r .uuid)
+  echo "publisher Discord: created"
+else
+  jq --arg u "$discord_pub" '. + {uuid: $u}' <<<"$pub_body" | dt POST /v1/notification/publisher --data-binary @- >/dev/null
+  echo "publisher Discord: updated"
+fi
+[ -n "$discord_pub" ] || die "Discord publisher not created"
 
 # rule <name> <publisher uuid> <notifyOn json> <filter or empty> <publisherConfig json>
 rule() {
@@ -125,11 +179,11 @@ rule() {
   fi
 }
 
-# 3. The two rules.
+# 4. The two rules.
 rule high-risk-email "$email_pub" '["NEW_VULNERABILITY"]' "$email_filter" \
   "$(jq -nc --arg to "$MAIL_TO" '{recipientAddresses: [$to], subjectPrefix: "[Dependency-Track] "}')"
 
 discord_conf=$(jq -nc --rawfile w "$sec/discord-webhook" \
-  '{destinationUrl: ($w | rtrimstr("\n") | rtrimstr("/") | if endswith("/slack") then . else . + "/slack" end)}')
-rule all-vulns-discord "$slack_pub" '["NEW_VULNERABILITY","BOM_PROCESSING_FAILED"]' "" "$discord_conf"
+  '{destinationUrl: ($w | rtrimstr("\n") | rtrimstr("/") | rtrimstr("/slack"))}')
+rule all-vulns-discord "$discord_pub" '["NEW_VULNERABILITY","BOM_PROCESSING_FAILED"]' "" "$discord_conf"
 unset discord_conf
