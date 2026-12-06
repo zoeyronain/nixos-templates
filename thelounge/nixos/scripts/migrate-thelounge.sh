@@ -50,10 +50,11 @@ create() {
     scp "$out"/tarball/*.tar.xz "$PVE:/var/lib/vz/template/cache/$TEMPLATE"
   echo "== create CT $NEW on $TMP_IP"
   pve "pct create $NEW local:vztmpl/$TEMPLATE --hostname thelounge --ostype nixos --arch amd64 \
-    --unprivileged 1 --features nesting=1 --cores 2 --memory 2048 --swap 512 \
+    --unprivileged 1 --features nesting=1 --cores 2 --memory 2048 --swap 0 --hookscript local:snippets/pin-ccd1.sh \
     --rootfs local-lvm:32 --net0 '$(net0 $TMP_IP)' --nameserver ${IP_TECHNITIUM} \
     --onboot 1 --tags 'irc;mcp-managed;nixos' \
     --description 'The Lounge (web IRC), thelounge.${DOMAIN_LAB}. NixOS, replaces CT 105. Flake ~/projects/nixOS-templates/thelounge/nixos.' \
+    && echo 'lxc.cgroup2.cpuset.cpus: 6-11,18-23' >>/etc/pve/lxc/$NEW.conf \
     && pct start $NEW"
   ssh-keygen -R "$TMP_IP" >/dev/null 2>&1 || true
   wait_ssh "$TMP_IP"

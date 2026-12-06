@@ -36,10 +36,11 @@ create() {
     scp "$out"/tarball/*.tar.xz "$PVE:/var/lib/vz/template/cache/$TEMPLATE"
   echo "== create CT $NEW on $TMP_IP"
   pve "pct create $NEW local:vztmpl/$TEMPLATE --hostname pihole --ostype nixos --arch amd64 \
-    --unprivileged 1 --features nesting=1 --cores 2 --memory 1024 --swap 512 \
+    --unprivileged 1 --features nesting=1 --cores 2 --memory 1024 --swap 0 --hookscript local:snippets/pin-ccd1.sh \
     --rootfs local-lvm:8 --net0 '$(net0 $TMP_IP)' --nameserver ${IP_TECHNITIUM} \
     --onboot 1 --startup order=1 --tags 'adblock;mcp-managed;nixos' \
     --description 'Backup DNS: Pi-hole on NixOS (replaces CT 116). Flake ~/projects/nixOS-templates/pihole/nixos. Primary DNS is Technitium CT 808.' \
+    && echo 'lxc.cgroup2.cpuset.cpus: 6-11,18-23' >>/etc/pve/lxc/$NEW.conf \
     && pct start $NEW"
   ssh-keygen -R "$TMP_IP" >/dev/null 2>&1 || true
   wait_ssh "$TMP_IP"

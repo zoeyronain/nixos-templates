@@ -28,8 +28,8 @@ There is no app secret in `secrets/`: the keys live with the data, as above.
 TREK's own backups (Admin → Backups) go to `data/` too.
 
 ## Day to day
-**Memory: give the CT 6 GB** (`MEMORY=6144 SWAP=1024 scripts/install-lxc.sh trek <vmid>`,
-or `pct set <vmid> --memory 6144 --swap 1024`). comin builds on the host, and a TREK
+**Memory: give the CT 6 GB** (`MEMORY=6144 scripts/install-lxc.sh trek <vmid>`,
+or `pct set <vmid> --memory 6144`; no swap: pve's pin-ccd1.sh hook sets `swap: 0`). comin builds on the host, and a TREK
 update compiles the client and server (upstream gives Node a 4 GB heap). At 2 GB the
 5.2.2 update starved the CT until TREK stopped answering. TREK itself uses ~400 MB.
 
