@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Write ~/.ssh/config.d/nixos: one `Host <name>` per template, so `ssh fluxer` logs in
-# to that host as the admin user, with your usual keys/agent (your own `Host *`
+# to that host as the admin user (plus `Host pve`, root on the Proxmox host), with your usual keys/agent (your own `Host *`
 # settings still apply). Run it again after adding a host or changing an address.
 #
 #   scripts/ssh-config.sh            write the file (and the Include, see below)
@@ -63,6 +63,11 @@ generate() {
     echo "    User $username"
     echo
   done
+  # The Proxmox host itself (not a template): root, as the deploy scripts use it.
+  echo "Host pve"
+  echo "    # proxmox server"
+  echo "    HostName $IP_PVE"
+  echo "    User root"
 }
 
 if [ "$print" = 1 ]; then
