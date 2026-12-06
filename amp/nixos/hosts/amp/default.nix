@@ -10,8 +10,8 @@
   time.timeZone = "America/Chicago";
   i18n.defaultLocale = "en_US.UTF-8";
 
-  # Static address on the VM's virtio NIC. Temporary .97 while the Debian VM
-  # (145, .96) is live; change to .96 at cutover.
+  # Static address on the VM's virtio NIC: .96, taken over from the retired Debian
+  # VM 145 at cutover (2026-12-05); it was .97 while both ran.
   networking.useDHCP = false;
   networking.useNetworkd = true;
   systemd.network.networks."10-lan" = {
