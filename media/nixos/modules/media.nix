@@ -7,8 +7,11 @@
 #                     cache /var/cache/jellyfin              (edge: jellyfin.<lab-domain>)
 #
 # Media is bind-mounted by Proxmox (see hosts/media/hardware-configuration.nix).
-{ lib, pkgs, ... }:
-let
+{
+  lib,
+  pkgs,
+  ...
+}: let
   # nixpkgs 26.11 has Plex 1.43.5; the library was already on 1.43.6, so pin that.
   # Updating: change version + sha256 (nix-prefetch-url of the amd64 .deb).
   plexVersion = "1.43.6.11212-fa660d0cd";
@@ -19,14 +22,14 @@ let
       sha256 = "0rfvw4gk6k78s5q6l0r8vyyd2mhccwk0y4a6gfml3lzrsdjwdz5z";
     };
   });
-  plex = pkgs.plex.override { inherit plexRaw; };
+  plex = pkgs.plex.override {inherit plexRaw;};
 
   # Jellyfin selects the OpenCL device for AMD tone mapping with
   # device_vendor="Advanced Micro Devices" (AMD's ROCm driver's name), but Mesa's
   # rusticl reports the iGPU as "AMD", so HDR/Dolby Vision transcodes fail with
   # "No such device". This ffmpeg wrapper rewrites only that string; ffprobe and the
   # rest are the unchanged jellyfin-ffmpeg tools (Jellyfin finds ffprobe next to ffmpeg).
-  ffmpegAmdOcl = pkgs.runCommand "jellyfin-ffmpeg-rusticl" { } ''
+  ffmpegAmdOcl = pkgs.runCommand "jellyfin-ffmpeg-rusticl" {} ''
     mkdir -p $out/bin
     for f in ${pkgs.jellyfin-ffmpeg}/bin/*; do ln -s "$f" $out/bin/; done
     rm $out/bin/ffmpeg
@@ -41,10 +44,11 @@ let
 
   # Jellyfin's launcher (a makeWrapper script) with --ffmpeg pointed at the wrapper,
   # so Jellyfin itself isn't rebuilt.
-  jellyfin = pkgs.runCommand "jellyfin-${pkgs.jellyfin.version}-rusticl"
+  jellyfin =
+    pkgs.runCommand "jellyfin-${pkgs.jellyfin.version}-rusticl"
     {
       inherit (pkgs.jellyfin) version;
-      meta = pkgs.jellyfin.meta // { mainProgram = "jellyfin"; };
+      meta = pkgs.jellyfin.meta // {mainProgram = "jellyfin";};
     }
     ''
       mkdir -p $out/bin
@@ -52,8 +56,7 @@ let
         --replace-fail "--ffmpeg=${pkgs.jellyfin-ffmpeg}/bin/ffmpeg" "--ffmpeg=${ffmpegAmdOcl}/bin/ffmpeg"
       chmod +x $out/bin/jellyfin
     '';
-in
-{
+in {
   nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "plexmediaserver";
 
   # Mesa's radeonsi VA-API driver (/run/opengl-driver) for the passed-through iGPU,
@@ -61,7 +64,7 @@ in
   # (tonemap_opencl). rusticl only exposes radeonsi when RUSTICL_ENABLE says so.
   hardware.graphics = {
     enable = true;
-    extraPackages = [ pkgs.mesa.opencl ];
+    extraPackages = [pkgs.mesa.opencl];
   };
   environment.variables.RUSTICL_ENABLE = "radeonsi";
   systemd.services.jellyfin.environment.RUSTICL_ENABLE = "radeonsi";
@@ -107,8 +110,8 @@ in
   # readable.
   users.groups.media-files.gid = 1000;
 
-  users.users.plex.extraGroups = [ "render" "video" "media-files" ];
-  users.users.jellyfin.extraGroups = [ "render" "video" "media-files" ];
+  users.users.plex.extraGroups = ["render" "video" "media-files"];
+  users.users.jellyfin.extraGroups = ["render" "video" "media-files"];
 
   # No tmpfiles rules for /mnt/*: Proxmox creates the mount targets, and a "d" rule
   # would chmod/chown the host's media directories once they're mounted.

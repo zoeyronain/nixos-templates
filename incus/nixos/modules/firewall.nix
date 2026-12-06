@@ -8,22 +8,26 @@
 # The firewalld backend ignores networking.firewall.extraCommands and
 # extraInputRules, so nothing may set extraInputRules (asserted below), and modules'
 # `openFirewall` options that rely on them (e.g. Prometheus exporters) must stay off.
-{ config, lib, site, ... }:
-let
-  cfg = config.firewall;
-  rule =
-    source: protocol: port:
-    {
-      "@family" = if lib.hasInfix ":" source then "ipv6" else "ipv4";
-      source."@address" = source;
-      port = {
-        "@port" = toString port;
-        "@protocol" = protocol;
-      };
-      accept = "";
-    };
-in
 {
+  config,
+  lib,
+  site,
+  ...
+}: let
+  cfg = config.firewall;
+  rule = source: protocol: port: {
+    "@family" =
+      if lib.hasInfix ":" source
+      then "ipv6"
+      else "ipv4";
+    source."@address" = source;
+    port = {
+      "@port" = toString port;
+      "@protocol" = protocol;
+    };
+    accept = "";
+  };
+in {
   options.firewall.allowFrom = lib.mkOption {
     type = lib.types.listOf (
       lib.types.submodule {
@@ -34,16 +38,16 @@ in
           };
           tcp = lib.mkOption {
             type = lib.types.listOf lib.types.port;
-            default = [ ];
+            default = [];
           };
           udp = lib.mkOption {
             type = lib.types.listOf lib.types.port;
-            default = [ ];
+            default = [];
           };
         };
       }
     );
-    default = [ ];
+    default = [];
     description = "Ports reachable only from the given sources.";
   };
 
@@ -62,9 +66,11 @@ in
       }
     ];
 
-    services.firewalld.zones.nixos-fw-default.rules = lib.concatMap (
-      a: map (rule a.source "tcp") a.tcp ++ map (rule a.source "udp") a.udp
-    ) cfg.allowFrom;
+    services.firewalld.zones.nixos-fw-default.rules =
+      lib.concatMap (
+        a: map (rule a.source "tcp") a.tcp ++ map (rule a.source "udp") a.udp
+      )
+      cfg.allowFrom;
 
     assertions = [
       {

@@ -15,8 +15,11 @@
 #
 # !! The pool disk is formatted (btrfs) by Incus on first boot: everything on it is
 # lost. Check `poolDisk` and wipe it yourself first (see README).
-{ config, lib, ... }:
-let
+{
+  config,
+  lib,
+  ...
+}: let
   # The whole NVMe for the pool, by stable ID (not /dev/nvme1n1, which can renumber).
   poolDisk = "/dev/disk/by-id/nvme-WD_BLACK_SN770M_1TB_24142D800026";
   igpu = "0000:71:00.0"; # [1002:13c0] Granite Ridge [Radeon 610M]
@@ -26,8 +29,7 @@ let
   guestVfct = "/var/lib/incus-desktop/vfct-1002-13c0-guest.bin";
   igpuGuestAddr = "0x6"; # bus pcie.0, slot 6, function 0
   lanMac = "52:54:00:50:00:01";
-in
-{
+in {
   # This VM boots the kernel from the desktop's /nix/store and is updated from there
   # (scripts/libvirt-define.sh, then restart the VM), not in place. comin would build
   # nixosConfigurations.incus, the Proxmox image with GRUB on an EFI partition, and fail
@@ -44,7 +46,7 @@ in
       # enslaves this NIC to its own br0 (hosts/incus/default.nix) and gets its address
       # from the router's DHCP; a fixed MAC keeps that lease stable. No port forwards:
       # reach it at its LAN address (ssh, https://<ip>:8443/ui/).
-      forwardPorts = lib.mkForce [ ];
+      forwardPorts = lib.mkForce [];
       qemu.networkingOptions = lib.mkForce [
         "-netdev bridge,id=lan,br=br0"
         "-device virtio-net-pci,netdev=lan,mac=${lanMac}"
@@ -73,16 +75,16 @@ in
       {
         name = "default";
         driver = "btrfs";
-        config = { };
+        config = {};
       }
     ];
     systemd.services.incus-desktop-pool = {
       description = "Create Incus pool default on the passed-through NVMe";
-      after = [ "incus.service" ];
-      requires = [ "incus.service" ];
-      before = [ "incus-preseed.service" ];
-      requiredBy = [ "incus-preseed.service" ];
-      path = [ config.virtualisation.incus.clientPackage ];
+      after = ["incus.service"];
+      requires = ["incus.service"];
+      before = ["incus-preseed.service"];
+      requiredBy = ["incus-preseed.service"];
+      path = [config.virtualisation.incus.clientPackage];
       serviceConfig = {
         Type = "oneshot";
         RemainAfterExit = true;
@@ -104,6 +106,6 @@ in
     # amdgpu + firmware for the iGPU, and /dev/dri for Incus `gpu` devices.
     hardware.enableRedistributableFirmware = true;
     hardware.graphics.enable = true;
-    boot.kernelModules = [ "amdgpu" ];
+    boot.kernelModules = ["amdgpu"];
   };
 }

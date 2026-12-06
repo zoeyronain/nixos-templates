@@ -14,8 +14,12 @@
 #
 # VM 117's ~/FishingBucket-bot (a newer checkout that crash-loops on
 # "Command 'upload cdn' not found") and ~/PluralKit-old are not carried over.
-{ config, pkgs, site, ... }:
-let
+{
+  config,
+  pkgs,
+  site,
+  ...
+}: let
   home = config.apps.home;
   lan = site.lan.cidr;
 
@@ -31,19 +35,19 @@ let
     DASHBOARD_ORIGIN=https://blahajproxy.${site.domain.mc}
   '';
 
-  arcaneCompose = (pkgs.formats.yaml { }).generate "arcane-compose.yaml" {
+  arcaneCompose = (pkgs.formats.yaml {}).generate "arcane-compose.yaml" {
     name = "arcane";
     services.arcane-edge-agent = {
       image = "ghcr.io/getarcaneapp/agent:latest";
       container_name = "arcane-edge-agent";
       restart = "unless-stopped";
-      env_file = [ "/run/secrets/arcane.env" ];
+      env_file = ["/run/secrets/arcane.env"];
       volumes = [
         "/run/user/${toString config.apps.uid}/docker.sock:/var/run/docker.sock"
         "arcane-data:/app/data"
       ];
     };
-    volumes.arcane-data = { };
+    volumes.arcane-data = {};
   };
 
   link = target: {
@@ -56,42 +60,41 @@ let
       mode = "0750";
     };
   };
-in
-{
+in {
   apps.secrets = {
-    "fluxy.env" = { };
-    "bifrost.env" = { };
+    "fluxy.env" = {};
+    "bifrost.env" = {};
     "pluralkit-config.json".format = "json";
     # FishingBucket's container runs as uid 1000.
     "fishingbucket-config.json" = {
       format = "json";
       containerUid = 1000;
     };
-    "arcane.env" = { };
+    "arcane.env" = {};
   };
 
   apps.projects = {
     fluxy = {
       directory = "${home}/fluxy";
-      secrets = [ "fluxy.env" ];
+      secrets = ["fluxy.env"];
     };
     bifrost = {
       directory = "${home}/bifrost";
-      secrets = [ "bifrost.env" ];
+      secrets = ["bifrost.env"];
     };
     pluralkit = {
       directory = "${home}/PluralKit";
-      secrets = [ "pluralkit-config.json" ];
+      secrets = ["pluralkit-config.json"];
     };
     fishingbucket = {
       directory = "${home}/FishingBucket";
-      secrets = [ "fishingbucket-config.json" ];
+      secrets = ["fishingbucket-config.json"];
     };
     sentinel.directory = "${home}/sentinel";
     arcane = {
       directory = "${home}/arcane";
-      composeFiles = [ arcaneCompose ];
-      secrets = [ "arcane.env" ];
+      composeFiles = [arcaneCompose];
+      secrets = ["arcane.env"];
     };
   };
 

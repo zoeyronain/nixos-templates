@@ -1,5 +1,9 @@
-{ lib, pkgs, nix-cachyos-kernel, ... }:
-let
+{
+  lib,
+  pkgs,
+  nix-cachyos-kernel,
+  ...
+}: let
   kernel = pkgs.cachyosKernels.linux-cachyos-server-lto.override {
     processorOpt = "zen4"; # mkCachyKernel names it zen4 (MZEN4); pve is a 9900X (Zen 5, AVX-512)
     lto = "thin";
@@ -33,22 +37,22 @@ let
       NFC = lib.mkForce no;
 
       # --- Strip Bare-Metal Storage, RAID & Physical NIC Vendors ---
-      MD = lib.mkForce no;          # Software RAID / dm-raid (Proxmox handles storage)
-      ATA = lib.mkForce no;         # Physical SATA/PATA (VM uses virtio-blk / virtio-scsi)
-      NVME_CORE = lib.mkForce no;   # Physical NVMe (VM uses virtio-blk)
+      MD = lib.mkForce no; # Software RAID / dm-raid (Proxmox handles storage)
+      ATA = lib.mkForce no; # Physical SATA/PATA (VM uses virtio-blk / virtio-scsi)
+      NVME_CORE = lib.mkForce no; # Physical NVMe (VM uses virtio-blk)
       # ...but these select NVME_CORE back on, so they go too:
       BLK_DEV_NVME = lib.mkForce no; # PCIe NVMe driver
-      NVME_TCP = lib.mkForce no;     # NVMe over TCP/FC/RDMA (they pull in NVME_FABRICS)
+      NVME_TCP = lib.mkForce no; # NVMe over TCP/FC/RDMA (they pull in NVME_FABRICS)
       NVME_FC = lib.mkForce no;
       NVME_RDMA = lib.mkForce no;
-      NVME_TARGET = lib.mkForce no;  # serving NVMe to others
+      NVME_TARGET = lib.mkForce no; # serving NVMe to others
       NET_VENDOR_INTEL = lib.mkForce no;
       NET_VENDOR_REALTEK = lib.mkForce no;
       NET_VENDOR_BROADCOM = lib.mkForce no;
-      SCSI_BNX2_ISCSI = lib.mkForce no;  # Broadcom iSCSI/FCoE: select NET_VENDOR_BROADCOM
+      SCSI_BNX2_ISCSI = lib.mkForce no; # Broadcom iSCSI/FCoE: select NET_VENDOR_BROADCOM
       SCSI_BNX2X_FCOE = lib.mkForce no;
       NET_VENDOR_MELLANOX = lib.mkForce no;
-      MLX4_INFINIBAND = lib.mkForce no;  # selects NET_VENDOR_MELLANOX
+      MLX4_INFINIBAND = lib.mkForce no; # selects NET_VENDOR_MELLANOX
       NET_VENDOR_MARVELL = lib.mkForce no;
 
       # --- Strip Bare-Metal Laptop/Desktop Peripherals & Sensors ---
@@ -64,9 +68,8 @@ let
       DRM_GMA500 = lib.mkForce no; # old Intel GPU driver; selects X86_PLATFORM_DEVICES
     };
   };
-in
-{
-  nixpkgs.overlays = [ nix-cachyos-kernel.overlays.pinned ];
+in {
+  nixpkgs.overlays = [nix-cachyos-kernel.overlays.pinned];
 
   boot.kernelPackages = pkgs.linuxKernel.packagesFor kernel;
 
@@ -86,7 +89,7 @@ in
   ];
 
   # Appends cleanly to hosts/amp/hardware-configuration.nix without conflicting
-  fileSystems."/".options = lib.mkAfter [ "noatime" "nodiratime" "commit=15" ];
+  fileSystems."/".options = lib.mkAfter ["noatime" "nodiratime" "commit=15"];
 
   # Keep JVM heaps in physical RAM without zram compression latency
   zramSwap.enable = false;
@@ -97,8 +100,18 @@ in
     DefaultLimitNPROC = 65536;
   };
   security.pam.loginLimits = [
-    { domain = "*"; type = "soft"; item = "nofile"; value = "1048576"; }
-    { domain = "*"; type = "hard"; item = "nofile"; value = "1048576"; }
+    {
+      domain = "*";
+      type = "soft";
+      item = "nofile";
+      value = "1048576";
+    }
+    {
+      domain = "*";
+      type = "hard";
+      item = "nofile";
+      value = "1048576";
+    }
   ];
 
   boot.kernel.sysctl = {

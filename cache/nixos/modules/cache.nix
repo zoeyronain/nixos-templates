@@ -12,11 +12,10 @@
 #   /nix/var/nix/profiles/cache/<host>   pinned systems; the weekly GC drops
 #                                        generations older than 14 days
 #   /var/lib/secrets/cache-signing-key   signing key (sops); public half in gitops.nix
-_:
-{
+_: {
   services.harmonia.cache = {
     enable = true;
-    signKeyPaths = [ "/var/lib/secrets/cache-signing-key" ];
+    signKeyPaths = ["/var/lib/secrets/cache-signing-key"];
     settings = {
       bind = "[::]:5000";
       # Ahead of cache.nixos.org (40): it is on the LAN and has everything.
@@ -24,7 +23,7 @@ _:
     };
   };
 
-  gitops.restartUnits.cache-signing-key = [ "harmonia.service" ];
+  gitops.restartUnits.cache-signing-key = ["harmonia.service"];
 
-  networking.firewall.allowedTCPPorts = [ 5000 ];
+  networking.firewall.allowedTCPPorts = [5000];
 }

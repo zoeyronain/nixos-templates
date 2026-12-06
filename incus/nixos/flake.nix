@@ -35,45 +35,50 @@
     };
   };
 
-  outputs =
-    { nixpkgs, home-manager, site, sops-nix, comin, disko, ... }:
-    let
-      # Admin login on the box. Home Manager config lives in ./home/default.nix.
-      username = "zastra";
-      mkIncus =
-        extraModules:
-        nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
-          specialArgs = {
+  outputs = {
+    nixpkgs,
+    home-manager,
+    site,
+    sops-nix,
+    comin,
+    disko,
+    ...
+  }: let
+    # Admin login on the box. Home Manager config lives in ./home/default.nix.
+    username = "zastra";
+    mkIncus = extraModules:
+      nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        specialArgs = {
           inherit username;
           site = import "${site}/site.nix";
         };
-          modules = [
+        modules =
+          [
             ./hosts/incus
             sops-nix.nixosModules.sops
             comin.nixosModules.comin
             ./modules/gitops.nix
-          disko.nixosModules.disko
-          ./modules/disk.nix
+            disko.nixosModules.disko
+            ./modules/disk.nix
             home-manager.nixosModules.home-manager
             {
               home-manager.useGlobalPkgs = true;
               home-manager.useUserPackages = true;
               home-manager.extraSpecialArgs = {
-              inherit username;
-              site = import "${site}/site.nix";
-            };
+                inherit username;
+                site = import "${site}/site.nix";
+              };
               home-manager.users.${username} = import ./home;
             }
           ]
           ++ extraModules;
-        };
-    in
-    {
-      # Proxmox VM image (system.build.VMA) and plain local test VM (system.build.vm).
-      nixosConfigurations.incus = mkIncus [ ];
-      # Local VM on the desktop: raw NVMe as the storage pool + AMD iGPU passthrough.
-      # Only its system.build.vm is meant to be used (see hosts/incus/desktop.nix).
-      nixosConfigurations.incus-desktop = mkIncus [ ./hosts/incus/desktop.nix ];
-    };
+      };
+  in {
+    # Proxmox VM image (system.build.VMA) and plain local test VM (system.build.vm).
+    nixosConfigurations.incus = mkIncus [];
+    # Local VM on the desktop: raw NVMe as the storage pool + AMD iGPU passthrough.
+    # Only its system.build.vm is meant to be used (see hosts/incus/desktop.nix).
+    nixosConfigurations.incus-desktop = mkIncus [./hosts/incus/desktop.nix];
+  };
 }

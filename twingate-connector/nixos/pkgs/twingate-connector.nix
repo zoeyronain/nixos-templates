@@ -52,8 +52,8 @@ stdenv.mkDerivation rec {
     description = "Twingate Connector";
     homepage = "https://www.twingate.com/docs/connectors";
     license = lib.licenses.unfree;
-    sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
-    platforms = [ "x86_64-linux" ];
+    sourceProvenance = [lib.sourceTypes.binaryNativeCode];
+    platforms = ["x86_64-linux"];
     mainProgram = "twingate-connector";
   };
 }

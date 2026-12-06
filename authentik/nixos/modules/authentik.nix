@@ -25,8 +25,13 @@
 # Upgrading: bump `version` and both digests (`podman pull` the new tag, then
 # `podman image inspect --format '{{index .RepoDigests 0}}'`), rebuild. authentik
 # migrates the database on start; postgresqlBackup keeps a nightly dump first.
-{ config, lib, pkgs, site, ... }:
-let
+{
+  config,
+  lib,
+  pkgs,
+  site,
+  ...
+}: let
   version = "2026.11.0";
   serverImage = "ghcr.io/goauthentik/server:${version}@sha256:2621c13c611ef730d1c8bbc807bd4d7e2e786738347352f1c9cc05dcbd005398";
   ldapImage = "ghcr.io/goauthentik/ldap:${version}@sha256:b2232eb6ab89e615348e81d9d39fb972e8e6e898b6c604c3f68f61210caabef0";
@@ -51,9 +56,9 @@ let
 
   coreContainer = cmd: extraEnv: volumes: {
     image = serverImage;
-    cmd = [ cmd ];
+    cmd = [cmd];
     environment = coreEnv // extraEnv;
-    environmentFiles = [ envFile ];
+    environmentFiles = [envFile];
     inherit volumes;
     extraOptions = [
       "--network=host"
@@ -63,34 +68,33 @@ let
 
   # Start only once the secrets exist and the database is reachable with them.
   containerUnit = secret: {
-    after = [ "authentik-db-password.service" ];
-    requires = [ "authentik-db-password.service" ];
+    after = ["authentik-db-password.service"];
+    requires = ["authentik-db-password.service"];
     unitConfig.ConditionPathExists = secret;
   };
-in
-{
+in {
   virtualisation.podman.enable = true;
   virtualisation.oci-containers.backend = "podman";
   virtualisation.oci-containers.containers = {
-    authentik-server = coreContainer "server" { } [
+    authentik-server = coreContainer "server" {} [
       "${stateDir}/data:/data"
       "${stateDir}/custom-templates:/templates"
     ];
 
     authentik-worker =
       coreContainer "worker"
-        {
-          # The worker binds http/https/metrics too (health endpoints); keep it
-          # off the server's ports.
-          AUTHENTIK_LISTEN__HTTP = "127.0.0.1:9001";
-          AUTHENTIK_LISTEN__HTTPS = "127.0.0.1:9444";
-          AUTHENTIK_LISTEN__METRICS = "127.0.0.1:9301";
-        }
-        [
-          "${stateDir}/data:/data"
-          "${stateDir}/certs:/certs"
-          "${stateDir}/custom-templates:/templates"
-        ];
+      {
+        # The worker binds http/https/metrics too (health endpoints); keep it
+        # off the server's ports.
+        AUTHENTIK_LISTEN__HTTP = "127.0.0.1:9001";
+        AUTHENTIK_LISTEN__HTTPS = "127.0.0.1:9444";
+        AUTHENTIK_LISTEN__METRICS = "127.0.0.1:9301";
+      }
+      [
+        "${stateDir}/data:/data"
+        "${stateDir}/certs:/certs"
+        "${stateDir}/custom-templates:/templates"
+      ];
 
     # Deployed by NixOS, not by authentik: the outpost's "integration" in authentik
     # is set to none (manual deployment). It talks to the server locally.
@@ -104,9 +108,9 @@ in
         AUTHENTIK_LISTEN__LDAPS = "[::]:636";
         AUTHENTIK_LISTEN__METRICS = "127.0.0.1:9302";
       };
-      environmentFiles = [ ldapEnvFile ];
-      dependsOn = [ "authentik-server" ];
-      extraOptions = [ "--network=host" ];
+      environmentFiles = [ldapEnvFile];
+      dependsOn = ["authentik-server"];
+      extraOptions = ["--network=host"];
     };
   };
 
@@ -124,7 +128,7 @@ in
   services.postgresql = {
     enable = true;
     package = pkgs.postgresql_16; # same major as the old postgres:16-alpine (16.16)
-    ensureDatabases = [ "authentik" ];
+    ensureDatabases = ["authentik"];
     ensureUsers = [
       {
         name = "authentik";
@@ -143,8 +147,8 @@ in
   # containers use), without putting it in the Nix store or on a command line.
   systemd.services.authentik-db-password = {
     description = "Set the authentik PostgreSQL role password";
-    after = [ "postgresql.service" "postgresql-setup.service" ];
-    requires = [ "postgresql.service" ];
+    after = ["postgresql.service" "postgresql-setup.service"];
+    requires = ["postgresql.service"];
     unitConfig.ConditionPathExists = envFile;
     serviceConfig = {
       Type = "oneshot";
@@ -152,7 +156,7 @@ in
       User = "postgres";
       LoadCredential = "env:${envFile}";
     };
-    path = [ config.services.postgresql.package ];
+    path = [config.services.postgresql.package];
     script = ''
       pw=$(sed -n 's/^AUTHENTIK_POSTGRESQL__PASSWORD=//p' "$CREDENTIALS_DIRECTORY/env")
       [ -n "$pw" ] || { echo "AUTHENTIK_POSTGRESQL__PASSWORD missing" >&2; exit 1; }
@@ -163,7 +167,7 @@ in
 
   services.postgresqlBackup = {
     enable = true;
-    databases = [ "authentik" ];
+    databases = ["authentik"];
     location = "/var/backup/postgresql";
     compression = "zstd";
     startAt = "*-*-* 03:15:00";
@@ -188,10 +192,10 @@ in
   firewall.allowFrom = [
     {
       source = site.ip.monitoring;
-      tcp = [ 9300 ];
+      tcp = [9300];
     }
   ];
   # The podman module opens DNS on podman+ bridges; every container here uses host
   # networking, so there are none, and the firewalld backend has no per-interface rules.
-  networking.firewall.interfaces = lib.mkForce { };
+  networking.firewall.interfaces = lib.mkForce {};
 }

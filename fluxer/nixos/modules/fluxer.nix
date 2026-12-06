@@ -11,8 +11,13 @@
 #            :8080 (FLUXER_EDGE_MODE=proxy). Voice: 7881/tcp, 7882/udp direct.
 #   settings /run/secrets/fluxer.env (sops: secrets/fluxer.env), then the
 #            non-secret overrides below (later env_file wins).
-{ config, lib, pkgs, site, ... }:
-let
+{
+  config,
+  lib,
+  pkgs,
+  site,
+  ...
+}: let
   tag = "2026.1204.133614";
   edge = site.ip.edge;
 
@@ -22,7 +27,7 @@ let
     FLUXER_UPGRADE_COMMAND=Set tag to {version} in modules/fluxer.nix (fluxer/nixos) and run nixos-rebuild switch
   '';
 
-  compose = (pkgs.formats.yaml { }).generate "fluxer-compose.yaml" {
+  compose = (pkgs.formats.yaml {}).generate "fluxer-compose.yaml" {
     name = "fluxer";
     services.fluxer = {
       image = "ghcr.io/fluxerapp/fluxer:${tag}";
@@ -34,7 +39,7 @@ let
         "${overrides}"
       ];
       environment.FLUXER_INSTALL_METHOD = "compose";
-      volumes = [ "fluxer-data:/var/lib/fluxer" ];
+      volumes = ["fluxer-data:/var/lib/fluxer"];
       ports = [
         "8080:8080"
         "7881:7881"
@@ -43,14 +48,13 @@ let
     };
     volumes.fluxer-data.name = "fluxer-data";
   };
-in
-{
-  apps.secrets."fluxer.env" = { };
+in {
+  apps.secrets."fluxer.env" = {};
 
   apps.projects.fluxer = {
     directory = "${config.apps.home}/fluxer";
-    composeFiles = [ compose ];
-    secrets = [ "fluxer.env" ];
+    composeFiles = [compose];
+    secrets = ["fluxer.env"];
   };
 
   systemd.tmpfiles.settings."20-fluxer"."${config.apps.home}/fluxer".d = {
@@ -67,11 +71,11 @@ in
   firewall.allowFrom = [
     {
       source = edge;
-      tcp = [ 8080 ];
+      tcp = [8080];
     }
   ];
   networking.firewall = {
-    allowedTCPPorts = [ 7881 ];
-    allowedUDPPorts = [ 7882 ];
+    allowedTCPPorts = [7881];
+    allowedUDPPorts = [7882];
   };
 }

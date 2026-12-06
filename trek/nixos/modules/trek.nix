@@ -8,30 +8,31 @@
 #
 # Not included: kitinerary-extractor (booking-confirmation import). The Debian CT
 # never had it installed either; add kdePackages.kitinerary if that is wanted.
-{ pkgs, site, ... }:
-let
-  stateDir = "/var/lib/trek";
-  trek = pkgs.callPackage ../pkgs/trek.nix { inherit stateDir; };
-  app = "${trek}/lib/trek";
-in
 {
-  users.groups.trek = { };
+  pkgs,
+  site,
+  ...
+}: let
+  stateDir = "/var/lib/trek";
+  trek = pkgs.callPackage ../pkgs/trek.nix {inherit stateDir;};
+  app = "${trek}/lib/trek";
+in {
+  users.groups.trek = {};
   users.users.trek = {
     isSystemUser = true;
     group = "trek";
     home = stateDir;
   };
 
-  systemd.tmpfiles.settings."10-trek" =
-    let
-      dir = {
-        d = {
-          user = "trek";
-          group = "trek";
-          mode = "0750";
-        };
+  systemd.tmpfiles.settings."10-trek" = let
+    dir = {
+      d = {
+        user = "trek";
+        group = "trek";
+        mode = "0750";
       };
-    in
+    };
+  in
     {
       "${stateDir}/data" = dir;
       "${stateDir}/data/logs" = dir;
@@ -39,26 +40,26 @@ in
     }
     // builtins.listToAttrs (
       map
-        (d: {
-          name = "${stateDir}/uploads/${d}";
-          value = dir;
-        })
-        [
-          "files"
-          "covers"
-          "avatars"
-          "photos"
-          "journey"
-          "places"
-        ]
+      (d: {
+        name = "${stateDir}/uploads/${d}";
+        value = dir;
+      })
+      [
+        "files"
+        "covers"
+        "avatars"
+        "photos"
+        "journey"
+        "places"
+      ]
     );
 
   systemd.services.trek = {
     description = "TREK travel planner";
-    documentation = [ "https://github.com/liketrek/TREK" ];
-    wantedBy = [ "multi-user.target" ];
-    wants = [ "network-online.target" ];
-    after = [ "network-online.target" ];
+    documentation = ["https://github.com/liketrek/TREK"];
+    wantedBy = ["multi-user.target"];
+    wants = ["network-online.target"];
+    after = ["network-online.target"];
 
     # The settings the community-scripts install used (CT 120), minus the
     # first-start admin seed: the users are already in the database.
@@ -90,7 +91,7 @@ in
       NoNewPrivileges = true;
       ProtectSystem = "strict";
       ProtectHome = true;
-      ReadWritePaths = [ stateDir ];
+      ReadWritePaths = [stateDir];
       PrivateDevices = true;
       ProtectKernelTunables = true;
       ProtectKernelModules = true;
@@ -108,5 +109,10 @@ in
   ];
 
   # Reverse-proxied by the edge; reachable from the LAN only.
-  firewall.allowFrom = [ { source = site.lan.cidr; tcp = [ 3000 ]; } ];
+  firewall.allowFrom = [
+    {
+      source = site.lan.cidr;
+      tcp = [3000];
+    }
+  ];
 }

@@ -1,7 +1,11 @@
 # PCRE v1 (8.45, its final release). nixpkgs removed it as end-of-life, but Nim's
 # `re` module (used by Nitter) only speaks the v1 API. Only Nitter links to it;
 # it handles regexes from Nitter's own code, not arbitrary uploads.
-{ lib, stdenv, fetchurl }:
+{
+  lib,
+  stdenv,
+  fetchurl,
+}:
 stdenv.mkDerivation (finalAttrs: {
   pname = "pcre";
   version = "8.45";

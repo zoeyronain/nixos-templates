@@ -19,18 +19,15 @@
   site,
   username,
   ...
-}:
-let
+}: let
   cfg = config.gitops;
   secretsDir = ../secrets;
   present =
-    if builtins.pathExists secretsDir then
-      builtins.attrNames (lib.filterAttrs (_: type: type == "regular") (builtins.readDir secretsDir))
-    else
-      [ ];
+    if builtins.pathExists secretsDir
+    then builtins.attrNames (lib.filterAttrs (_: type: type == "regular") (builtins.readDir secretsDir))
+    else [];
   tokenFile = "nix-access-tokens";
-in
-{
+in {
   options.gitops = {
     branch = lib.mkOption {
       type = lib.types.str;
@@ -72,7 +69,7 @@ in
     };
     secretOptions = lib.mkOption {
       type = lib.types.attrsOf lib.types.attrs;
-      default = { };
+      default = {};
       example = {
         "tls.key" = {
           path = "/etc/nginx/tls.key";
@@ -84,16 +81,16 @@ in
     };
     restartUnits = lib.mkOption {
       type = lib.types.attrsOf (lib.types.listOf lib.types.str);
-      default = { };
+      default = {};
       example = {
-        "vaultwarden.env" = [ "vaultwarden.service" ];
+        "vaultwarden.env" = ["vaultwarden.service"];
       };
       description = "Units to restart when a given secret changes.";
     };
   };
 
   config = {
-    users.users.${username}.openssh.authorizedKeys.keys = [ cfg.deployKey ];
+    users.users.${username}.openssh.authorizedKeys.keys = [cfg.deployKey];
 
     services.comin = {
       enable = true;
@@ -113,32 +110,32 @@ in
       # secret while it is missing, so it must exist before this config is first
       # activated.
       age.keyFile = "/var/lib/sops-nix/key.txt";
-      age.sshKeyPaths = [ ];
-      gnupg.sshKeyPaths = [ ];
+      age.sshKeyPaths = [];
+      gnupg.sshKeyPaths = [];
       secrets = lib.genAttrs (builtins.filter (f: builtins.elem f present) cfg.binarySecrets) (
         f:
-        {
-          sopsFile = secretsDir + "/${f}";
-          format = "binary";
-          restartUnits = cfg.restartUnits.${f} or [ ];
-        }
-        // lib.optionalAttrs (f != tokenFile) { path = "/var/lib/secrets/${f}"; }
-        // lib.optionalAttrs (f == tokenFile) { restartUnits = [ "nix-daemon.service" ]; }
-        // (cfg.secretOptions.${f} or { })
+          {
+            sopsFile = secretsDir + "/${f}";
+            format = "binary";
+            restartUnits = cfg.restartUnits.${f} or [];
+          }
+          // lib.optionalAttrs (f != tokenFile) {path = "/var/lib/secrets/${f}";}
+          // lib.optionalAttrs (f == tokenFile) {restartUnits = ["nix-daemon.service"];}
+          // (cfg.secretOptions.${f} or {})
       );
     };
 
     nix.settings = lib.mkMerge [
       (lib.mkIf (cfg.cache != null) {
-        substituters = [ cfg.cache ];
-        trusted-public-keys = [ cfg.cachePublicKey ];
+        substituters = [cfg.cache];
+        trusted-public-keys = [cfg.cachePublicKey];
         # A cache that is off or unreachable costs seconds, not a failed deploy: nix
         # then builds what it cannot download.
         connect-timeout = 5;
         fallback = true;
       })
       # Builds that still happen here: one derivation at a time...
-      { max-jobs = lib.mkDefault 1; }
+      {max-jobs = lib.mkDefault 1;}
     ];
     # ...at idle priority, so they yield to the services (LXCs share pve's kernel, so
     # this holds across containers). Deploys from scripts/deploy.sh build elsewhere.

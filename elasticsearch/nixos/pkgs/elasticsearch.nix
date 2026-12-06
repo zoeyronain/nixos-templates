@@ -20,7 +20,6 @@
   gnugrep,
   util-linux,
 }:
-
 stdenv.mkDerivation (finalAttrs: {
   pname = "elasticsearch";
   version = "9.5.5";
@@ -30,7 +29,7 @@ stdenv.mkDerivation (finalAttrs: {
     hash = "sha256-Gvb4A3dAek1WacNK6fId2jPzZp/XL/5PPlpbSdh4aLY=";
   };
 
-  nativeBuildInputs = [ autoPatchelfHook ];
+  nativeBuildInputs = [autoPatchelfHook];
   buildInputs = [
     stdenv.cc.cc.lib
     zlib
@@ -75,7 +74,7 @@ stdenv.mkDerivation (finalAttrs: {
       binaryBytecode
       binaryNativeCode
     ];
-    platforms = [ "x86_64-linux" ];
+    platforms = ["x86_64-linux"];
     mainProgram = "elasticsearch";
   };
 })

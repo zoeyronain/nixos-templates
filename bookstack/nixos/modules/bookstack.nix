@@ -17,8 +17,7 @@
   pkgs,
   site,
   ...
-}:
-let
+}: let
   # nixpkgs 26.11 has 25.12.3, older than the database (CT 125 ran v26.09.2), so pin
   # it. v26.09.3 is a security release. To update: bump `version`, set both hashes to
   # pkgs.lib.fakeHash, build, and copy the hashes nix reports.
@@ -34,8 +33,7 @@ let
     vendorHash = "sha256-3e9vgJVRS6Zjrd+xPIMwz+kvgGaHfcL57M2fz4F7y4U=";
   });
   hostname = "wiki.${site.domain.lab}";
-in
-{
+in {
   services.bookstack = {
     enable = true;
     package = bookstack;
@@ -86,7 +84,7 @@ in
       character-set-server = "utf8mb4";
       collation-server = "utf8mb4_unicode_ci";
     };
-    ensureDatabases = [ "bookstack" ];
+    ensureDatabases = ["bookstack"];
     ensureUsers = [
       {
         name = "bookstack";
@@ -98,10 +96,15 @@ in
   # Nightly dump, kept for the Proxmox backup of this CT to pick up.
   services.mysqlBackup = {
     enable = true;
-    databases = [ "bookstack" ];
+    databases = ["bookstack"];
     calendar = "03:15:00";
   };
 
   # Reverse-proxied by the edge; reachable from the LAN only.
-  firewall.allowFrom = [ { source = site.lan.cidr; tcp = [ 80 ]; } ];
+  firewall.allowFrom = [
+    {
+      source = site.lan.cidr;
+      tcp = [80];
+    }
+  ];
 }

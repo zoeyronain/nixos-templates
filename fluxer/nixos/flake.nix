@@ -35,37 +35,42 @@
     };
   };
 
-  outputs =
-    { nixpkgs, home-manager, sops-nix, site, comin, disko, ... }:
-    let
-      # Admin login on the box. Home Manager config lives in ./home/default.nix.
-      username = "zastra";
-    in
-    {
-      nixosConfigurations.fluxer = nixpkgs.lib.nixosSystem {
-        system = "x86_64-linux";
-        specialArgs = {
-          inherit username;
-          site = import "${site}/site.nix";
-        };
-        modules = [
-          ./hosts/fluxer
-          comin.nixosModules.comin
-          ./modules/gitops.nix
-          disko.nixosModules.disko
-          ./modules/disk.nix
-          sops-nix.nixosModules.sops
-          home-manager.nixosModules.home-manager
-          {
-            home-manager.useGlobalPkgs = true;
-            home-manager.useUserPackages = true;
-            home-manager.extraSpecialArgs = {
-              inherit username;
-              site = import "${site}/site.nix";
-            };
-            home-manager.users.${username} = import ./home;
-          }
-        ];
+  outputs = {
+    nixpkgs,
+    home-manager,
+    sops-nix,
+    site,
+    comin,
+    disko,
+    ...
+  }: let
+    # Admin login on the box. Home Manager config lives in ./home/default.nix.
+    username = "zastra";
+  in {
+    nixosConfigurations.fluxer = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      specialArgs = {
+        inherit username;
+        site = import "${site}/site.nix";
       };
+      modules = [
+        ./hosts/fluxer
+        comin.nixosModules.comin
+        ./modules/gitops.nix
+        disko.nixosModules.disko
+        ./modules/disk.nix
+        sops-nix.nixosModules.sops
+        home-manager.nixosModules.home-manager
+        {
+          home-manager.useGlobalPkgs = true;
+          home-manager.useUserPackages = true;
+          home-manager.extraSpecialArgs = {
+            inherit username;
+            site = import "${site}/site.nix";
+          };
+          home-manager.users.${username} = import ./home;
+        }
+      ];
     };
+  };
 }

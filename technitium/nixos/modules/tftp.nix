@@ -10,8 +10,12 @@
 # Updating: set `version` to a newer release from
 # https://github.com/netbootxyz/netboot.xyz/releases and refresh the three hashes
 # (nix-prefetch-url <url>, then nix hash convert --to sri).
-{ pkgs, lib, site, ... }:
-let
+{
+  pkgs,
+  lib,
+  site,
+  ...
+}: let
   version = "2.0.88";
   files = {
     "netboot.xyz.efi" = "sha256-ipbZJ0mPCuwzb/TDtXXUBTuWOcSsKGAJ1GEGIgB2G7E="; # UEFI, iPXE's own NIC drivers
@@ -25,10 +29,10 @@ let
         url = "https://github.com/netbootxyz/netboot.xyz/releases/download/${version}/${name}";
         inherit hash;
       };
-    }) files
+    })
+    files
   );
-in
-{
+in {
   # Read-only: the root is in the Nix store.
   services.atftpd = {
     enable = true;
@@ -40,8 +44,8 @@ in
   # it isn't root.
   systemd.services.atftpd.serviceConfig = {
     DynamicUser = true;
-    AmbientCapabilities = [ "CAP_NET_BIND_SERVICE" ];
-    CapabilityBoundingSet = [ "CAP_NET_BIND_SERVICE" ];
+    AmbientCapabilities = ["CAP_NET_BIND_SERVICE"];
+    CapabilityBoundingSet = ["CAP_NET_BIND_SERVICE"];
     NoNewPrivileges = true;
     LockPersonality = true;
     PrivateDevices = true;
@@ -68,12 +72,12 @@ in
   firewall.allowFrom = [
     {
       source = site.lan.cidr;
-      udp = [ 69 ];
+      udp = [69];
     }
   ];
 
   # DHCP server (Technitium). Open to every source, not just the LAN: a client asking
   # for an address has none yet and sends from 0.0.0.0. Nothing answers on it while
   # the scope is disabled.
-  networking.firewall.allowedUDPPorts = [ 67 ];
+  networking.firewall.allowedUDPPorts = [67];
 }

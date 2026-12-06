@@ -7,8 +7,11 @@
 #   /var/lib/secrets/nextcloud-serverinfo-token    Nextcloud serverinfo app token (LoadCredential)
 #   /var/lib/secrets/alertmanager-telegram-token   Telegram BotFather token (LoadCredential)
 #   /var/lib/secrets/alertmanager-smtp-password    SMTP password for Alertmanager email (LoadCredential)
-{ pkgs, site, ... }:
-let
+{
+  pkgs,
+  site,
+  ...
+}: let
   pveConfig = "/var/lib/secrets/pve.yml";
   uptimePassword = "/var/lib/secrets/prometheus-uptime-password";
   nextcloudToken = "/var/lib/secrets/nextcloud-serverinfo-token";
@@ -38,8 +41,7 @@ let
               summary: "Proxmox host {{ $labels.instance }} swap usage > 1 GiB"
               description: "Swap used on {{ $labels.instance }} is {{ $value | humanize1024 }}B (threshold: 1 GiB). Check proxmox_lxc_swap_bytes and proxmox_process_swap_bytes."
   '';
-in
-{
+in {
   services.prometheus = {
     enable = true;
     listenAddress = "0.0.0.0";
@@ -226,7 +228,7 @@ in
 
         route = {
           receiver = "telegram-and-email";
-          group_by = [ "alertname" "instance" ];
+          group_by = ["alertname" "instance"];
           group_wait = "30s";
           group_interval = "5m";
           repeat_interval = "4h";
@@ -269,14 +271,14 @@ in
 
   systemd.services.prometheus-nextcloud-exporter = {
     unitConfig.ConditionPathExists = nextcloudToken;
-    serviceConfig.LoadCredential = [ "token:${nextcloudToken}" ];
+    serviceConfig.LoadCredential = ["token:${nextcloudToken}"];
   };
 
   systemd.services.prometheus-pve-exporter.unitConfig.ConditionPathExists = pveConfig;
 
   systemd.services.prometheus = {
     unitConfig.ConditionPathExists = uptimePassword;
-    serviceConfig.LoadCredential = [ "uptime-password:${uptimePassword}" ];
+    serviceConfig.LoadCredential = ["uptime-password:${uptimePassword}"];
   };
 
   systemd.services.alertmanager = {
@@ -292,7 +294,7 @@ in
     ];
   };
 
-  systemd.tmpfiles.rules = [ "d /var/lib/secrets 0700 root root -" ];
+  systemd.tmpfiles.rules = ["d /var/lib/secrets 0700 root root -"];
 
-  networking.firewall.allowedTCPPorts = [ 9090 ];
+  networking.firewall.allowedTCPPorts = [9090];
 }

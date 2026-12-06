@@ -29,35 +29,39 @@
     };
   };
 
-  outputs =
-    { nixpkgs, home-manager, site, sops-nix, comin, ... }:
-    let
-      # Admin login on the box. Home Manager config lives in ./home/default.nix.
-      username = "zastra";
-    in
-    {
-      nixosConfigurations.monitoring = nixpkgs.lib.nixosSystem {
-        system = "x86_64-linux";
-        specialArgs = {
-          inherit username;
-          site = import "${site}/site.nix";
-        };
-        modules = [
-          ./hosts/monitoring
-          sops-nix.nixosModules.sops
-          comin.nixosModules.comin
-          ./modules/gitops.nix
-          home-manager.nixosModules.home-manager
-          {
-            home-manager.useGlobalPkgs = true;
-            home-manager.useUserPackages = true;
-            home-manager.extraSpecialArgs = {
-              inherit username;
-              site = import "${site}/site.nix";
-            };
-            home-manager.users.${username} = import ./home;
-          }
-        ];
+  outputs = {
+    nixpkgs,
+    home-manager,
+    site,
+    sops-nix,
+    comin,
+    ...
+  }: let
+    # Admin login on the box. Home Manager config lives in ./home/default.nix.
+    username = "zastra";
+  in {
+    nixosConfigurations.monitoring = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      specialArgs = {
+        inherit username;
+        site = import "${site}/site.nix";
       };
+      modules = [
+        ./hosts/monitoring
+        sops-nix.nixosModules.sops
+        comin.nixosModules.comin
+        ./modules/gitops.nix
+        home-manager.nixosModules.home-manager
+        {
+          home-manager.useGlobalPkgs = true;
+          home-manager.useUserPackages = true;
+          home-manager.extraSpecialArgs = {
+            inherit username;
+            site = import "${site}/site.nix";
+          };
+          home-manager.users.${username} = import ./home;
+        }
+      ];
     };
+  };
 }

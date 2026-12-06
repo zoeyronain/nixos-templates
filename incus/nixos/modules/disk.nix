@@ -7,8 +7,7 @@
 #
 # The device below is a placeholder: install-vm.sh always passes the real one
 # (`--disk main /dev/disk/by-id/...`) after you have confirmed it.
-{ lib, ... }:
-{
+{lib, ...}: {
   disko.enableConfig = false;
   disko.devices.disk.main = {
     type = "disk";
@@ -27,7 +26,7 @@
               "ESP"
             ];
             mountpoint = "/boot";
-            mountOptions = [ "umask=0077" ];
+            mountOptions = ["umask=0077"];
           };
         };
         root = {

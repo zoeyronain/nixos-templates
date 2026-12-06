@@ -8,8 +8,7 @@
 # Plugins and themes (giphy, prism, zenburn, zenburn-monospace) live in
 # /var/lib/thelounge/packages, copied from CT 105: nixpkgs no longer packages
 # Lounge plugins. Add more with `sudo -u thelounge thelounge install <pkg>`.
-{ site, ... }:
-{
+{site, ...}: {
   services.thelounge = {
     enable = true;
     public = false; # private: log in with the accounts in users/
@@ -36,5 +35,10 @@
   systemd.tmpfiles.settings."20-thelounge"."/var/lib/thelounge/.thelounge"."L+".argument = ".";
 
   # Reverse-proxied by the edge; reachable from the LAN only.
-  firewall.allowFrom = [ { source = site.lan.cidr; tcp = [ 9000 ]; } ];
+  firewall.allowFrom = [
+    {
+      source = site.lan.cidr;
+      tcp = [9000];
+    }
+  ];
 }

@@ -13,12 +13,10 @@
 # Data: /opt/vaultwarden/data (db.sqlite3, rsa_key.pem, config.json,
 # icon_cache) goes to /var/lib/vaultwarden, owned by vaultwarden:vaultwarden.
 # Note config.json (admin-panel settings) overrides env vars for its keys.
-{ site, ... }:
-let
+{site, ...}: let
   secrets = "/var/lib/secrets/vaultwarden.env";
   port = 8000;
-in
-{
+in {
   services.vaultwarden = {
     enable = true;
     dbBackend = "sqlite";
@@ -43,5 +41,10 @@ in
   ];
 
   # Reverse-proxied by the edge; reachable from the LAN only.
-  firewall.allowFrom = [ { source = site.lan.cidr; tcp = [ port ]; } ];
+  firewall.allowFrom = [
+    {
+      source = site.lan.cidr;
+      tcp = [port];
+    }
+  ];
 }

@@ -14,8 +14,11 @@
 # Apps that write into the libraries run in group media-files (gid 1000 = the host's
 # `zoey`, owner of /mnt/10tb) with UMask 0002, so imported files stay group-writable and
 # readable by Plex/Jellyfin (the media dirs are setgid with default ACL other::---).
-{ lib, pkgs, ... }:
-let
+{
+  lib,
+  pkgs,
+  ...
+}: let
   # nixpkgs (stable and unstable) has 0.16.1; CT 129 already ran 1.0.1, so pin the
   # official static release binary. Updating: change version + hash
   # (nix-prefetch-url --unpack <release tarball url>).
@@ -50,48 +53,48 @@ let
     systemd.services.${name}.serviceConfig.UMask = lib.mkForce "0002";
   };
 in
-lib.mkMerge [
-  (mediaWriter "sonarr" "/var/lib/sonarr")
-  (mediaWriter "radarr" "/var/lib/radarr")
-  (mediaWriter "lidarr" "/var/lib/lidarr")
-  {
-    services.prowlarr = {
-      enable = true;
-      openFirewall = true;
-    };
-
-    services.bazarr = {
-      enable = true;
-      dataDir = "/var/lib/bazarr";
-      group = "media-files"; # writes .srt files next to the media
-      openFirewall = true;
-    };
-    systemd.services.bazarr.serviceConfig.UMask = lib.mkForce "0002";
-
-    users.users.unpackerr = {
-      isSystemUser = true;
-      group = "media-files";
-    };
-    systemd.services.unpackerr = {
-      description = "Unpackerr";
-      wantedBy = [ "multi-user.target" ];
-      wants = [ "network-online.target" ];
-      after = [ "network-online.target" "sonarr.service" "radarr.service" ];
-      unitConfig.ConditionPathExists = "/var/lib/secrets/unpackerr.conf";
-      serviceConfig = {
-        User = "unpackerr";
-        Group = "media-files";
-        UMask = "0002";
-        LoadCredential = "unpackerr.conf:/var/lib/secrets/unpackerr.conf";
-        ExecStart = "${lib.getExe unpackerr} --config %d/unpackerr.conf";
-        Restart = "always";
-        RestartSec = "10s";
-        NoNewPrivileges = true;
-        ProtectSystem = "strict";
-        ReadWritePaths = [ "/mnt/10tb/torrents" ];
-        ProtectHome = true;
-        PrivateTmp = true;
+  lib.mkMerge [
+    (mediaWriter "sonarr" "/var/lib/sonarr")
+    (mediaWriter "radarr" "/var/lib/radarr")
+    (mediaWriter "lidarr" "/var/lib/lidarr")
+    {
+      services.prowlarr = {
+        enable = true;
+        openFirewall = true;
       };
-    };
-  }
-]
+
+      services.bazarr = {
+        enable = true;
+        dataDir = "/var/lib/bazarr";
+        group = "media-files"; # writes .srt files next to the media
+        openFirewall = true;
+      };
+      systemd.services.bazarr.serviceConfig.UMask = lib.mkForce "0002";
+
+      users.users.unpackerr = {
+        isSystemUser = true;
+        group = "media-files";
+      };
+      systemd.services.unpackerr = {
+        description = "Unpackerr";
+        wantedBy = ["multi-user.target"];
+        wants = ["network-online.target"];
+        after = ["network-online.target" "sonarr.service" "radarr.service"];
+        unitConfig.ConditionPathExists = "/var/lib/secrets/unpackerr.conf";
+        serviceConfig = {
+          User = "unpackerr";
+          Group = "media-files";
+          UMask = "0002";
+          LoadCredential = "unpackerr.conf:/var/lib/secrets/unpackerr.conf";
+          ExecStart = "${lib.getExe unpackerr} --config %d/unpackerr.conf";
+          Restart = "always";
+          RestartSec = "10s";
+          NoNewPrivileges = true;
+          ProtectSystem = "strict";
+          ReadWritePaths = ["/mnt/10tb/torrents"];
+          ProtectHome = true;
+          PrivateTmp = true;
+        };
+      };
+    }
+  ]

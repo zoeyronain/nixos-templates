@@ -7,8 +7,12 @@
 # Every port is LAN-only (firewall.allowFrom), never openFirewall: UniFi devices,
 # the edge proxy and admin browsers are all on the LAN. unifi.<lab-domain> on the
 # edge proxies to :8443 and is LAN-only as well.
-{ lib, pkgs, site, ... }:
 {
+  lib,
+  pkgs,
+  site,
+  ...
+}: {
   services.unifi = {
     enable = true;
     openFirewall = false;
@@ -19,8 +23,7 @@
   };
 
   # Both are unfree; allow exactly these and nothing else.
-  nixpkgs.config.allowUnfreePredicate =
-    pkg:
+  nixpkgs.config.allowUnfreePredicate = pkg:
     builtins.elem (lib.getName pkg) [
       "unifi-controller"
       "mongodb-ce"
