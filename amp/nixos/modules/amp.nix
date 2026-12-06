@@ -3,10 +3,10 @@
 # like on the old VM:
 #
 #   ADS01       :8080 (0.0.0.0)            management UI
-#   Velocity01  web 127.0.0.1:8081, game 29565   VelocityProxy, Corretto 25, 1 GB
 #   Vanilla01   web 127.0.0.1:8082, game 25565   Paper,         Corretto 25, 8 GB
-#   Hardcore01  web 127.0.0.1:8083, game 24575   Purpur,        Corretto 25, 6 GB
 #   FTB01       web 127.0.0.1:8084, game 25568   Forge,         Corretto 21, 8 GB
+#   Velocity01 and Hardcore01 are retired (cutover 2026-12-05): their instances stay
+#   stopped. Vanilla01 used to sit behind Velocity on 25566 and now takes 25565 itself.
 #
 # The instances' AMP configs name their Java by absolute Debian path
 # (Java.JavaVersion=/usr/lib/jvm/java-2X-amazon-corretto/bin/java), so the same
@@ -20,6 +20,22 @@
 { lib, pkgs, site, ... }:
 let
   adminPasswordFile = "/var/lib/secrets/amp-admin-password";
+
+  # The JDK with OpenSSL on LD_LIBRARY_PATH. Plugins that unpack a native library and
+  # load it at runtime look for distro libraries the usual way, which NixOS doesn't
+  # have: Geyser's NetherNet (Bedrock) transport failed with "libcrypto.so.3: cannot
+  # open shared object file". nix-amp's NIX_LD_LIBRARY_PATH doesn't help here, since
+  # java is a Nix binary, not one run through nix-ld.
+  withNativeLibs =
+    jdk:
+    pkgs.symlinkJoin {
+      name = "${jdk.name}-native-libs";
+      paths = [ jdk ];
+      nativeBuildInputs = [ pkgs.makeWrapper ];
+      postBuild = ''
+        wrapProgram $out/bin/java --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ pkgs.openssl ]}
+      '';
+    };
 in
 {
   nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "ampinstmgr" ];
@@ -53,8 +69,8 @@ in
 
   # Java at the paths the old instances' configs use.
   systemd.tmpfiles.settings."20-amp-java" = {
-    "/usr/lib/jvm/java-21-amazon-corretto".L.argument = "${pkgs.corretto21}";
-    "/usr/lib/jvm/java-25-amazon-corretto".L.argument = "${pkgs.corretto25}";
+    "/usr/lib/jvm/java-21-amazon-corretto".L.argument = "${withNativeLibs pkgs.corretto21}";
+    "/usr/lib/jvm/java-25-amazon-corretto".L.argument = "${withNativeLibs pkgs.corretto25}";
   };
 
   # Generate the ADS admin password once, before nix-amp's bootstrap reads it.
@@ -75,10 +91,11 @@ in
   # Ports of the instances (read from their configs on 2026-12-04). A new instance or
   # a changed port must be added here: AMP no longer opens ports itself.
   #   ADS01       web 8080 (the edge proxies amp.<mc-domain>)
-  #   Velocity01  proxy 25565 (Vanilla01 and Hardcore01 sit behind it on localhost),
-  #               Geyser 19132/udp, voice chat 24456/udp, Plan 8804
-  #   Vanilla01   BlueMap 9503 and ImageFrame 8517 (the edge proxies both),
-  #               UnifiedMetrics 9100
+  #   Vanilla01   game 25565 (direct since Velocity was retired), Geyser 19132/udp,
+  #               voice chat 22456/udp, BlueMap 9503 and ImageFrame 8517 (the edge
+  #               proxies both), UnifiedMetrics 9100
+  #   (Velocity01's Plan 8804 and Hardcore01's 9502/9101 stay listed below until
+  #   those instances are deleted.)
   #   Hardcore01  BlueMap 9502, UnifiedMetrics 9101
   #   FTB01       game 25568 (not behind the proxy)
   #   all four    AMP SFTP 2224-2227
@@ -91,7 +108,7 @@ in
     ];
     allowedUDPPorts = [
       19132
-      24456
+      22456
     ];
   };
   firewall.allowFrom = [
