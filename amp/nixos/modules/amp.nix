@@ -33,6 +33,12 @@ in
     ads.settings = {
       createInContainers = false; # native instances, like VM 145
       allowAnalytics = false;
+      # The restored instances log in through ADS (their LoginSettings point at
+      # http://localhost:8080/, as on VM 145); without this ADS refuses them:
+      # "Authentication passthru is disabled on the controller".
+      enablePassthruAuth = true;
+      # ADS starts the instances flagged start-on-boot once it is up itself.
+      autoStartInstances = true;
     };
     # nix-amp's sync only works with the iptables backend; firewalld is used here
     # (modules/firewall.nix), so the instances' ports are declared below instead.
