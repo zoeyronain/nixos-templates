@@ -28,36 +28,29 @@ auto-backup (Settings → System → Backups) for configuration backups.
 
 ## Install (replacing CT 104)
 
-Devices are **not** forgotten: forgetting factory-resets them (APs lose their SSIDs,
-switches their VLANs, a UniFi gateway its LAN). Instead they keep running on their
-current config while the new controller takes them over one at a time, and until a
-device is adopted here, starting CT 104 again gets it back.
+The only UniFi device is one switch. It is **not** forgotten (that factory-resets it
+and drops any VLANs/port profiles); it keeps switching on its current config while
+no controller runs, and the new controller takes it over with Advanced Adoption.
 
-Before you start:
-- `scripts/age-keys.sh unifi` has run and `secrets/nix-access-tokens` exists
-  (install-lxc stops without the host's age key).
-- The admin machine is **wired**: Wi-Fi may blip while APs are re-provisioned.
-- The gateway: a UniFi OS console (e.g. a Dream Machine) runs its own controller and
-  cannot be adopted here; leave it alone. Any other UniFi gateway goes last.
+Before you start: `scripts/age-keys.sh unifi` has run and `secrets/nix-access-tokens`
+exists (install-lxc stops without the host's age key).
 
-1. In CT 104's controller, write down (or screenshot):
-   - Settings → System → Advanced → **Device Authentication** (SSH user + password),
-   - every network/VLAN and every WiFi network (name, password, VLAN, band settings).
-2. On pve: `pct stop 104; pct set 104 --onboot 0`. Devices keep forwarding traffic.
+1. In CT 104's controller, write down Settings → System → Advanced → **Device
+   Authentication** (SSH user + password) and any VLANs / port profiles.
+2. On pve: `pct stop 104; pct set 104 --onboot 0`.
 3. From this repo (fish; unlocks the vault itself):
    ```fish
    env CORES=2 MEMORY=4096 DISK=16 scripts/install-lxc.fish --start unifi 822
    ```
-4. Open `https://<unifi-ip>:8443`, run the setup wizard, then recreate the networks
-   and WiFi networks from step 1 **before** adopting anything.
-5. Adopt one device at a time (switches, then APs, gateway last). Devices show as
-   *Managed by Other*: use **Advanced Adoption** with the SSH credentials from step 1.
-   A device that does not show up: SSH to it with those credentials and run
+4. Open `https://<unifi-ip>:8443` and run the setup wizard. Signing in with a UI
+   account there links the controller to unifi.ui.com (remote management), like
+   the old server; skip it to stay local only. Recreate any VLANs from step 1.
+5. The switch shows as *Managed by Other*: **Advanced Adoption** with the SSH
+   credentials from step 1. If it does not show up, SSH to it and run
    `set-inform http://<unifi-ip>:8080/inform`, then adopt.
-6. When everything is adopted and works, CT 104 can be deleted.
+6. When it is adopted and works, CT 104 can be deleted.
 
-Rollback: `pct stop 822` and `pct start 104`; devices not yet adopted by 822 are
-still 104's.
+Rollback: `pct stop 822` and `pct start 104`.
 
 ## Checks
 
