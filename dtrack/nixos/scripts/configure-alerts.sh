@@ -48,13 +48,15 @@ for f in dtrack-admin-api-key smtp-password discord-webhook; do
   [ -s "$sec/$f" ] || die "missing secret $sec/$f"
 done
 
-# dt <method> <path> [curl args]: API call with the admin key (fd, not argv).
+# dt <method> <path> [curl args]: API call with the admin key (fd, not argv). The JSON
+# content type only goes with a body: body-less endpoints answer 415 to it.
 dt() {
-  local m=$1 p=$2
+  local m=$1 p=$2 ct=()
   shift 2
+  [ $# -gt 0 ] && ct=(-H 'Content-Type: application/json')
   curl -sS --fail-with-body --max-time 30 \
     -K <(printf 'header = "X-Api-Key: %s"\n' "$(tr -d '\n' <"$sec/dtrack-admin-api-key")") \
-    -H 'Content-Type: application/json' -X "$m" "$api$p" "$@"
+    "${ct[@]}" -X "$m" "$api$p" "$@"
 }
 # status <path>: HTTP status of a GET
 status() {
