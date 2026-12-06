@@ -14,7 +14,7 @@ let
   nextcloudToken = "/var/lib/secrets/nextcloud-serverinfo-token";
   telegramTokenFile = "/var/lib/secrets/alertmanager-telegram-token";
   smtpPasswordFile = "/var/lib/secrets/alertmanager-smtp-password";
-  telegramChatIdFile = "/var/lib/secrets/alertmanager-telegram-chat-id";
+  telegramChatIdFile = "/var/lib/secrets/alertmanager-telegram-channel";
 
   proxmoxRcloneRules = pkgs.writeText "proxmox-rclone-alerts.yml" ''
     groups:
@@ -239,7 +239,7 @@ in
             telegram_configs = [
               {
                 bot_token_file = "/run/credentials/alertmanager.service/telegram-token";
-                chat_id_file = "/run/credentials/alertmanager.service/telegram-chat-id";
+                chat_id_file = "/run/credentials/alertmanager.service/telegram-channel";
                 parse_mode = "HTML";
                 send_resolved = true;
                 message = ''
@@ -283,10 +283,12 @@ in
     unitConfig.ConditionPathExists = [
       telegramTokenFile
       smtpPasswordFile
+      telegramChatIdFile
     ];
     serviceConfig.LoadCredential = [
       "telegram-token:${telegramTokenFile}"
       "smtp-password:${smtpPasswordFile}"
+      "telegram-channel:${telegramChatIdFile}"
     ];
   };
 
