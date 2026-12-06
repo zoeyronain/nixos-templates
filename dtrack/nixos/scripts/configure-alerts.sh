@@ -13,21 +13,30 @@
 #     /var/lib/secrets/smtp-password; the e-mail publisher only takes a secret's name
 #   - e-mail publisher (PUT /v2/extension-points/notification-publisher/extensions/
 #     email/config): host, port, user, sender; STARTTLS unless the port is 465 (TLS)
-#   - rule high-risk-email: NEW_VULNERABILITY, only Critical/High (filter below),
-#     to MAIL_TO
+#   - rule daily-summary-email: scheduled (SUMMARY_CRON), NEW_VULNERABILITIES_SUMMARY
+#     to MAIL_TO with the publisher's default template; nothing on days without news
 #   - publisher "Discord" (webhook extension, PUT/POST /v1/notification/publisher) with
 #     a Discord-shaped template: an embed per finding (colour by severity, component,
 #     host, link) and, if DISCORD_USER_ID is set, a ping of that user only
 #     (allowed_mentions). The Slack publisher doesn't work for Discord: its block-only
 #     payload arrives empty at Discord's /slack endpoint (400 "Cannot send an empty
 #     message").
-#   - rule all-vulns-discord: NEW_VULNERABILITY + BOM_PROCESSING_FAILED via "Discord"
-#   Rules: GET/PUT (create)/POST (update) /v1/notification/rule; a rule's publisher
-#   can't be changed in place, so a rule with another publisher is recreated.
+#   - rule daily-summary-discord: the same summary via "Discord" (an embed per host)
+#   - rule realtime-discord: BOM_PROCESSING_FAILED, and NEW_VULNERABILITY only for
+#     known-exploited (KEV) vulnerabilities (realtime_filter below)
+#   Why a daily summary instead of an alert per finding: every version change of a
+#   vulnerable package makes all its findings "new" again (tested: one libssh2 bump on
+#   one host = 11 alerts; the same bump on all 23 hosts = ~250). A filter can't tell
+#   those apart: the notification carries no publish date, only ID/severity/KEV.
+#   Rules: GET/PUT (create; /scheduled for scheduled ones)/POST (update)
+#   /v1/notification/rule; publisher and trigger type can't be changed in place, so
+#   such a rule is recreated. The old rules high-risk-email and all-vulns-discord
+#   are deleted.
 #   Outbound: dt.outbound.allowed-destinations defaults to external,private, which
 #   already allows the SMTP host and discord.com.
 #
-# ENABLE=1 turns both rules on, ENABLE=0 off; unset leaves them as they are (new
+# SUMMARY_CRON (default "0 15 * * *", server time = UTC: 09:00 Central) sets when the
+# summaries go out. ENABLE=1 turns all rules on, ENABLE=0 off; unset leaves them as they are (new
 # rules start off). TEST=1 also sends a test notification through each rule.
 #
 # Needs: /var/lib/secrets/{dtrack-admin-api-key,smtp-password,discord-webhook}. The
@@ -38,7 +47,8 @@ set -euo pipefail
 
 api=${DTRACK_API:-http://127.0.0.1:8080/api}
 sec=/var/lib/secrets
-email_filter='subject.vulnerability.severity in ["CRITICAL", "HIGH"]'
+realtime_filter='group != Group.GROUP_NEW_VULNERABILITY || (has(subject.vulnerability.is_kev) && subject.vulnerability.is_kev)'
+summary_cron=${SUMMARY_CRON:-0 15 * * *}
 
 die() {
   echo "error: $*" >&2
@@ -107,7 +117,28 @@ else
 fi
 template=$(cat <<'EOF'
 {%- set newVuln = notification.group == "GROUP_NEW_VULNERABILITY" -%}
+{%- set summary = notification.group == "GROUP_NEW_VULNERABILITIES_SUMMARY" -%}
 {%- if newVuln -%}{%- set sev = "" ~ subject.vulnerability.severity -%}{%- endif -%}
+{%- if summary -%}
+{%- set ov = subject.overview.newVulnerabilitiesCountBySeverityMap -%}
+{
+  "content": "@@PING@@Daily summary: {{ subject.overview.newVulnerabilitiesCount }} new findings on {{ subject.overview.affectedProjectsCount }} hosts (critical {{ ov["CRITICAL"] | default(0) }}, high {{ ov["HIGH"] | default(0) }}, medium {{ ov["MEDIUM"] | default(0) }}, low {{ ov["LOW"] | default(0) }}; suppressed {{ subject.overview.suppressedNewVulnerabilitiesCount }})",
+  "allowed_mentions": { "users": @@ALLOW@@ },
+  "embeds": [
+{%- for entry in subject.projectSummariesList %}{% if loop.index < 10 %}
+{%- set c = entry.newVulnerabilitiesCountBySeverityMap -%}
+{%- if loop.index > 0 %},{% endif %}
+    {
+      "title": "{{ entry.project.name | escape(strategy="json") }}",
+      "color": {% if c["CRITICAL"] | default(0) > 0 %}9109504{% elseif c["HIGH"] | default(0) > 0 %}15158332{% elseif c["MEDIUM"] | default(0) > 0 %}15105570{% else %}15844367{% endif %},
+      "description": "critical {{ c["CRITICAL"] | default(0) }} · high {{ c["HIGH"] | default(0) }} · medium {{ c["MEDIUM"] | default(0) }} · low {{ c["LOW"] | default(0) }}
+{%- for pf in subject.findingsByProjectList %}{% if pf.project.uuid == entry.project.uuid %}\nCritical: {% for f in pf.findingsList %}{% if ("" ~ f.vulnerability.severity) contains "CRITICAL" %}{{ f.vulnerability.vulnId | escape(strategy="json") }} ({{ f.component.name | escape(strategy="json") }}) {% endif %}{% endfor %}{% endif %}{% endfor %}"{% if baseUrl is not empty %},
+      "url": "{{ baseUrl }}/projects/{{ entry.project.uuid }}"{% endif %}
+    }
+{%- endif %}{% endfor %}
+  ]
+}
+{%- else -%}
 {
   "content": "@@PING@@{{ notification.title | escape(strategy="json") }}",
   "allowed_mentions": { "users": @@ALLOW@@ },
@@ -128,11 +159,12 @@ template=$(cat <<'EOF'
 {%- endif %}
   }]
 }
+{%- endif %}
 EOF
 )
 template=${template//@@PING@@/$ping}
 template=${template//@@ALLOW@@/$allow}
-pub_body=$(jq -n --arg t "$template" '{name: "Discord", description: "Discord webhook: embed per finding, optional user ping",
+pub_body=$(jq -n --arg t "$template" '{name: "Discord", description: "Discord webhook: embed per finding or per host (summary), optional user ping",
   extensionName: "webhook", templateMimeType: "application/json", template: $t}')
 discord_pub=$(dt GET /v1/notification/publisher | jq -r '.[] | select(.name == "Discord") | .uuid')
 if [ -z "$discord_pub" ]; then
@@ -144,46 +176,63 @@ else
 fi
 [ -n "$discord_pub" ] || die "Discord publisher not created"
 
-# rule <name> <publisher uuid> <notifyOn json> <filter or empty> <publisherConfig json>
+# rule <name> <publisher uuid> <notifyOn json> <filter or empty> <publisherConfig json> [cron]
+# With a cron expression the rule is a scheduled one (summary, skipped when unchanged).
 rule() {
-  local name=$1 pub=$2 on=$3 filter=$4 pconf=$5 cur uuid enabled
+  local name=$1 pub=$2 on=$3 filter=$4 pconf=$5 cron=${6:-} cur uuid enabled trigger
+  trigger=EVENT
+  [ -n "$cron" ] && trigger=SCHEDULE
   cur=$(dt GET '/v1/notification/rule?pageSize=1000' | jq -c --arg n "$name" '[.[] | select(.name == $n)]')
   if [ "$(jq length <<<"$cur")" -gt 1 ]; then
     die "more than one rule named $name; delete the extras in the UI"
   fi
   uuid=$(jq -r '.[0].uuid // empty' <<<"$cur")
   enabled=$(jq -r '.[0].enabled // false' <<<"$cur")
-  if [ -n "$uuid" ] && [ "$(jq -r '.[0].publisher.uuid' <<<"$cur")" != "$pub" ]; then
+  if [ -n "$uuid" ] && { [ "$(jq -r '.[0].publisher.uuid' <<<"$cur")" != "$pub" ] ||
+    [ "$(jq -r '.[0].triggerType // "EVENT"' <<<"$cur")" != "$trigger" ]; }; then
     jq -n --arg u "$uuid" '{uuid: $u}' | dt DELETE /v1/notification/rule --data-binary @- >/dev/null
-    echo "rule $name: publisher changed, recreating"
+    echo "rule $name: publisher or trigger changed, recreating"
     uuid=
   fi
   if [ -z "$uuid" ]; then
     uuid=$(jq -n --arg n "$name" --arg p "$pub" \
       '{name: $n, level: "INFORMATIONAL", scope: "PORTFOLIO", publisher: {uuid: $p}}' |
-      dt PUT /v1/notification/rule --data-binary @- | jq -r .uuid)
+      dt PUT "/v1/notification/rule$([ -n "$cron" ] && echo /scheduled)" --data-binary @- | jq -r .uuid)
+    [ -n "$uuid" ] || die "rule $name: create failed"
     enabled=false
     echo "rule $name: created"
   fi
   case ${ENABLE:-} in 1) enabled=true ;; 0) enabled=false ;; esac
   # publisherConfig (may hold the webhook) via the environment, not jq's argv
   PC=$pconf jq -n --arg u "$uuid" --arg n "$name" --argjson on "$on" --arg f "$filter" \
-    --argjson en "$enabled" \
+    --argjson en "$enabled" --arg cron "$cron" \
     '{uuid: $u, name: $n, level: "INFORMATIONAL", scope: "PORTFOLIO", enabled: $en,
       notifyOn: $on, notifyChildren: true, logSuccessfulPublish: false,
-      filterExpression: (if $f == "" then null else $f end), publisherConfig: $ENV.PC}' |
-    dt POST /v1/notification/rule --data-binary @- >/dev/null
-  echo "rule $name: enabled=$enabled"
+      filterExpression: (if $f == "" then null else $f end), publisherConfig: $ENV.PC}
+     + (if $cron == "" then {} else {scheduleCron: $cron, scheduleSkipUnchanged: true} end)' |
+    dt POST /v1/notification/rule --data-binary @- | jq -e .uuid >/dev/null ||
+    die "rule $name: update rejected"
+  echo "rule $name: enabled=$enabled${cron:+, schedule \"$cron\"}"
   if [ "${TEST:-0}" = 1 ]; then
     dt POST "/v1/notification/publisher/test/$uuid" >/dev/null && echo "rule $name: test sent"
   fi
 }
 
-# 4. The two rules.
-rule high-risk-email "$email_pub" '["NEW_VULNERABILITY"]' "$email_filter" \
-  "$(jq -nc --arg to "$MAIL_TO" '{recipientAddresses: [$to], subjectPrefix: "[Dependency-Track] "}')"
+# 4. The rules; first remove the per-finding rules this script used to create.
+for old in high-risk-email all-vulns-discord; do
+  dt GET '/v1/notification/rule?pageSize=1000' | jq -r --arg n "$old" '.[] | select(.name == $n) | .uuid' |
+    while read -r u; do
+      jq -n --arg u "$u" '{uuid: $u}' | dt DELETE /v1/notification/rule --data-binary @- >/dev/null
+      echo "rule $old: deleted (replaced by the daily summaries)"
+    done
+done
+
+rule daily-summary-email "$email_pub" '["NEW_VULNERABILITIES_SUMMARY"]' "" \
+  "$(jq -nc --arg to "$MAIL_TO" '{recipientAddresses: [$to], subjectPrefix: "[Dependency-Track] "}')" \
+  "$summary_cron"
 
 discord_conf=$(jq -nc --rawfile w "$sec/discord-webhook" \
   '{destinationUrl: ($w | rtrimstr("\n") | rtrimstr("/") | rtrimstr("/slack"))}')
-rule all-vulns-discord "$discord_pub" '["NEW_VULNERABILITY","BOM_PROCESSING_FAILED"]' "" "$discord_conf"
+rule daily-summary-discord "$discord_pub" '["NEW_VULNERABILITIES_SUMMARY"]' "" "$discord_conf" "$summary_cron"
+rule realtime-discord "$discord_pub" '["NEW_VULNERABILITY","BOM_PROCESSING_FAILED"]' "$realtime_filter" "$discord_conf"
 unset discord_conf

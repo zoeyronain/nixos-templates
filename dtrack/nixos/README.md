@@ -90,15 +90,22 @@ ssh zastra@$IP_DTRACK "sudo env SMTP_HOST=$MAILTRAP_HOST SMTP_PORT=$MAILTRAP_POR
   DISCORD_USER_ID=$NAME_DISCORDUSERID ENABLE=1 bash -s" < dtrack/nixos/scripts/configure-alerts.sh
 ```
 
-- `high-risk-email`: new vulnerabilities with severity Critical or High → `MAIL_TO`.
-- `all-vulns-discord`: every new vulnerability and every failed BOM upload → Discord,
-  pinging `DISCORD_USER_ID` (publisher "Discord": embed per finding).
+- `daily-summary-email` and `daily-summary-discord`: one summary a day (`SUMMARY_CRON`,
+  default `0 15 * * *` UTC = 09:00 Central) of everything new since the last one, by
+  host; nothing on quiet days. E-mail uses the default template, Discord an embed per
+  host with its Critical IDs, pinging `DISCORD_USER_ID`.
+- `realtime-discord`: immediately, only failed BOM uploads and known-exploited (KEV)
+  vulnerabilities.
+- Why not an alert per finding: every version change of a vulnerable package makes
+  its findings new again (one libssh2 bump on one host = 11 alerts; on all 23 hosts
+  ~250), and the notification has no publish date to filter on.
 - `ENABLE=1` on, `ENABLE=0` off, unset = unchanged (new rules start off). `TEST=1` sends
-  a test through both rules. Safe to run again: everything is found by name and updated.
+  a test through every rule. Safe to run again: everything is found by name and updated;
+  the old per-finding rules `high-risk-email` / `all-vulns-discord` are deleted.
 
 **False positive** (wrong CPE match, fixed in nixpkgs by a patch, not reachable): open the
 finding (project → Vulnerabilities), Audit → state *Not Affected* or *False Positive*,
-justification, **Suppress**. Suppressed findings no longer alert and leave the totals;
+justification, **Suppress**. Suppressed findings leave the summaries' counts and the totals;
 the decision sticks across later uploads of the same project.
 
 ## Upgrading Dependency-Track
