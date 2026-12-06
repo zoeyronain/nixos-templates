@@ -30,8 +30,8 @@ in {
   i18n.defaultLocale = "en_US.UTF-8";
 
   # LAN: the NIC is enslaved to br0, so Incus instances using the `lan` profile sit
-  # directly on <lan-cidr> next to the host. The host takes its address from
-  # DHCP on br0 until it is placed; then pin it (static address, see README).
+  # directly on <lan-cidr> next to the host. The host's own address on br0 is static
+  # (site.ip.incus): no template uses DHCP.
   networking.useDHCP = false;
   networking.useNetworkd = true;
   systemd.network = {
@@ -46,11 +46,9 @@ in {
     };
     networks."20-br0" = {
       matchConfig.Name = "br0";
-      networkConfig.DHCP = "ipv4";
-      # The router hands out itself as NTP server but doesn't answer; use the pool.
-      dhcpV4Config.UseNTP = false;
-      # Static, once an address is chosen (and drop DHCP above):
-      # address = [ "<lan-prefix>.X/24" ]; gateway = [ "<gateway-ip>" ]; dns = [ "<technitium-ip>" ];
+      address = ["${site.ip.incus}/${toString site.lan.prefixLength}"];
+      gateway = [site.lan.gateway];
+      dns = [site.lan.dns];
       linkConfig.RequiredForOnline = "routable";
     };
   };
