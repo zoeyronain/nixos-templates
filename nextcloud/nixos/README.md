@@ -7,7 +7,6 @@ flake.nix                        nixos-26.11 + home-manager release-26.11, host 
 hosts/nextcloud/                 base system, admin user, sshd; Proxmox LXC (CT 804)
 modules/nextcloud.nix            Nextcloud 35 (PHP 8.5), MariaDB 11.8, Redis/valkey, APCu, nginx :80
 modules/collabora.nix            Collabora Online :9980 (HTTP) for office.<lab-domain>
-modules/ddclient-cloudflare.nix  same module as edge; no records (edge owns <lab-domain>)
 home/default.nix                 Home Manager: zsh, starship, git, occ/nc*/cool* aliases
 scripts/migrate-nextcloud.sh     single-pass copy from the old VM (data, config.php, DB dump)
 ```

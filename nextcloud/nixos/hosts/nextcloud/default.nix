@@ -5,13 +5,9 @@
     ../../modules/nextcloud.nix
     ../../modules/firewall.nix
     ../../modules/collabora.nix
-    ../../modules/ddclient-cloudflare.nix
   ];
 
-  # Served through the edge proxy (CT 802), which owns the <lab-domain> records,
-  # so this host keeps no Cloudflare A records.
-  ddns.cloudflare.records = { };
-
+ 
   networking.hostName = "nextcloud";
   time.timeZone = "America/Chicago";
   i18n.defaultLocale = "en_US.UTF-8";

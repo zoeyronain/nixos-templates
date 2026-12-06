@@ -34,9 +34,6 @@
       grafl = "journalctl -u grafana -f";
       grafr = "sudo systemctl restart grafana";
       grafh = "curl -s http://127.0.0.1:3000/api/health";
-      # dynamic DNS
-      ddl = "journalctl -u ddclient -f";
-      rebuild = "sudo nixos-rebuild switch --flake /etc/nixos#monitoring";
     };
   };
 

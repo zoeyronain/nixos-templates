@@ -32,9 +32,6 @@
       akshell = "sudo podman exec -it authentik-worker ak shell";
       akrestart = "sudo systemctl restart podman-authentik-server podman-authentik-worker podman-authentik-ldap";
       akdb = "sudo -u postgres psql authentik";
-      # dynamic DNS
-      ddl = "journalctl -u ddclient -f";
-      rebuild = "sudo nixos-rebuild switch --flake /etc/nixos#authentik";
     };
   };
 

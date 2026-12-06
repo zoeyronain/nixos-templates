@@ -4,12 +4,8 @@
     ./hardware-configuration.nix
     ../../modules/vaultwarden.nix
     ../../modules/firewall.nix
-    ../../modules/ddclient-cloudflare.nix
   ];
 
-  # Served through the edge proxy (CT 802), which owns vault.<id-domain> in
-  # Cloudflare, so this host keeps no A records of its own.
-  ddns.cloudflare.records = { };
 
   networking.hostName = "vaultwarden";
   time.timeZone = "America/Chicago";

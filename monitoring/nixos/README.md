@@ -8,8 +8,8 @@ flake.nix                        nixos-26.11 + home-manager release-26.11, host 
 hosts/monitoring/                base system, admin user, sshd; Proxmox LXC (CT 803)
 modules/prometheus.nix           Prometheus :9090 (OTLP + remote-write receivers), scrape config,
                                  prometheus-pve-exporter on 127.0.0.1:9221 (nixpkgs)
+                                 alertmanager on 127.0.0.1:9093, e-mail and telegram alerts setup for sudden swap usage and rclone errors detected.
 modules/grafana.nix              Grafana :3000, recording rules on
-modules/ddclient-cloudflare.nix  same module as edge; no records (LAN-only)
 home/default.nix                 Home Manager: zsh, starship, git, prom*/pve*/graf* aliases
 scripts/migrate-monitoring.sh    copies TSDB, grafana.db/plugins and secrets out of the stopped old CTs
 ```

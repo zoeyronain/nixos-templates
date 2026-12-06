@@ -33,9 +33,6 @@
       # Collabora
       cooll = "journalctl -u coolwsd -f";
       coolh = "curl -s http://127.0.0.1:9980/hosting/discovery | head -c 200";
-      # dynamic DNS
-      ddl = "journalctl -u ddclient -f";
-      rebuild = "sudo nixos-rebuild switch --flake /etc/nixos#nextcloud";
     };
   };
 

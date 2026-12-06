@@ -5,7 +5,6 @@
     ../../modules/prometheus.nix
     ../../modules/firewall.nix
     ../../modules/grafana.nix
-    ../../modules/ddclient-cloudflare.nix
   ];
 
   # LAN-only service (Prometheus :9090, Grafana :3000); no public hostnames,

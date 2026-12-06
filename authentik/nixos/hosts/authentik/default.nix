@@ -4,12 +4,7 @@
     ./hardware-configuration.nix
     ../../modules/authentik.nix
     ../../modules/firewall.nix
-    ../../modules/ddclient-cloudflare.nix
   ];
-
-  # Served through the edge proxy (CT 802), which owns auth.<id-domain>,
-  # so this host keeps no Cloudflare A records.
-  ddns.cloudflare.records = { };
 
   networking.hostName = "authentik";
   time.timeZone = "America/Chicago";

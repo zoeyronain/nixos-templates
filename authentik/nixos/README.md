@@ -7,7 +7,6 @@ Authelia). Runs as CT 805 at **<authentik-ip>**, the same IP CT 142 had, so its 
 flake.nix                        nixos-26.11 + home-manager release-26.11, host `authentik`
 hosts/authentik/                 base system, admin user, sshd; Proxmox LXC (CT 805, nesting + keyctl)
 modules/authentik.nix            official server/worker/LDAP-outpost images (podman), PostgreSQL 16
-modules/ddclient-cloudflare.nix  same module as edge; no records (edge owns auth.<id-domain>)
 home/default.nix                 Home Manager: zsh, starship, git, ak* aliases
 scripts/migrate-authentik.sh     prepare (pull images) / cutover (stop old, move DB + secrets, start)
 ```

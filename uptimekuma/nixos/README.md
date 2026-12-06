@@ -11,11 +11,6 @@ home/default.nix               Home Manager: zsh, starship, git, uk*/bzl aliases
 scripts/migrate-uptimekuma.sh  stop old, stream the data dir, start new
 ```
 
-No ddclient: this host owns no DNS records.
-
-## Clients
-- **Edge (CT 802):** `uptime.<lab-domain>.conf` proxies to `<uptimekuma-ip>:3001`. The status pages are
-  `/status/edge` and `/status/minecraft`.
 
 ## State
 `/var/lib/private/uptime-kuma` holds `kuma.db`, uploads and screenshots. The NixOS module runs Uptime

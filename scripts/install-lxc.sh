@@ -82,7 +82,7 @@ ssh "$pve" pct create "$vmid" "local:vztmpl/$name" \
   --cores "${CORES:-2}" --memory "${MEMORY:-2048}" --swap "${SWAP:-512}" \
   --rootfs "${STORAGE:-local-lvm}:${DISK:-16}" \
   --net0 "name=eth0,bridge=vmbr0,firewall=1,ip=$ip/$LAN_PREFIXLENGTH,gw=$LAN_GATEWAY,type=veth" \
-  --nameserver "$LAN_DNS" --onboot 1 --tags "'mcp-managed;nixos'" \
+  --nameserver "$LAN_DNS" --onboot 1 --tags "'mcp-managed;nixos;$ip'" \
   --description "'$t (nixos-templates/$t/nixos); deployed by comin'" ${EXTRA_PCT_ARGS:-}
 
 echo "== age key -> /var/lib/sops-nix/key.txt"

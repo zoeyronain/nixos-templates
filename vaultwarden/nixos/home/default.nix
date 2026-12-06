@@ -28,9 +28,6 @@
       vwr = "sudo systemctl restart vaultwarden";
       vwh = "curl -s http://127.0.0.1:8000/alive";
       vwb = "sudo systemctl start backup-vaultwarden && sudo ls -la /var/backup/vaultwarden";
-      # dynamic DNS
-      ddl = "journalctl -u ddclient -f";
-      rebuild = "sudo nixos-rebuild switch --flake /etc/nixos#vaultwarden";
     };
   };
 
