@@ -2,7 +2,7 @@
 
 Dependency-Track 5.2 in a Proxmox LXC: the inventory of every NixOS host (one
 CycloneDX SBOM per host, uploaded by the admin machine) and vulnerability alerts for
-it (e-mail for Critical/High, Discord for everything).
+it (a daily summary by e-mail and in Discord; known-exploited vulnerabilities at once).
 
 ```
 flake.nix                       nixos-26.11 + home-manager release-26.11, host `dtrack`
@@ -91,9 +91,12 @@ ssh zastra@$IP_DTRACK "sudo env SMTP_HOST=$MAILTRAP_HOST SMTP_PORT=$MAILTRAP_POR
 ```
 
 - `daily-summary-email` and `daily-summary-discord`: one summary a day (`SUMMARY_CRON`,
-  default `0 15 * * *` UTC = 09:00 Central) of everything new since the last one, by
-  host; nothing on quiet days. E-mail uses the default template, Discord an embed per
-  host with its Critical IDs, pinging `DISCORD_USER_ID`.
+  default `0 15 * * *` UTC = 09:00 Central standard time, 10:00 in daylight time) of
+  everything new since the last one, by host; nothing on quiet days. E-mail uses the
+  default template. Discord gets an embed for each of the first 6 hosts with up to 40
+  of its findings scanned for Critical IDs (Discord rejects posts over 4096 characters
+  per embed and 6000 in all; the counts stay complete, the rest is in DT), pinging
+  `DISCORD_USER_ID`.
 - `realtime-discord`: immediately, only failed BOM uploads and known-exploited (KEV)
   vulnerabilities.
 - Why not an alert per finding: every version change of a vulnerable package makes
@@ -106,7 +109,9 @@ ssh zastra@$IP_DTRACK "sudo env SMTP_HOST=$MAILTRAP_HOST SMTP_PORT=$MAILTRAP_POR
 **Triaged findings** live in `scripts/triage-policies.sh`: one vulnerability policy per
 verified group (CVEs patched in the pinned nixpkgs, upstream advisories, kernel CVEs the
 6.18 stable series already fixed). Most are pinned to a package version, so they stop
-matching after a version change; re-check then. Dry run with `MODE=LOG`:
+matching after a version change; re-check then. KEV-listed CVEs are never suppressed.
+Dry run with `MODE=LOG` (creates missing policies in log-only mode; policies that
+already exist are left as they are):
 `ssh zastra@$IP_DTRACK "sudo env MODE=LOG bash -s" < dtrack/nixos/scripts/triage-policies.sh`.
 **Old CVEs** are suppressed automatically by the vulnerability policy
 `old-cve-on-current-nixpkgs` (set by `configure-alerts.sh`): a CVE published more than two

@@ -144,7 +144,8 @@ The per-template READMEs describe how each host was migrated, including the old
   (`scripts/deploy.sh <name>` still does). Build log: `journalctl --user -u cache-build`.
 - **Vulnerabilities**: every host's packages are in Dependency-Track (`dtrack/nixos/README.md`):
   after each move of `built`, cache-build uploads fresh SBOMs (`journalctl --user -u 'sbom-upload-*'`).
-  New Critical/High findings come by e-mail, all of them in Discord.
+  One daily summary of new findings comes by e-mail and in Discord; known-exploited (KEV)
+  vulnerabilities and failed uploads are posted in Discord right away.
 - **Updates**: on Sunday 04:00 `scripts/flake-update.sh` opens (or refreshes) one PR from
   `flake-update` with every flake's inputs updated except `site`: the NixOS version,
   changed packages and their hosts, closure sizes, full `nvd diff` per host. Draft while a
