@@ -7,6 +7,7 @@
     ./hardware-configuration.nix
     ../../modules/mysql.nix
     ../../modules/firewall.nix
+    ../../modules/vector-agent.nix
   ];
 
   networking.hostName = "mysql";

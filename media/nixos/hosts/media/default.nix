@@ -7,6 +7,7 @@
     ./hardware-configuration.nix
     ../../modules/media.nix
     ../../modules/firewall.nix
+    ../../modules/vector-agent.nix
     ../../modules/seerr.nix
     ../../modules/arr.nix
     ../../modules/ffmpeg.nix

@@ -7,6 +7,7 @@
     ./hardware-configuration.nix
     ../../modules/nitter.nix
     ../../modules/firewall.nix
+    ../../modules/vector-agent.nix
   ];
 
   networking.hostName = "nitter";
