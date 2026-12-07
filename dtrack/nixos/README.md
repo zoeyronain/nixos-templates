@@ -103,6 +103,13 @@ ssh zastra@$IP_DTRACK "sudo env SMTP_HOST=$MAILTRAP_HOST SMTP_PORT=$MAILTRAP_POR
   a test through every rule. Safe to run again: everything is found by name and updated;
   the old per-finding rules `high-risk-email` / `all-vulns-discord` are deleted.
 
+**Old CVEs** are suppressed automatically by the vulnerability policy
+`old-cve-on-current-nixpkgs` (set by `configure-alerts.sh`): a CVE published more than two
+years before the script's last run, not known-exploited, is marked False Positive and
+suppressed on every host, again after each version bump. Run the script again
+now and then to move the cut-off forward (`POLICY_CUTOFF=YYYY-MM-DD` to pin it). The
+key's team `configure` needs `POLICY_MANAGEMENT` for this.
+
 **False positive** (wrong CPE match, fixed in nixpkgs by a patch, not reachable): open the
 finding (project → Vulnerabilities), Audit → state *Not Affected* or *False Positive*,
 justification, **Suppress**. Suppressed findings leave the summaries' counts and the totals;
