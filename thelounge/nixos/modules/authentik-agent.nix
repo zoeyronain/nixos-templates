@@ -27,6 +27,7 @@
   ak = pkgs.callPackage ../pkgs/authentik-agent.nix {};
   enrollEnv = "/var/lib/secrets/authentik-agent-enroll.env";
   domains = "/etc/authentik/domains";
+  sshVerify = "/var/lib/authentik/bin/ak-sysd";
 in {
   options.authentikAgent = {
     domainName = lib.mkOption {
@@ -106,8 +107,15 @@ in {
     };
 
     # --- sshd ---------------------------------------------------------------------
+    # sshd refuses an AuthorizedKeysCommand whose path has a group/world-writable
+    # parent ("Unsafe AuthorizedKeysCommand"), and /nix/store is group-writable by
+    # nixbld, symlinks included (sshd resolves them). So run a root-owned copy from
+    # /var/lib/authentik, refreshed on every activation.
+    system.activationScripts.authentikSshVerify = lib.stringAfter ["specialfs"] ''
+      install -D -m 0755 -o root -g root ${ak}/bin/ak-sysd ${sshVerify}
+    '';
     services.openssh = {
-      authorizedKeysCommand = "${ak}/bin/ak-sysd ssh-verify %u %k %t";
+      authorizedKeysCommand = "${sshVerify} ssh-verify %u %k %t";
       authorizedKeysCommandUser = "nobody";
     };
     # First login creates /home/<user> (authentik users have no home otherwise).
