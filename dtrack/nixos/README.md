@@ -108,6 +108,12 @@ verified group (CVEs patched in the pinned nixpkgs, upstream advisories, kernel 
 6.18 stable series already fixed). Most are pinned to a package version, so they stop
 matching after a version change; re-check then. Dry run with `MODE=LOG`:
 `ssh zastra@$IP_DTRACK "sudo env MODE=LOG bash -s" < dtrack/nixos/scripts/triage-policies.sh`.
+**Old CVEs** are suppressed automatically by the vulnerability policy
+`old-cve-on-current-nixpkgs` (set by `configure-alerts.sh`): a CVE published more than two
+years before the script's last run, not known-exploited, is marked False Positive and
+suppressed on every host, again after each version bump. Run the script again
+now and then to move the cut-off forward (`POLICY_CUTOFF=YYYY-MM-DD` to pin it). The
+key's team `configure` needs `POLICY_MANAGEMENT` for this.
 
 **False positive** (wrong CPE match, fixed in nixpkgs by a patch, not reachable): open the
 finding (project → Vulnerabilities), Audit → state *Not Affected* or *False Positive*,

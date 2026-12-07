@@ -32,15 +32,24 @@
 #   /v1/notification/rule; publisher and trigger type can't be changed in place, so
 #   such a rule is recreated. The old rules high-risk-email and all-vulns-discord
 #   are deleted.
+#   - vulnerability policy old-cve-on-current-nixpkgs (POST/PUT /v2/vuln-policies):
+#     findings of a CVE published before POLICY_CUTOFF that isn't known-exploited
+#     are marked False Positive and suppressed, on every host and again after every
+#     version bump. Every host runs current nixpkgs, so a CVE that old still matching
+#     is a wrong CPE/version-range match or already patched. Applies at the next
+#     analysis of each host (next upload: scripts/sbom-upload.sh <hosts>).
 #   Outbound: dt.outbound.allowed-destinations defaults to external,private, which
 #   already allows the SMTP host and discord.com.
 #
+# POLICY_CUTOFF (default: two years before today, UTC) is the policy's date; running
+# the script again moves it forward.
 # SUMMARY_CRON (default "0 15 * * *", server time = UTC: 09:00 Central) sets when the
 # summaries go out. ENABLE=1 turns all rules on, ENABLE=0 off; unset leaves them as they are (new
 # rules start off). TEST=1 also sends a test notification through each rule.
 #
 # Needs: /var/lib/secrets/{dtrack-admin-api-key,smtp-password,discord-webhook}. The
-# key belongs to the team `configure` (SYSTEM_CONFIGURATION + SECRET_MANAGEMENT).
+# key belongs to the team `configure` (SYSTEM_CONFIGURATION + SECRET_MANAGEMENT +
+# POLICY_MANAGEMENT).
 # Secrets go to curl through stdin / a file descriptor, never the command line, and
 # are never printed.
 set -euo pipefail
@@ -49,6 +58,8 @@ api=${DTRACK_API:-http://127.0.0.1:8080/api}
 sec=/var/lib/secrets
 realtime_filter='group != Group.GROUP_NEW_VULNERABILITY || (has(subject.vulnerability.is_kev) && subject.vulnerability.is_kev)'
 summary_cron=${SUMMARY_CRON:-0 15 * * *}
+policy_cutoff=${POLICY_CUTOFF:-$(date -u -d '2 years ago' +%F)}
+[[ $policy_cutoff =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "error: POLICY_CUTOFF must be YYYY-MM-DD" >&2; exit 1; }
 
 die() {
   echo "error: $*" >&2
@@ -236,3 +247,20 @@ discord_conf=$(jq -nc --rawfile w "$sec/discord-webhook" \
 rule daily-summary-discord "$discord_pub" '["NEW_VULNERABILITIES_SUMMARY"]' "" "$discord_conf" "$summary_cron"
 rule realtime-discord "$discord_pub" '["NEW_VULNERABILITY","BOM_PROCESSING_FAILED"]' "$realtime_filter" "$discord_conf"
 unset discord_conf
+
+# 5. Vulnerability policy: old CVEs on current nixpkgs -> False Positive, suppressed.
+policy_name="old-cve-on-current-nixpkgs"
+policy_body=$(jq -n --arg n "$policy_name" --arg d "$policy_cutoff" '{
+  name: $n, author: "configure-alerts.sh", priority: 10, operation_mode: "APPLY",
+  description: ("CVE published before " + $d + " (2 years before the last run of configure-alerts.sh) and not known-exploited: every host runs current nixpkgs, so a match this old is a wrong CPE/version-range match or already patched."),
+  condition: ("has(vuln.published) && vuln.published < timestamp(\"" + $d + "T00:00:00Z\") && !vuln.is_kev"),
+  analysis: {state: "FALSE_POSITIVE", justification: "CODE_NOT_PRESENT", suppress: true,
+    details: ("Auto: CVE published before " + $d + " vs. current nixpkgs (policy " + $n + ").")}}')
+policy_uuid=$(dt GET /v2/vuln-policies | jq -r --arg n "$policy_name" '.items[] | select(.name == $n) | .uuid')
+if [ -z "$policy_uuid" ]; then
+  dt POST /v2/vuln-policies --data-binary @- <<<"$policy_body" >/dev/null
+  echo "policy $policy_name: created (cut-off $policy_cutoff)"
+else
+  dt PUT "/v2/vuln-policies/$policy_uuid" --data-binary @- <<<"$policy_body" >/dev/null
+  echo "policy $policy_name: updated (cut-off $policy_cutoff)"
+fi
