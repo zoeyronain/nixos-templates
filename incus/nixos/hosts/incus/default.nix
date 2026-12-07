@@ -23,6 +23,7 @@ in {
     ./hardware-configuration.nix
     ../../modules/incus.nix
     ../../modules/firewall.nix
+    ../../modules/vector-agent.nix
   ];
 
   networking.hostName = "incus";

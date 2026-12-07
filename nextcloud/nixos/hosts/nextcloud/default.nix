@@ -7,6 +7,7 @@
     ./hardware-configuration.nix
     ../../modules/nextcloud.nix
     ../../modules/firewall.nix
+    ../../modules/vector-agent.nix
     ../../modules/collabora.nix
   ];
 

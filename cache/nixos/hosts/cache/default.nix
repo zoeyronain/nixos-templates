@@ -7,6 +7,7 @@
     ./hardware-configuration.nix
     ../../modules/cache.nix
     ../../modules/firewall.nix
+    ../../modules/vector-agent.nix
   ];
 
   networking.hostName = "cache";

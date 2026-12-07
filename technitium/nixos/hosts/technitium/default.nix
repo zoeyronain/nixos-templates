@@ -8,6 +8,7 @@
     ../../modules/technitium.nix
     ../../modules/tftp.nix
     ../../modules/firewall.nix
+    ../../modules/vector-agent.nix
   ];
 
   networking.hostName = "technitium";

@@ -8,6 +8,7 @@
     ./hardware-configuration.nix
     ../../modules/apps.nix
     ../../modules/firewall.nix
+    ../../modules/vector-agent.nix
     ../../modules/fluxer.nix
     ../../modules/bots.nix
     ../../modules/backup.nix

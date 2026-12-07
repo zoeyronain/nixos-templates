@@ -148,6 +148,9 @@ in {
       };
     };
 
+    # Rootless dockerd keeps its json-file logs under the apps user's home.
+    logs.dockerFiles = ["${cfg.home}/.local/share/docker/containers/*/*-json.log"];
+
     # Fluxer's PostgreSQL and the bots want inotify/socket headroom.
     boot.kernel.sysctl = {
       "fs.inotify.max_user_instances" = 1024;

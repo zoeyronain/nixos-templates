@@ -8,6 +8,7 @@
     ./hardware-configuration.nix
     ../../modules/nginx.nix
     ../../modules/firewall.nix
+    ../../modules/vector-agent.nix
     ../../modules/bluesky-pds.nix
     ../../modules/ddclient-cloudflare.nix
   ];

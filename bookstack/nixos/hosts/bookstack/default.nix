@@ -7,6 +7,7 @@
     ./hardware-configuration.nix
     ../../modules/bookstack.nix
     ../../modules/firewall.nix
+    ../../modules/vector-agent.nix
   ];
 
   networking.hostName = "bookstack";

@@ -8,6 +8,7 @@
     ./hardware-configuration.nix
     ../../modules/amp.nix
     ../../modules/firewall.nix
+    ../../modules/vector-agent.nix
   ];
 
   networking.hostName = "amp";
