@@ -18,7 +18,7 @@
   site,
   ...
 }: let
-  tag = "2026.1204.133614";
+  tag = "2026.1206.153645";
   edge = site.ip.edge;
 
   overrides = pkgs.writeText "fluxer-overrides.env" ''
