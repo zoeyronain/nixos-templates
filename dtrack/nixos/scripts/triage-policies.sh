@@ -125,6 +125,19 @@ policy_json() {
   "author": "triage-policies.sh",
   "priority": 20,
   "operation_mode": "APPLY"
+ },
+ {
+  "name": "ffmpeg-9.1-fixed-d5873be",
+  "description": "CVE-2025-25468 and CVE-2025-25469 are fixed by FFmpeg commit d5873be583ad (2025-01-13, avformat/iamf_parse); NVD's range is the date 'before 2025-01-13', which DT cannot compare with a version. The commit is an ancestor of tag n9.1 (GitHub compare). Checked 2026-12-06.",
+  "condition": "(component.name == \"ffmpeg\" || component.name == \"ffmpeg-headless\") && component.version == \"9.1\" && vuln.id in [\"CVE-2025-25468\", \"CVE-2025-25469\"] && !vuln.is_kev",
+  "analysis": {
+   "state": "RESOLVED",
+   "details": "Fixed by FFmpeg commit d5873be583ada9e1fb887e2fe8dcfd4b12e0efcd, contained in n9.1.",
+   "suppress": true
+  },
+  "author": "triage-policies.sh",
+  "priority": 20,
+  "operation_mode": "APPLY"
  }
 ]
 JSON
