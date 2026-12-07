@@ -9,6 +9,7 @@
     ../../modules/firewall.nix
     ../../modules/seerr.nix
     ../../modules/arr.nix
+    ../../modules/ffmpeg.nix
   ];
 
   networking.hostName = "media";
@@ -56,7 +57,6 @@
     rsync
     jq
     libva-utils # vainfo: check VA-API on the iGPU
-    ffmpeg-headless # ffprobe for checking media
   ];
 
   # Set to the NixOS release this host was first installed with; do not bump.
