@@ -153,6 +153,17 @@ in {
       };
     };
 
+    # Same shadow problem for sudo: even with NOPASSWD it runs the PAM account
+    # stack ("Authentication service cannot retrieve authentication info"). Who may
+    # sudo is decided by the sudoers rule below and by the authentik login itself, so
+    # skip pam_unix's account check for authentik users.
+    security.pam.services.sudo.rules.account.authentik-skip = {
+      order = 10900;
+      control = "sufficient";
+      modulePath = "${pkgs.linux-pam}/lib/security/pam_succeed_if.so";
+      args = ["quiet" "uid" ">=" (toString cfg.uidMin)];
+    };
+
     security.sudo.extraRules = lib.mkIf (cfg.adminGroup != null) [
       {
         groups = [cfg.adminGroup];
