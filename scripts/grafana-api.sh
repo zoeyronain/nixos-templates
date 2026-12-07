@@ -11,9 +11,12 @@
 # handed to curl on stdin, so it is never printed, never in argv and never in a file.
 #
 # Create the token once (Grafana > Administration > Users and access > Service
-# accounts > new account, role Viewer > Add token), then on the monitoring host:
-#   sudo install -m 0600 /dev/stdin /var/lib/secrets/grafana-api-token   (paste, Ctrl-D)
-# and run `scripts/pull-secrets.sh monitoring` to move it into sops.
+# accounts > new account, role Viewer > Add token), then from the repo root, in fish:
+#   read -s -P "token: " t; and printf %s $t | sops encrypt --input-type binary \
+#     --output-type binary --filename-override monitoring/nixos/secrets/grafana-api-token \
+#     /dev/stdin >monitoring/nixos/secrets/grafana-api-token; set -e t
+# Commit and merge it; comin then links it to /var/lib/secrets/grafana-api-token.
+# Secrets go straight into sops, never only onto a host.
 #
 # Settings (environment):
 #   GRAFANA_URL   default http://$IP_MONITORING:3000 (site-vars.sh)
