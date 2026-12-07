@@ -113,6 +113,15 @@ in {
               labels:
                 app: "prometheus"
 
+        # Log pipeline health (logs.nix)
+        - job_name: "loki"
+          static_configs:
+            - targets: ["127.0.0.1:3100"]
+
+        - job_name: "vector"
+          static_configs:
+            - targets: ["127.0.0.1:9598"]
+
         - job_name: "Vanilla"
           static_configs:
             - targets: ["${site.ip.amp}:9100"]
