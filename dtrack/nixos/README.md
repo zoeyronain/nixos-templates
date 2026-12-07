@@ -103,6 +103,12 @@ ssh zastra@$IP_DTRACK "sudo env SMTP_HOST=$MAILTRAP_HOST SMTP_PORT=$MAILTRAP_POR
   a test through every rule. Safe to run again: everything is found by name and updated;
   the old per-finding rules `high-risk-email` / `all-vulns-discord` are deleted.
 
+**Triaged findings** live in `scripts/triage-policies.sh`: one vulnerability policy per
+verified group (CVEs patched in the pinned nixpkgs, upstream advisories, kernel CVEs the
+6.18 stable series already fixed). Most are pinned to a package version, so they stop
+matching after a version change; re-check then. Dry run with `MODE=LOG`:
+`ssh zastra@$IP_DTRACK "sudo env MODE=LOG bash -s" < dtrack/nixos/scripts/triage-policies.sh`.
+
 **False positive** (wrong CPE match, fixed in nixpkgs by a patch, not reachable): open the
 finding (project → Vulnerabilities), Audit → state *Not Affected* or *False Positive*,
 justification, **Suppress**. Suppressed findings leave the summaries' counts and the totals;
