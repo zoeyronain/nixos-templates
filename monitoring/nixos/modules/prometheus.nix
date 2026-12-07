@@ -12,6 +12,45 @@
   site,
   ...
 }: let
+  # Every NixOS host except incus (node-exporter.nix); monitoring scrapes itself.
+  nodeHosts = [
+    "amp"
+    "authentik"
+    "bookstack"
+    "cache"
+    "dtrack"
+    "edge"
+    "elasticsearch"
+    "fluxer"
+    "immich"
+    "media"
+    "mysql"
+    "nextcloud"
+    "nitter"
+    "pihole"
+    "technitium"
+    "thelounge"
+    "trek"
+    "twingate-connector"
+    "unifi"
+    "uptimekuma"
+    "vaultwarden"
+  ];
+  nodeJob = {
+    job_name = "node";
+    static_configs =
+      [
+        {
+          targets = ["127.0.0.1:9101"];
+          labels.instance = "monitoring";
+        }
+      ]
+      ++ map (n: {
+        targets = ["${site.ip.${n}}:9101"];
+        labels.instance = n;
+      })
+      nodeHosts;
+  };
   pveConfig = "/var/lib/secrets/pve.yml";
   uptimePassword = "/var/lib/secrets/prometheus-uptime-password";
   nextcloudToken = "/var/lib/secrets/nextcloud-serverinfo-token";
@@ -121,6 +160,9 @@ in {
         - job_name: "vector"
           static_configs:
             - targets: ["127.0.0.1:9598"]
+
+        # Host metrics from node-exporter.nix (one-line JSON, which is also YAML)
+        - ${builtins.toJSON nodeJob}
 
         - job_name: "Vanilla"
           static_configs:

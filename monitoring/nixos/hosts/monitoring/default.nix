@@ -11,6 +11,8 @@
     ../../modules/orb.nix
     ../../modules/logs.nix
     ../../modules/vector-agent.nix
+    ../../modules/node-exporter.nix
+    ../../modules/dashboards.nix
   ];
 
   networking.hostName = "monitoring";

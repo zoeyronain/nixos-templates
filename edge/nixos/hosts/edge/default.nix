@@ -9,6 +9,7 @@
     ../../modules/nginx.nix
     ../../modules/firewall.nix
     ../../modules/vector-agent.nix
+    ../../modules/node-exporter.nix
     ../../modules/bluesky-pds.nix
     ../../modules/ddclient-cloudflare.nix
   ];

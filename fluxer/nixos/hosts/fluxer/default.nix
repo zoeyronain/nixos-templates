@@ -9,6 +9,7 @@
     ../../modules/apps.nix
     ../../modules/firewall.nix
     ../../modules/vector-agent.nix
+    ../../modules/node-exporter.nix
     ../../modules/fluxer.nix
     ../../modules/bots.nix
     ../../modules/backup.nix
