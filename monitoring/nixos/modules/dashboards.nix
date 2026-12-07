@@ -8,7 +8,11 @@
 # Written in Nix and rendered to JSON, so the datasource uids and the host list live
 # in one place. The Prometheus datasource is the one migrated into grafana.db (uid
 # below); Loki is provisioned in logs.nix.
-{pkgs, ...}: let
+{
+  pkgs,
+  site,
+  ...
+}: let
   prom = {
     type = "prometheus";
     uid = "ef94on0p4969sa";
@@ -64,7 +68,8 @@
     grid,
     invert ? false,
   }: {
-    inherit id title grid;
+    inherit id title;
+    gridPos = grid;
     type = "stat";
     datasource = ds;
     targets = [
@@ -118,7 +123,8 @@
     grid,
     unit ? "short",
   }: {
-    inherit id title grid;
+    inherit id title;
+    gridPos = grid;
     type = "table";
     datasource = ds;
     targets = [
@@ -135,6 +141,46 @@
       noValue = noProblems;
     };
     options.showHeader = true;
+  };
+
+  # One line per host over time, one point per minute.
+  usage = {
+    id,
+    title,
+    expr,
+    grid,
+  }: {
+    inherit id title;
+    gridPos = grid;
+    type = "timeseries";
+    datasource = prom;
+    targets = [
+      {
+        inherit expr;
+        refId = "A";
+        interval = "1m";
+        legendFormat = "{{instance}}";
+      }
+    ];
+    fieldConfig.defaults = {
+      unit = "percent";
+      min = 0;
+      max = 100;
+      custom = {
+        lineWidth = 1;
+        fillOpacity = 0;
+        spanNulls = true;
+      };
+    };
+    options = {
+      legend = {
+        displayMode = "table";
+        placement = "right";
+        calcs = ["lastNotNull" "max"];
+      };
+      tooltip.mode = "multi";
+      tooltip.sort = "desc";
+    };
   };
 
   fsSel = ''fstype!~"tmpfs|ramfs|squashfs|overlay|devtmpfs|fuse.*"'';
@@ -155,7 +201,7 @@
         title = "Hosts up";
         ds = prom;
         expr = ''count(up{job="node"} == 1)'';
-        grid = pos 0 0 4 3;
+        grid = pos 0 0 6 3;
         invert = true;
       })
       (stat {
@@ -163,36 +209,48 @@
         title = "Hosts down";
         ds = prom;
         expr = ''count(up{job="node"} == 0) or vector(0)'';
-        grid = pos 4 0 4 3;
+        grid = pos 6 0 6 3;
       })
       (stat {
         id = 3;
         title = "Failed units";
         ds = prom;
         expr = ''count(node_systemd_unit_state{state="failed"} == 1) or vector(0)'';
-        grid = pos 8 0 4 3;
+        grid = pos 12 0 6 3;
       })
       (stat {
         id = 4;
         title = "Log pipeline up";
         ds = prom;
         expr = ''min(up{job=~"loki|vector"})'';
-        grid = pos 12 0 4 3;
+        grid = pos 18 0 6 3;
         invert = true;
+      })
+      (usage {
+        id = 5;
+        title = "CPU usage (%)";
+        expr = ''100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle", job=~"node|proxmox-node"} [5m])))'';
+        grid = pos 0 3 12 9;
+      })
+      (usage {
+        id = 6;
+        title = "RAM usage (%)";
+        expr = ''100 * (1 - node_memory_MemAvailable_bytes{job=~"node|proxmox-node"} / node_memory_MemTotal_bytes{job=~"node|proxmox-node"})'';
+        grid = pos 12 3 12 9;
       })
       (problems {
         id = 10;
         title = "Hosts down";
         ds = prom;
         expr = ''up{job="node"} == 0'';
-        grid = pos 0 3 12 6;
+        grid = pos 0 12 12 6;
       })
       (problems {
         id = 11;
         title = "Failed systemd units";
         ds = prom;
         expr = ''node_systemd_unit_state{state="failed"} == 1'';
-        grid = pos 12 3 12 6;
+        grid = pos 12 12 12 6;
       })
       (problems {
         id = 12;
@@ -200,7 +258,7 @@
         ds = prom;
         unit = "percent";
         expr = ''100 - 100 * node_filesystem_avail_bytes{${fsSel}} / node_filesystem_size_bytes{${fsSel}} > 85'';
-        grid = pos 0 9 12 6;
+        grid = pos 0 18 12 6;
       })
       (problems {
         id = 13;
@@ -208,21 +266,22 @@
         ds = prom;
         unit = "percent";
         expr = ''100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 90'';
-        grid = pos 12 9 12 6;
+        grid = pos 12 18 12 6;
       })
       (problems {
         id = 14;
         title = "Load over 2x the cores (5m)";
         ds = prom;
         expr = ''node_load5 / count by (instance) (node_cpu_seconds_total{mode="idle"}) > 2'';
-        grid = pos 0 15 12 6;
+        grid = pos 0 24 12 6;
       })
       (problems {
         id = 15;
         title = "Other scrape targets down";
         ds = prom;
-        expr = ''up{job!="node"} == 0'';
-        grid = pos 12 15 12 6;
+        # The desktop (OpenLinkHub, nvidia-smi, strata, llama-cpp...) is on and off.
+        expr = ''up{job!="node", instance!~"${site.ip.openlinkhub}:.*"} == 0'';
+        grid = pos 12 24 12 6;
       })
     ];
   };
@@ -235,7 +294,8 @@
     expr,
     grid,
   }: {
-    inherit id title grid;
+    inherit id title;
+    gridPos = grid;
     type = "logs";
     datasource = loki;
     targets = [
