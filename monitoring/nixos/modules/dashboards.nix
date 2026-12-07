@@ -288,8 +288,8 @@
 
   errSel = ''host=~"$host", level=~"emerg|alert|crit|err"'';
   # Apps that log everything to stderr (authentik) get journald priority err even
-  # for their own info/debug lines; the JSON says what they really are.
-  notInfo = ''!~ `"level": ?"(info|debug|trace)"` '';
+  # for their own info/debug/warning lines; the JSON says what they really are.
+  notInfo = ''!~ `"level": ?"(info|debug|trace|notice|warn|warning)"` '';
 
   logs = {
     id,
