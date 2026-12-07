@@ -117,10 +117,8 @@ body=$work/pr-body.md
   if [ ${#failed[@]} -gt 0 ]; then
     echo "## ⚠️ Failed to build"
     for n in "${failed[@]}"; do
-      echo "- **$n**"
-      echo '```'
-      tail -15 "$work/new/$n.log"
-      echo '```'
+      # No log excerpt: this body is public and eval errors can quote private site values.
+      echo "- **$n** (log on the admin machine: \`~/.cache/nixos-flake-update/new/$n.log\`)"
     done
     echo
   fi

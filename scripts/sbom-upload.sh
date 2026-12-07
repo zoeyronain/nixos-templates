@@ -54,7 +54,13 @@ else
     [ -L "$l" ] && hosts+=("$(basename "$l")")
   done
   # The VM hosts' pinned kernels are not hosts.
-  mapfile -t hosts < <(printf '%s\n' "${hosts[@]}" | grep -v -E -- '-kernel(-modules)?$' || true)
+  if [ ${#hosts[@]} -gt 0 ]; then
+    mapfile -t hosts < <(printf '%s\n' "${hosts[@]}" | grep -v -E -- '-kernel(-modules)?$' || true)
+  fi
+fi
+if [ ${#hosts[@]} -eq 0 ]; then
+  echo "error: no hosts (no built systems in $out_dir)" >&2
+  exit 1
 fi
 
 if [ -n "${SBOM_DIR:-}" ]; then

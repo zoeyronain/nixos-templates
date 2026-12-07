@@ -2,7 +2,7 @@
 
 Dependency-Track 5.2 in a Proxmox LXC: the inventory of every NixOS host (one
 CycloneDX SBOM per host, uploaded by the admin machine) and vulnerability alerts for
-it (e-mail for Critical/High, Discord for everything).
+it (a daily summary by e-mail and in Discord; known-exploited vulnerabilities at once).
 
 ```
 flake.nix                       nixos-26.11 + home-manager release-26.11, host `dtrack`
@@ -91,9 +91,12 @@ ssh zastra@$IP_DTRACK "sudo env SMTP_HOST=$MAILTRAP_HOST SMTP_PORT=$MAILTRAP_POR
 ```
 
 - `daily-summary-email` and `daily-summary-discord`: one summary a day (`SUMMARY_CRON`,
-  default `0 15 * * *` UTC = 09:00 Central) of everything new since the last one, by
-  host; nothing on quiet days. E-mail uses the default template, Discord an embed per
-  host with its Critical IDs, pinging `DISCORD_USER_ID`.
+  default `0 15 * * *` UTC = 09:00 Central standard time, 10:00 in daylight time) of
+  everything new since the last one, by host; nothing on quiet days. E-mail uses the
+  default template. Discord gets an embed for each of the first 6 hosts with up to 40
+  of its findings scanned for Critical IDs (Discord rejects posts over 4096 characters
+  per embed and 6000 in all; the counts stay complete, the rest is in DT), pinging
+  `DISCORD_USER_ID`.
 - `realtime-discord`: immediately, only failed BOM uploads and known-exploited (KEV)
   vulnerabilities.
 - Why not an alert per finding: every version change of a vulnerable package makes

@@ -43,7 +43,7 @@
 #
 # POLICY_CUTOFF (default: two years before today, UTC) is the policy's date; running
 # the script again moves it forward.
-# SUMMARY_CRON (default "0 15 * * *", server time = UTC: 09:00 Central) sets when the
+# SUMMARY_CRON (default "0 15 * * *", server time = UTC: 09:00 Central standard time, 10:00 in daylight time) sets when the
 # summaries go out. ENABLE=1 turns all rules on, ENABLE=0 off; unset leaves them as they are (new
 # rules start off). TEST=1 also sends a test notification through each rule.
 #
@@ -136,14 +136,14 @@ template=$(cat <<'EOF'
   "content": "@@PING@@Daily summary: {{ subject.overview.newVulnerabilitiesCount }} new findings on {{ subject.overview.affectedProjectsCount }} hosts (critical {{ ov["CRITICAL"] | default(0) }}, high {{ ov["HIGH"] | default(0) }}, medium {{ ov["MEDIUM"] | default(0) }}, low {{ ov["LOW"] | default(0) }}; suppressed {{ subject.overview.suppressedNewVulnerabilitiesCount }})",
   "allowed_mentions": { "users": @@ALLOW@@ },
   "embeds": [
-{%- for entry in subject.projectSummariesList %}{% if loop.index < 10 %}
+{%- for entry in subject.projectSummariesList %}{% if loop.index < 6 %}
 {%- set c = entry.newVulnerabilitiesCountBySeverityMap -%}
 {%- if loop.index > 0 %},{% endif %}
     {
       "title": "{{ entry.project.name | escape(strategy="json") }}",
       "color": {% if c["CRITICAL"] | default(0) > 0 %}9109504{% elseif c["HIGH"] | default(0) > 0 %}15158332{% elseif c["MEDIUM"] | default(0) > 0 %}15105570{% else %}15844367{% endif %},
       "description": "critical {{ c["CRITICAL"] | default(0) }} · high {{ c["HIGH"] | default(0) }} · medium {{ c["MEDIUM"] | default(0) }} · low {{ c["LOW"] | default(0) }}
-{%- for pf in subject.findingsByProjectList %}{% if pf.project.uuid == entry.project.uuid %}\nCritical: {% for f in pf.findingsList %}{% if ("" ~ f.vulnerability.severity) contains "CRITICAL" %}{{ f.vulnerability.vulnId | escape(strategy="json") }} ({{ f.component.name | escape(strategy="json") }}) {% endif %}{% endfor %}{% endif %}{% endfor %}"{% if baseUrl is not empty %},
+{%- for pf in subject.findingsByProjectList %}{% if pf.project.uuid == entry.project.uuid %}\nCritical: {% for f in pf.findingsList %}{% if loop.index < 40 and ("" ~ f.vulnerability.severity) contains "CRITICAL" %}{{ f.vulnerability.vulnId | escape(strategy="json") }} ({{ f.component.name | escape(strategy="json") }}) {% endif %}{% endfor %}{% endif %}{% endfor %}"{% if baseUrl is not empty %},
       "url": "{{ baseUrl }}/projects/{{ entry.project.uuid }}"{% endif %}
     }
 {%- endif %}{% endfor %}
