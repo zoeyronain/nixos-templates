@@ -287,6 +287,9 @@
   };
 
   errSel = ''host=~"$host", level=~"emerg|alert|crit|err"'';
+  # Apps that log everything to stderr (authentik) get journald priority err even
+  # for their own info/debug lines; the JSON says what they really are.
+  notInfo = ''!~ `"level": ?"(info|debug|trace)"` '';
 
   logs = {
     id,
@@ -346,7 +349,7 @@
         gridPos = pos 0 0 16 8;
         targets = [
           {
-            expr = ''sum by (host) (count_over_time({${errSel}} [$__interval]))'';
+            expr = ''sum by (host) (count_over_time({${errSel}} ${notInfo}[$__interval]))'';
             refId = "A";
           }
         ];
@@ -367,7 +370,7 @@
         gridPos = pos 16 0 8 8;
         targets = [
           {
-            expr = ''sum by (host) (count_over_time({${errSel}} [$__range]))'';
+            expr = ''sum by (host) (count_over_time({${errSel}} ${notInfo}[$__range]))'';
             refId = "A";
             instant = true;
             queryType = "instant";
@@ -379,19 +382,19 @@
       (logs {
         id = 3;
         title = "Errors (journald priority err and above)";
-        expr = ''{${errSel}}'';
+        expr = ''{${errSel}} ${notInfo}'';
         grid = pos 0 8 24 10;
       })
       (logs {
         id = 4;
         title = "Failed units, OOM kills and crashes";
-        expr = ''{host=~"$host", source="journald"} |~ "Failed with result|entered failed state|Failed to start|Out of memory|oom-kill|Killed process|segfault|dumped core"'';
+        expr = ''{host=~"$host", source="journald", unit=~"init.scope|kernel|systemd-coredump.*|systemd-oomd.service"} |~ "Failed with result|entered failed state|Failed to start|Out of memory|oom-kill|Killed process|segfault|dumped core"'';
         grid = pos 0 18 24 8;
       })
       (logs {
         id = 5;
         title = "ERROR / FATAL / PANIC in log files and Docker";
-        expr = ''{host=~"$host", source=~"file|docker"} |~ `\b(ERROR|FATAL|PANIC|CRITICAL)\b`'';
+        expr = ''{host=~"$host", source=~"file|docker"} |~ `\b(ERROR|FATAL|PANIC|CRITICAL)\b` !~ `Cannot preload the ULP manifest`'';
         grid = pos 0 26 24 8;
       })
     ];
