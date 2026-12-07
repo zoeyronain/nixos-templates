@@ -35,6 +35,11 @@ in {
       default = "puplab";
       description = "Local label for the authentik deployment (ak-sysd domains join <label>).";
     };
+    uidMin = lib.mkOption {
+      type = lib.types.ints.positive;
+      default = 2000;
+      description = "Lowest uid of authentik users (the Agent connector's NSS user ID offset); lower uids stay on the normal pam_unix account check.";
+    };
     adminGroup = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = "homelab-admins";
@@ -120,6 +125,33 @@ in {
     };
     # First login creates /home/<user> (authentik users have no home otherwise).
     security.pam.services.sshd.makeHomeDir = true;
+
+    # sshd's account check (pam_unix) denies authentik users: libnss_authentik has
+    # no shadow entry for them ("Access denied ... by PAM account configuration").
+    # pam_authentik answers the account step for sshd and, in the session step, ties
+    # the login to the device (needed for sudo authorization). Only for uids at or
+    # above the connector's NSS offset, so local users keep the normal pam_unix path.
+    # No auth rule: SSH logins use the certificate, not a password.
+    security.pam.services.sshd.rules = {
+      account = {
+        authentik-guard = {
+          order = 10900;
+          control = "[success=ignore default=1]";
+          modulePath = "${pkgs.linux-pam}/lib/security/pam_succeed_if.so";
+          args = ["quiet" "uid" ">=" (toString cfg.uidMin)];
+        };
+        authentik = {
+          order = 10950;
+          control = "sufficient";
+          modulePath = "${ak}/lib/security/pam_authentik.so";
+        };
+      };
+      session.authentik = {
+        order = 10310;
+        control = "[success=ok default=ignore]";
+        modulePath = "${ak}/lib/security/pam_authentik.so";
+      };
+    };
 
     security.sudo.extraRules = lib.mkIf (cfg.adminGroup != null) [
       {
