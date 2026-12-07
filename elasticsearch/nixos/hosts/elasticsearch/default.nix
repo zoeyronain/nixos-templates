@@ -8,6 +8,7 @@
     ../../modules/elasticsearch.nix
     ../../modules/firewall.nix
     ../../modules/vector-agent.nix
+    ../../modules/node-exporter.nix
   ];
 
   networking.hostName = "elasticsearch";

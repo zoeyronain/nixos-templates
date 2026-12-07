@@ -6,7 +6,9 @@
 # - /var/log/**/*.log is always read; apps that log elsewhere add `logs.files`.
 # - Docker's json-file logs go in `logs.dockerFiles`.
 # - Only these fields are shipped: message, timestamp, host, kind, unit,
-#   container, file. All but the first two become Loki labels.
+#   container, file, level. All but the first two become Loki labels. `level`
+#   is the journald priority name (emerg, alert, crit, err, warning, notice,
+#   info, debug) and is empty for log files and Docker logs.
 # - The disk buffer rides out a hub restart; when full, new events are dropped
 #   rather than filling this host's disk.
 {
@@ -81,6 +83,8 @@ in {
                 unit = replace(unit, r'^session-.+\.scope$', "session.scope")
                 unit = replace(unit, r'^run-.+\.(service|scope)$', "run.service")
                 unit = replace(unit, r'^[0-9a-f]{64}.*\.(service|timer)$', "podman-healthcheck.service")
+                levels = {"0": "emerg", "1": "alert", "2": "crit", "3": "err", "4": "warning", "5": "notice", "6": "info", "7": "debug"}
+                level = to_string(get(levels, [to_string(.PRIORITY) ?? "9"]) ?? null) ?? ""
                 . = {
                   "message": .message,
                   "timestamp": .timestamp,
@@ -89,6 +93,7 @@ in {
                   "unit": unit,
                   "container": to_string(.CONTAINER_NAME) ?? "",
                   "file": "",
+                  "level": level,
                 }
               '';
             };
@@ -104,6 +109,7 @@ in {
                   "unit": "",
                   "container": "",
                   "file": .file,
+                  "level": "",
                 }
               '';
             };
@@ -132,6 +138,7 @@ in {
                   "unit": "",
                   "container": id.id || "",
                   "file": "",
+                  "level": "",
                 }
               '';
             };

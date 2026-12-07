@@ -79,6 +79,7 @@ in {
           unit = "{{ unit }}";
           container = "{{ container }}";
           file = "{{ file }}";
+          level = "{{ level }}";
         };
         buffer = {
           type = "disk";
