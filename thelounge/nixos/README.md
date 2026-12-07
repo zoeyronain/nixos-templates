@@ -27,6 +27,14 @@ scripts/migrate-thelounge.sh   create CT 815 / seed uploads / cut over from CT 1
   `sudo -u thelounge thelounge install|uninstall <pkg>`).
 - giphy reads `$HOME/.thelounge/packages/giphy.json`; HOME is the data dir and `.thelounge` links
   back to it, so it finds the copied `packages/giphy.json`.
+- **authentik Agent (`modules/authentik-agent.nix`, `pkgs/authentik-agent.nix`)**: pilot of SSH
+  login with an authentik account (certificate from authentik, no password; the admin's own key
+  stays as break-glass). `ak-sysd` + the sshd `AuthorizedKeysCommand` + the NSS module; members
+  of the authentik group `homelab-admins` get passwordless sudo. The package repackages the
+  upstream prebuilt release (nixpkgs' Rust is older than upstream's); bump version and the three
+  hashes together. The host joins once, when `secrets/authentik-agent-enroll.env` exists (sops,
+  content `AK_SYS_INSECURE_ENV_TOKEN=<enrollment token from the authentik Agent connector>`);
+  check with `sudo ak-sysd troubleshoot check`.
 
 ## Deploy
 ```sh
