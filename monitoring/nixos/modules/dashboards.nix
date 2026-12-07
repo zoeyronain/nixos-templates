@@ -325,13 +325,13 @@
       (logs {
         id = 4;
         title = "Failed units, OOM kills and crashes";
-        expr = ''{host=~"$host", kind="journald"} |~ "Failed with result|entered failed state|Failed to start|Out of memory|oom-kill|Killed process|segfault|dumped core"'';
+        expr = ''{host=~"$host", source="journald"} |~ "Failed with result|entered failed state|Failed to start|Out of memory|oom-kill|Killed process|segfault|dumped core"'';
         grid = pos 0 18 24 8;
       })
       (logs {
         id = 5;
         title = "ERROR / FATAL / PANIC in log files and Docker";
-        expr = ''{host=~"$host", kind=~"file|docker"} |~ `\b(ERROR|FATAL|PANIC|CRITICAL)\b`'';
+        expr = ''{host=~"$host", source=~"file|docker"} |~ `\b(ERROR|FATAL|PANIC|CRITICAL)\b`'';
         grid = pos 0 26 24 8;
       })
     ];
