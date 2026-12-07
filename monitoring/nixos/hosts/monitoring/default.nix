@@ -9,6 +9,8 @@
     ../../modules/firewall.nix
     ../../modules/grafana.nix
     ../../modules/orb.nix
+    ../../modules/logs.nix
+    ../../modules/vector-agent.nix
   ];
 
   networking.hostName = "monitoring";
