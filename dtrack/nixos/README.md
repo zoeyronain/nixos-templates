@@ -106,7 +106,9 @@ ssh zastra@$IP_DTRACK "sudo env SMTP_HOST=$MAILTRAP_HOST SMTP_PORT=$MAILTRAP_POR
 **Triaged findings** live in `scripts/triage-policies.sh`: one vulnerability policy per
 verified group (CVEs patched in the pinned nixpkgs, upstream advisories, kernel CVEs the
 6.18 stable series already fixed). Most are pinned to a package version, so they stop
-matching after a version change; re-check then. Dry run with `MODE=LOG`:
+matching after a version change; re-check then. KEV-listed CVEs are never suppressed.
+Dry run with `MODE=LOG` (creates missing policies in log-only mode; policies that
+already exist are left as they are):
 `ssh zastra@$IP_DTRACK "sudo env MODE=LOG bash -s" < dtrack/nixos/scripts/triage-policies.sh`.
 **Old CVEs** are suppressed automatically by the vulnerability policy
 `old-cve-on-current-nixpkgs` (set by `configure-alerts.sh`): a CVE published more than two

@@ -64,6 +64,10 @@ in {
     };
   };
 
+  # A changed env file (new DB password) re-sets the role password, then restarts the
+  # API server so it reconnects with the new one.
+  gitops.restartUnits."dtrack.env" = ["dtrack-db-password.service" "podman-dtrack-apiserver.service"];
+
   systemd.services.podman-dtrack-apiserver = containerUnit;
   systemd.services.podman-dtrack-frontend = containerUnit;
 
