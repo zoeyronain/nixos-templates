@@ -1,45 +1,47 @@
 #!/usr/bin/env bash
-# Call the Grafana API on `monitoring` with a read-only service-account token kept in
-# sops (monitoring/nixos/secrets/grafana-api-token).
+# Call the Grafana API with a read-only service-account token, on the monitoring host.
 #
 #   scripts/grafana-api.sh /api/search?query=Fleet
 #   scripts/grafana-api.sh /api/dashboards/uid/fleet-health
-#   scripts/grafana-api.sh -X POST -d @query.json /api/ds/query
+#   scripts/grafana-api.sh -X POST -H 'Content-Type: application/json' -d '{"queries":[]}' /api/ds/query
 #
-# The last argument is the path; everything before it is passed to curl as is. The
-# token is decrypted here with the admin age key (~/.config/sops/age/keys.txt) and
-# handed to curl on stdin, so it is never printed, never in argv and never in a file.
+# The last argument is the path; everything before it is passed to curl as is.
+#
+# Nothing is decrypted on this machine. The token is a sops secret
+# (monitoring/nixos/secrets/grafana-api-token) that sops-nix decrypts on the host to
+# /var/lib/secrets/grafana-api-token (root 0600). This script runs curl there over ssh
+# as root, against localhost:3000, and hands the token to curl on stdin, so it is never
+# printed and never in a command line.
 #
 # Create the token once (Grafana > Administration > Users and access > Service
-# accounts > new account, role Viewer > Add token), then on the monitoring host:
-#   sudo install -m 0600 /dev/stdin /var/lib/secrets/grafana-api-token   (paste, Ctrl-D)
-# and run `scripts/pull-secrets.sh monitoring` to move it into sops.
+# accounts > new account, role Viewer > Add token), then from the repo root, in fish:
+#   cd monitoring/nixos; and read -s -P "token: " t; and printf %s $t | sops encrypt --input-type binary --output-type binary --filename-override secrets/grafana-api-token /dev/stdin >secrets/grafana-api-token; set -e t; cd ../..
+# Commit and merge it; comin then installs it on the host.
+# Secrets go straight into sops, never only onto a host.
 #
 # Settings (environment):
-#   GRAFANA_URL   default http://$IP_MONITORING:3000 (site-vars.sh)
+#   GRAFANA_HOST   ssh name of the monitoring host (default monitoring, see ssh-config.sh)
 set -euo pipefail
 
-root=$(cd "$(dirname "$0")/.." && pwd)
-# shellcheck source=/dev/null
-. "${SITE_VARS:-$HOME/projects/nixos-site/site-vars.sh}"
-url=${GRAFANA_URL:-http://$IP_MONITORING:3000}
-secret=$root/monitoring/nixos/secrets/grafana-api-token
+host=${GRAFANA_HOST:-monitoring}
 
-[ -f "$secret" ] || {
-  echo "grafana-api: $secret does not exist yet (see the header of this script)" >&2
-  exit 1
-}
 [ $# -ge 1 ] || {
   echo "usage: grafana-api.sh [curl options] /api/path" >&2
   exit 2
 }
 
+args=$(printf '%q ' "$@")
+
+# shellcheck disable=SC2029 # $args is meant to expand here, already shell-quoted
+ssh -o BatchMode=yes "$host" "sudo bash -s -- $args" <<'REMOTE'
+set -euo pipefail
+file=/var/lib/secrets/grafana-api-token
+[ -s "$file" ] || { echo "grafana-api: $file is missing on this host" >&2; exit 1; }
 path=${*: -1}
 opts=("${@:1:$#-1}")
-
-token=$(sops --decrypt "$secret")
 curl -fsS -K <(cat <<CFG
-header = "Authorization: Bearer $token"
+header = "Authorization: Bearer $(cat "$file")"
 CFG
-) "${opts[@]}" "$url$path"
+) "${opts[@]}" "http://127.0.0.1:3000$path"
 echo
+REMOTE
