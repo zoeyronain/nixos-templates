@@ -14,7 +14,7 @@
 # The firmware is generated locally at build time from NVIDIA 610.43.03 inputs pinned by
 # SHA-256 (nothing NVIDIA ships is stored in this repo). The module only does something
 # when `gpu_unlock.targets=` is on the kernel command line, which only this entry sets.
-{...}: {
+_: {
   flake.modules.nixos.gpu-unlock = {
     config,
     lib,
