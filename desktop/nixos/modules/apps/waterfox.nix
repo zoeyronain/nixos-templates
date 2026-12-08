@@ -10,13 +10,21 @@
     version = "6.7.10";
   in {
     home.packages = [
-      (inputs.waterfox.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs {
+      (inputs.waterfox.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
         inherit version;
+        # The install path changes with every version, and Firefox keys its default
+        # profile on that path (installs.ini), so each update would start a new empty
+        # profile. Legacy mode uses profiles.ini's Default=1 instead (the shared one).
+        postFixup =
+          (old.postFixup or "")
+          + ''
+            wrapProgram $out/bin/waterfox --set MOZ_LEGACY_PROFILES 1
+          '';
         src = pkgs.fetchurl {
           url = "https://cdn.waterfox.com/waterfox/releases/${version}/Linux_x86_64/waterfox-${version}.tar.bz2";
           hash = "sha256-4isA7CxStT2NgnkUcqDn02yC7o74j3qmwRJXdFOqrrc=";
         };
-      })
+      }))
     ];
   };
 }
