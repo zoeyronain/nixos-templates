@@ -95,7 +95,7 @@ ssh zastra@$IP_DTRACK "sudo env SMTP_HOST=$MAILTRAP_HOST SMTP_PORT=$MAILTRAP_POR
   after adding a host.
 - `daily-summary-email` and `daily-summary-discord`: one summary a day (`SUMMARY_CRON`,
   default `0 15 * * *` UTC = 09:00 Central standard time, 10:00 in daylight time) of
-  everything new since the last one, by host; nothing on quiet days. E-mail uses the
+  everything new since the last one, by host; nothing on quiet days by e-mail, while Discord posts "nothing new since the last one" so you know the check ran. E-mail uses the
   default template. Discord gets an embed for each of the first 6 hosts with up to 40
   of its findings scanned for Critical IDs (Discord rejects posts over 4096 characters
   per embed and 6000 in all; the counts stay complete, the rest is in DT), pinging
