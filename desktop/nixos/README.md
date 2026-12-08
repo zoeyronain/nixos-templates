@@ -1,0 +1,152 @@
+# NixOS desktop (dendritic)
+
+NixOS unstable · flake-parts · import-tree · Home Manager · disko/btrfs · Hyprland (Lua) +
+Noctalia · CachyOS kernel · NVIDIA open + CUDA · Steam/Lutris.
+
+## How it's organised
+
+Every `.nix` file under `modules/` is a **flake-parts module**, imported automatically by
+[import-tree](https://github.com/vic/import-tree). There are no `imports = [ ./foo.nix ]`
+lists: add a file and it's live, delete it and it's gone. Paths with a `_`-prefixed segment
+(e.g. `_hardware-configuration.nix`) are skipped, for plain NixOS modules.
+
+Each file implements **one feature** and writes its lower-level modules into
+`flake.modules.<class>.<aspect>`:
+
+```nix
+# modules/desktop/noctalia.nix — both halves of one feature in one file
+{ inputs, ... }: {
+  flake.modules.nixos.desktop       = { services.upower.enable = true; … };
+  flake.modules.homeManager.desktop = { imports = [ inputs.noctalia.homeModules.default ]; … };
+}
+```
+
+Aspects are merged by name, so only five exist:
+
+| Aspect | What's in it |
+|---|---|
+| `base` | nix settings, boot, CachyOS kernel, locale, networking, user, Home Manager, sops-nix, CLI tools |
+| `desktop` | Hyprland, Noctalia, greetd, Sunshine, PipeWire, fonts, kitty, Nautilus, Firefox, Vesktop, Telegram, Krita |
+| `nvidia` | NVIDIA open driver, VA-API, CUDA toolkit + cache |
+| `gaming` | Steam (Proton-GE, gamescope), gamemode, MangoHud, Prism Launcher, Lutris, protonup-rs |
+| `dev` | VS Code, Antigravity, Claude Code, oh-my-pi, Termius, Unity Hub, devenv + direnv |
+
+### The helpers in `modules/lib/`
+
+- **`meta.nix`** — shared values (`config.my.username`, `config.my.timeZone`). Any file
+  reads them from the top-level `config`; nothing uses `specialArgs`.
+- **`home-manager-aspects.nix`** — for every `homeManager.<aspect>`, the NixOS aspect of
+  the same name gets it as a HM shared module. Importing `nixos.desktop` on a host brings
+  `homeManager.desktop` along; no file ever touches `home-manager.users`.
+- **`configurations.nix`** — declare a host as `configurations.nixos.<name>.module` (any
+  number of files may add to it) and you get `nixosConfigurations.<name>`, plus
+  `checks.<system>.nixos-<name>` and, if it uses disko, `checks.<system>.disko-<name>`.
+- **`flake-parts.nix`**, **`formatter.nix`** — systems, `flake.modules`, `nix fmt`.
+
+### Layout
+
+```
+flake.nix                    inputs only; outputs = import-tree ./modules
+modules/
+  lib/                       the plumbing above
+  system/                    base aspect
+  desktop/                   desktop aspect (+ hypr/ Lua config, noctalia/ settings)
+  apps/                      desktop apps
+  dev/  gaming/  hardware/   dev / gaming / nvidia aspects
+  hosts/desktop/             host: aspect list, disko layout, hardware config
+  checks/vm-test.nix         QEMU boot test
+```
+
+**Add an app**: drop a file in the right folder writing to the right aspect.
+**Add a host**: `modules/hosts/<name>/<name>.nix` setting `configurations.nixos.<name>.module`.
+
+## Dev shell (devenv)
+
+`nix develop --no-pure-eval` (or `direnv allow` with an `.envrc` containing
+`use flake . --no-pure-eval`) gives a shell with nixd, nixfmt, sops, age, ssh-to-age and nvd.
+It's defined in `modules/lib/devshell.nix` via devenv's flake-parts module. devenv needs the
+working directory, hence `--no-pure-eval`.
+
+For other projects, the `dev` aspect installs the `devenv` CLI with direnv + nix-direnv:
+`devenv init` in a repo, then `direnv allow`.
+
+## Secrets (sops-nix)
+
+Secrets live encrypted in `secrets/secrets.yaml`; `.sops.yaml` lists who can decrypt them.
+Until that file exists, sops-nix is inert and everything builds without it.
+
+1. Your key: `age-keygen -o ~/.config/sops/age/keys.txt`, then put the output of
+   `age-keygen -y ~/.config/sops/age/keys.txt` in `.sops.yaml` as `&zastra`.
+2. The desktop's key is made ahead of the install so secrets decrypt on first boot:
+   `age-keygen -o ~/.config/sops/hosts/desktop/var/lib/sops-nix/key.txt`, its
+   `age-keygen -y` output → `&desktop` in `.sops.yaml`. Install with
+   `nixos-anywhere --extra-files ~/.config/sops/hosts/desktop …` so it lands in
+   `/var/lib/sops-nix/key.txt`. Keep that file backed up; it's the only copy off the machine.
+3. `sops secrets/secrets.yaml` to create/edit, then `git add secrets/secrets.yaml`.
+4. Declare secrets in the feature that uses them:
+   ```nix
+   flake.modules.nixos.base.sops.secrets."wifi/home" = { };        # → /run/secrets/wifi/home
+   flake.modules.homeManager.dev.sops.secrets.github-token = { };  # → ~/.config/sops-nix/secrets/github-token
+   ```
+
+Never commit `keys.txt`; only the encrypted YAML and `.sops.yaml` go in git.
+
+## Checks
+
+```sh
+git add -A                                            # flakes ignore untracked files
+nix build .#checks.x86_64-linux.nixos-desktop -L      # system closure builds
+nix build .#checks.x86_64-linux.disko-desktop         # disk layout builds
+nix build .#checks.x86_64-linux.vm-test -L            # boots it in QEMU and tests it
+nix flake check -L                                    # everything
+nix build .#checks.x86_64-linux.vm-test.driver && ./result/bin/nixos-test-driver --interactive
+```
+
+The VM test checks: CachyOS kernel running; NetworkManager, greetd, Bluetooth, UPower and
+power-profiles-daemon up; NVIDIA open module, `nvidia-smi` and `nvcc` present; Hyprland
+session installed; Home Manager activated and linked `hyprland.lua`; every app on
+`zastra`'s PATH. It can't start Hyprland/Noctalia (no NVIDIA GPU in QEMU) or exercise btrfs.
+
+**On the Arch host**, the daemon must trust the extra caches or everything builds from
+source. Add to `/etc/nix/nix.conf`, then `sudo systemctl restart nix-daemon`:
+
+```
+extra-substituters = https://noctalia.cachix.org https://cache.lantian.pub/lantian https://cache.nixos-cuda.org https://devenv.cachix.org
+extra-trusted-public-keys = noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4= lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ= cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M= devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw=
+```
+
+## Install (from the NixOS installer ISO)
+
+disko **erases the target disk**; back up `/home` first.
+
+1. Get this repo onto the installer and `cd` into it.
+2. Set `device` in `modules/hosts/desktop/disko.nix` (`lsblk -o NAME,SIZE,MODEL`).
+3. `sudo nixos-generate-config --no-filesystems --show-hardware-config > modules/hosts/desktop/_hardware-configuration.nix`
+4. `git add -A`
+5. `sudo nix --experimental-features "nix-command flakes" run github:nix-community/disko/latest -- --mode destroy,format,mount --flake .#desktop`
+6. `sudo nixos-install --flake .#desktop --option accept-flake-config true`
+   then `sudo nixos-enter --root /mnt -c 'passwd zastra'`
+7. Copy the repo to `/mnt/home/zastra/`, reboot, pick **Hyprland** in tuigreet.
+
+Afterwards: `sudo nixos-rebuild switch --flake .#desktop`; `nix flake update` to upgrade.
+
+## Keybinds
+
+| Keys | Action |
+|---|---|
+| Super + Space | Noctalia launcher |
+| Super + S / Super + , | Control center / Noctalia settings |
+| Super + Return / E / B | kitty / Nautilus / Firefox |
+| Super + Q | Close window |
+| Super + V / F / M | Float / fullscreen / maximize |
+| Super + 1–0, Super + Shift + 1–0 | Switch / move to workspace |
+| Super + Shift + M | Exit Hyprland |
+| Print | Region screenshot to clipboard |
+
+## Notes
+
+- Delete any old `~/.config/hypr/hyprland.conf` so Hyprland uses the Lua file.
+- NVIDIA build fails on a fresh CachyOS kernel → `.beta` in `modules/hardware/nvidia.nix`,
+  or `linuxPackages-cachyos-lts` in `modules/system/cachyos-kernel.nix`.
+- `nixpkgs.config.cudaSupport = true` (commented in `modules/hardware/cuda.nix`) builds CUDA
+  into everything that supports it, at the cost of long local builds.

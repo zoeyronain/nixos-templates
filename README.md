@@ -47,8 +47,9 @@ This repository is **public**. Two things keep it safe to publish:
 import-tree "dendritic" layout, Home Manager, disko/btrfs, Hyprland (Lua) + Noctalia, CachyOS
 kernel, NVIDIA open + CUDA, Steam/Lutris). It is **not** a homelab host and works differently:
 
-- It is its own git repository (`zoeyronain/nixos-desktop`, remote `origin`), nested in this
-  folder and untracked here. Commit and push it from inside `desktop/nixos`, never from this repo.
+- It lives in this repo like the others, but was imported without history (the old repo,
+  `zoeyronain/nixos-desktop`, still has it). The leak guard, the Nix lint checks and `nix fmt`
+  cover it too.
 - No `site` input, no `gitops.nix` (comin), no `firewall.nix`, no `vector-agent.nix`. It is not
   built by `cache-build.sh`, rolled out by `rollout.sh` or `deploy.sh`, uploaded to
   Dependency-Track, or covered by `ssh-config.sh`.

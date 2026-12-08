@@ -1,0 +1,16 @@
+# Who can decrypt secrets/*.yaml. Replace both placeholders, then create the
+# file with `sops secrets/secrets.yaml`. After changing keys here, re-encrypt
+# with `sops updatekeys secrets/secrets.yaml`.
+keys:
+  # You: `age-keygen -o ~/.config/sops/age/keys.txt`, then `age-keygen -y ~/.config/sops/age/keys.txt`
+  - &zastra age165rxfe0vfyxx0gr3ywemvn5rcp283rkjvnvpmlhld5rn8fvhfq5scvd9ae
+  # The desktop: private key kept at ~/.config/sops/hosts/desktop/var/lib/sops-nix/key.txt,
+  # copied in at install with nixos-anywhere --extra-files ~/.config/sops/hosts/desktop
+  - &desktop age14tmfn0n2up4pq54t2ygywdewfaym4ce8kwp5k7gy3w2cjh0qn3cs5r4hfr
+
+creation_rules:
+  - path_regex: secrets/[^/]+\.(yaml|json|env|ini)$
+    key_groups:
+      - age:
+          - *zastra
+          - *desktop

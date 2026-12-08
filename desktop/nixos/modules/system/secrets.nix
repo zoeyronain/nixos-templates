@@ -1,0 +1,62 @@
+# sops-nix secrets for the system and for the user.
+#
+# Secrets live encrypted in <repo>/secrets/secrets.yaml (recipients: .sops.yaml).
+# Until that file exists both halves stay inert, so the config builds without it.
+#
+#   System: decrypted at activation into /run/secrets/<name>, using the
+#           machine key /var/lib/sops-nix/key.txt (generated on first boot).
+#   User:   decrypted at login into ~/.config/sops-nix/secrets/<name>, using
+#           your key ~/.config/sops/age/keys.txt.
+#
+# Declare a secret wherever it's used, e.g. in a feature file:
+#   flake.modules.nixos.base.sops.secrets."wifi/home" = { };
+#   flake.modules.homeManager.dev.sops.secrets.github-token = { };
+{
+  inputs,
+  config,
+  ...
+}: let
+  inherit (config.my) username;
+  secretsFile = ../../secrets/secrets.yaml;
+  haveSecrets = builtins.pathExists secretsFile;
+in {
+  flake.modules.nixos.base = {
+    config,
+    lib,
+    pkgs,
+    ...
+  }: {
+    imports = [inputs.sops-nix.nixosModules.sops];
+
+    sops = lib.mkIf haveSecrets {
+      defaultSopsFile = secretsFile;
+      age = {
+        keyFile = "/var/lib/sops-nix/key.txt";
+        generateKey = true;
+      };
+      # Hashed (mkpasswd -m yescrypt) login password for the primary user.
+      secrets."${username}-password".neededForUsers = true;
+    };
+
+    users.users.${username}.hashedPasswordFile = lib.mkIf haveSecrets config.sops.secrets."${username}-password".path;
+
+    environment.systemPackages = with pkgs; [
+      sops
+      age
+      ssh-to-age
+    ];
+  };
+
+  flake.modules.homeManager.base = {
+    config,
+    lib,
+    ...
+  }: {
+    imports = [inputs.sops-nix.homeManagerModules.sops];
+
+    sops = lib.mkIf haveSecrets {
+      defaultSopsFile = secretsFile;
+      age.keyFile = "${config.home.homeDirectory}/.config/sops/age/keys.txt";
+    };
+  };
+}

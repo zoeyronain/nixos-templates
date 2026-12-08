@@ -1,0 +1,59 @@
+{
+  description = "zastra's NixOS desktop — dendritic flake-parts config";
+
+  # Lets the first build pull from the extra binary caches. Your Nix daemon
+  # must trust them (see README) or they are ignored.
+  nixConfig = {
+    extra-substituters = [
+      "https://noctalia.cachix.org"
+      "https://cache.lantian.pub/lantian"
+      "https://cache.nixos-cuda.org"
+      "https://devenv.cachix.org"
+    ];
+    extra-trusted-public-keys = [
+      "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
+      "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
+      "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
+      "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw="
+    ];
+  };
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+
+    flake-parts = {
+      url = "github:hercules-ci/flake-parts";
+      inputs.nixpkgs-lib.follows = "nixpkgs";
+    };
+    import-tree.url = "github:vic/import-tree";
+
+    home-manager = {
+      url = "github:nix-community/home-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    # No `follows` on these two: their binary caches only hit with their own nixpkgs.
+    noctalia.url = "github:noctalia-dev/noctalia/cachix";
+    nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
+
+    oh-my-pi.url = "github:can1357/oh-my-pi";
+
+    # Encrypted secrets, decrypted at activation (NixOS) / login (Home Manager).
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    # Dev shells: `nix develop` for this repo (flake-parts module) and the
+    # `devenv` CLI for other projects. Uses its own nixpkgs for cache hits.
+    devenv.url = "github:cachix/devenv";
+  };
+
+  # Every .nix file under ./modules is a flake-parts module and is imported
+  # automatically. Paths containing a `_`-prefixed segment are skipped.
+  outputs = inputs: inputs.flake-parts.lib.mkFlake {inherit inputs;} (inputs.import-tree ./modules);
+}
