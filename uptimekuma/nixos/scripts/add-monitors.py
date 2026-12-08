@@ -5,8 +5,11 @@ that already exist (same name or same URL). Dry run unless --apply is given.
 The monitor list names real domains, so it lives in the private site repo
 (nixos-site: uptimekuma/monitors.tsv), not here.
 
-  nix shell nixpkgs#python3Packages.python-socketio nixpkgs#python3Packages.websocket-client \
+  nix shell --impure --expr '(builtins.getFlake "nixpkgs").legacyPackages.x86_64-linux.python3.withPackages (p: [p.python-socketio p.websocket-client])' \
     -c python3 scripts/add-monitors.py ~/projects/nixos-site/uptimekuma/monitors.tsv --apply
+
+(`nix shell nixpkgs#python3Packages.…` does not work: it adds the packages to PATH, not
+to python3's module path.)
 
 Environment: KUMA_URL (e.g. http://<uptimekuma-ip>:3001) and KUMA_USER. The password
 (and a 2FA code, if the account has one) is asked for on the terminal, never taken
