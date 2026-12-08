@@ -4,6 +4,7 @@
   configurations.nixos.desktop.module = {
     imports = with config.flake.modules.nixos; [
       base
+      secureboot
       desktop
       amdgpu
       nvidia
