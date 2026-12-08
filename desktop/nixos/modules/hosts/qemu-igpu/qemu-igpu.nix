@@ -20,7 +20,13 @@
     # outputs stay dark. Without both, amdgpu is the only display.
     # The serial console (ttyS0) still works.
     boot.blacklistedKernelModules = ["bochs"];
-    boot.kernelParams = ["initcall_blacklist=simpledrm_platform_driver_init"];
+    boot.kernelParams = [
+      "initcall_blacklist=simpledrm_platform_driver_init"
+      "console=tty0"
+      "console=ttyS0,115200n8"
+    ];
+
+    services.qemuGuest.enable = true;
 
     # Release of the first install. Don't bump on upgrades.
     system.stateVersion = "26.05";

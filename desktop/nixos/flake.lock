@@ -628,6 +628,7 @@
         "nixpkgs": "nixpkgs_3",
         "noctalia": "noctalia",
         "oh-my-pi": "oh-my-pi",
+        "site": "site",
         "sops-nix": "sops-nix"
       }
     },
@@ -670,6 +671,23 @@
       "original": {
         "owner": "oxalica",
         "repo": "rust-overlay",
+        "type": "github"
+      }
+    },
+    "site": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796720327,
+        "narHash": "sha256-biPE0/+WIBCeEVB6b9LN4ekL0QzFe141DcX1j4VTC3U=",
+        "owner": "zoeyronain",
+        "repo": "nixos-site",
+        "rev": "7fe1216714a2f2e506935ad136498c70f8edc907",
+        "type": "github"
+      },
+      "original": {
+        "owner": "zoeyronain",
+        "ref": "desktop-config-folders",
+        "repo": "nixos-site",
         "type": "github"
       }
     },

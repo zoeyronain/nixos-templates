@@ -53,3 +53,7 @@ id_ed25519
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Hyprland/Noctalia config lives in the private nixos-site repo (desktop/hypr, desktop/noctalia)
+/desktop/nixos/modules/desktop/hypr/
+/desktop/nixos/modules/desktop/noctalia/
