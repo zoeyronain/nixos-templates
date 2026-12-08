@@ -158,6 +158,21 @@ exists this is inert.
 
 Never commit `keys.txt`; only the encrypted YAML and `.sops.yaml` go in git.
 
+## Secure Boot (shared with CachyOS)
+
+lanzaboote signs NixOS's boot files with the sbctl keys CachyOS already uses, so
+Secure Boot stays on for both systems. The keys are not in this repo. Once, before the
+first rebuild with this change:
+
+1. Copy the keys: `sudo cp -a /mnt/cachyos/@/var/lib/sbctl /var/lib/` (the CachyOS
+   root is mounted at `/mnt/cachyos`). Check `sudo ls /var/lib/sbctl/keys`.
+2. `sudo nixos-rebuild boot --flake .#desktop` (use `boot`, not `switch`, the first time).
+3. `sudo sbctl verify`: the NixOS boot files should show as signed.
+4. Reboot with Secure Boot ON and pick NixOS. Until step 4 works, keep CachyOS
+   reachable (or be ready to switch Secure Boot off in the firmware).
+
+If the firmware ever drops the keys, re-enroll from CachyOS with `sbctl enroll-keys`.
+
 ## Checks
 
 ```sh
