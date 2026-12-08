@@ -14,3 +14,9 @@ creation_rules:
       - age:
           - *zastra
           - *desktop
+  # Whole-file secrets (no extension), e.g. secrets/nix-access-tokens.
+  - path_regex: secrets/[^/.]+$
+    key_groups:
+      - age:
+          - *zastra
+          - *desktop
