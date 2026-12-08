@@ -6,6 +6,9 @@
       localNetworkGameTransfers.openFirewall = true;
       gamescopeSession.enable = true;
       extraCompatPackages = [pkgs.proton-ge-bin];
+      # The Steam bootstrap script shells out to xterm for its setup/repair messages;
+      # without it a first-run failure shows only "missing xterm".
+      extraPackages = [pkgs.xterm];
     };
 
     programs.gamemode.enable = true;
