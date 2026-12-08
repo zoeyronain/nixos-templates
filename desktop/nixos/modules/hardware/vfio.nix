@@ -23,6 +23,22 @@ in {
       description = "PCI address of the GPU the host desktop runs on (the Radeon 610M iGPU).";
     };
 
+    options.vfio.usbDevices = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      # Valve Index: headset, radio/mic, hub and the 3D camera.
+      default = [
+        "28de:2300"
+        "28de:2102"
+        "28de:2613"
+        "28de:2400"
+      ];
+      description = ''
+        USB devices (`vendor:product`) handed to the VM while it runs, including ones
+        plugged in or re-enumerated later (the Index resets itself often). Matched per
+        device, so two with the same ID are both passed.
+      '';
+    };
+
     options.vfio.vmName = lib.mkOption {
       type = lib.types.str;
       default = "win11";
@@ -59,6 +75,17 @@ in {
             prepare)
               ${pkgs.systemd}/bin/systemctl stop nvidia-persistenced.service 2>/dev/null || true
               ;;
+            started)
+              # Can't call virsh from inside the hook (the domain is locked), so
+              # start the attach units without waiting.
+              for d in /sys/bus/usb/devices/*; do
+                [ -r "$d/idVendor" ] || continue
+                id="$(cat "$d/idVendor"):$(cat "$d/idProduct")"
+                case " ${lib.concatStringsSep " " config.vfio.usbDevices} " in
+                  *" $id "*) ${pkgs.systemd}/bin/systemctl start --no-block "vfio-usb-attach@$(basename "$d").service" ;;
+                esac
+              done
+              ;;
             release)
               ${pkgs.systemd}/bin/systemctl start nvidia-persistenced.service 2>/dev/null || true
               ;;
@@ -71,6 +98,12 @@ in {
       # to the VM. /dev/dri/igpu is a stable name (card numbers change); Hyprland's
       # backend (aquamarine) must be told, since it would otherwise grab every GPU.
       services.udev.extraRules = ''
+        ${lib.concatMapStrings (id: let
+            parts = lib.splitString ":" id;
+          in ''
+            SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="${lib.elemAt parts 0}", ATTR{idProduct}=="${lib.elemAt parts 1}", TAG+="systemd", ENV{SYSTEMD_WANTS}+="vfio-usb-attach@%k.service"
+          '')
+          config.vfio.usbDevices}
         SUBSYSTEM=="drm", KERNEL=="card[0-9]*", KERNELS=="${config.vfio.igpuPciAddress}", SYMLINK+="dri/igpu"
       '';
       environment.sessionVariables = {
@@ -78,6 +111,31 @@ in {
         # Undo what the nvidia aspect sets: GL/VA-API default to the iGPU (Mesa).
         LIBVA_DRIVER_NAME = lib.mkForce "radeonsi";
         __GLX_VENDOR_LIBRARY_NAME = lib.mkForce "mesa";
+      };
+
+      # Attaches one USB device (instance = kernel name, e.g. 8-2) to the running VM.
+      # Triggered by udev when the device appears and by the hook at VM start. Does
+      # nothing while the VM is off; libvirt returns the device when the VM stops.
+      systemd.services."vfio-usb-attach@" = {
+        description = "Pass USB device %i to the Windows VM";
+        serviceConfig.Type = "oneshot";
+        path = [
+          pkgs.libvirt
+          pkgs.coreutils
+        ];
+        scriptArgs = "%i";
+        script = ''
+          dom="${config.vfio.vmName}"
+          dev="/sys/bus/usb/devices/$1"
+          [ -r "$dev/busnum" ] || exit 0
+          [ "$(virsh -c qemu:///system domstate "$dom" 2>/dev/null)" = running ] || exit 0
+          bus=$(cat "$dev/busnum"); num=$(cat "$dev/devnum")
+          virsh -c qemu:///system attach-device "$dom" /dev/stdin --live <<EOF
+          <hostdev mode='subsystem' type='usb' managed='yes'>
+            <source><address bus='$bus' device='$num'/></source>
+          </hostdev>
+          EOF
+        '';
       };
 
       programs.virt-manager.enable = true;

@@ -87,7 +87,15 @@ One-time setup:
    on the host; libvirt moves both). Plug a monitor into the NVIDIA card. For
    keyboard/mouse, pass a whole USB controller: `71:00.3`, `71:00.4` and `72:00.0` are
    each in their own group (don't pass the one your host keyboard is on).
-4. Start the VM; stop it and the card returns to the host. If the start fails with
+4. USB devices (`vfio.usbDevices`, default: the Valve Index `28de:2300` headset, `28de:2102`
+   radio/mic, `28de:2613`, `28de:2400` camera) are passed automatically while the VM runs:
+   at VM start and whenever one is plugged in or re-enumerates, udev starts
+   `vfio-usb-attach@<dev>`, which attaches it to `win11` with `virsh` (each device on its own,
+   so the two `2102` units both go). Nothing to add in virt-manager. If the headset isn't
+   seen in Windows: `journalctl -u 'vfio-usb-attach@*'`. Devices return to the host when the
+   VM stops. If the Index only works on a controller of its own, pass that controller
+   instead (see above) and empty this list.
+5. Start the VM; stop it and the card returns to the host. If the start fails with
    "device busy", something still holds the card: `fuser -v /dev/nvidia*`.
 
 ## Dev shell (devenv)
