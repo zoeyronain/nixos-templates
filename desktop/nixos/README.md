@@ -85,12 +85,13 @@ One-time setup:
    audio function (leave them managed). On this machine: the RTX 4080 SUPER at `01:00.0`
    (`10de:2702`) and its HDMI audio at `01:00.1` (`10de:22bb`, bound to `snd_hda_intel`
    on the host; libvirt moves both). Plug a monitor into the NVIDIA card. Also add
-   the USB controller `71:00.4` (`1022:15b7`, its own group 33) as a PCI host device: the
-   G903's LIGHTSPEED receiver is on it, so the mouse (and anything else on those two
-   ports) works in Windows while the VM runs and returns to NixOS when it stops. The host
-   has no mouse in between; the keyboard receiver (`046d:c539`) is on `0b:00.0`, which must
-   not be passed. `71:00.3` (empty ports) and `72:00.0` (LED controller) are also free to
-   pass.
+   the USB controller `71:00.4` (`1022:15b7`, its own group 33, buses usb5/usb6) as a PCI
+   host device. It is the Windows mouse port: plug the G903's **cable** into a port on it
+   (currently usb5) and the mouse works in Windows (wired) while the VM runs; unplug the
+   cable and it falls back to its LIGHTSPEED receiver on NixOS. The **receiver stays on the
+   host**, in a port that is *not* on `71:00.4` (it would go to the VM with the controller);
+   same for the keyboard receiver (`046d:c539`) on `0b:00.0`, which must not be passed.
+   `71:00.3` (empty ports) and `72:00.0` (LED controller) are also free to pass.
 4. USB devices (`vfio.usbDevices`, default: the Valve Index `28de:2300` headset, `28de:2102`
    radio/mic, `28de:2613`, `28de:2400` camera) are passed automatically while the VM runs:
    at VM start and whenever one is plugged in or re-enumerates, udev starts
