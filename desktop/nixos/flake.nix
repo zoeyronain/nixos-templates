@@ -38,6 +38,12 @@
 
     # No `follows` on these two: their binary caches only hit with their own nixpkgs.
     noctalia.url = "github:noctalia-dev/noctalia/cachix";
+    # Waterfox isn't in nixpkgs; this flake packages it.
+    waterfox = {
+      url = "github:b1tflyyyy/waterfox-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
 
     oh-my-pi.url = "github:can1357/oh-my-pi";
