@@ -41,6 +41,27 @@ This repository is **public**. Two things keep it safe to publish:
 | `scripts/leak-check.sh` | the leak guard (git hooks + CI) |
 | `flake.nix` (repo root) | dev tooling only: the Nix checks (alejandra, deadnix, statix) via git-hooks.nix; `nix fmt` formats |
 
+## The desktop template (different from the rest)
+
+`desktop/nixos/` is the personal bare-metal workstation (NixOS unstable, flake-parts +
+import-tree "dendritic" layout, Home Manager, disko/btrfs, Hyprland (Lua) + Noctalia, CachyOS
+kernel, NVIDIA open + CUDA, Steam/Lutris). It is **not** a homelab host and works differently:
+
+- It is its own git repository (`zoeyronain/nixos-desktop`, remote `origin`), nested in this
+  folder and untracked here. Commit and push it from inside `desktop/nixos`, never from this repo.
+- No `site` input, no `gitops.nix` (comin), no `firewall.nix`, no `vector-agent.nix`. It is not
+  built by `cache-build.sh`, rolled out by `rollout.sh` or `deploy.sh`, uploaded to
+  Dependency-Track, or covered by `ssh-config.sh`.
+- Secrets use sops-nix with its own `.sops.yaml` (admin key + desktop key) and a single
+  `secrets/secrets.yaml`; the keys are not managed by `scripts/age-keys.sh`.
+- Deployed by hand: `sudo nixos-rebuild switch --flake .#desktop`. Installed from the NixOS
+  ISO with disko (see its README). Checks: `nix build .#checks.x86_64-linux.nixos-desktop`,
+  `.#checks.x86_64-linux.vm-test` (QEMU boot test).
+- Besides `desktop` it has a `qemu-igpu` host for testing in a VM.
+
+Changes to the homelab templates, scripts or this repo's tooling never touch `desktop/`
+unless explicitly asked. Its README (`desktop/nixos/README.md`) is the reference.
+
 ## Setup on a new machine
 
 ```bash
