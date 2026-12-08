@@ -21,7 +21,7 @@ Each file implements **one feature** and writes its lower-level modules into
 }
 ```
 
-Aspects are merged by name, so only five exist:
+Aspects are merged by name, so only these exist:
 
 | Aspect | What's in it |
 |---|---|
@@ -29,6 +29,7 @@ Aspects are merged by name, so only five exist:
 | `desktop` | Hyprland, Noctalia, greetd, Sunshine, PipeWire, fonts, kitty, Nautilus, Firefox, Vesktop, Telegram, Krita |
 | `nvidia` | NVIDIA open driver, VA-API, CUDA toolkit + cache |
 | `gaming` | Steam (Proton-GE, gamescope), gamemode, MangoHud, Prism Launcher, Lutris, protonup-rs |
+| `vfio` | GPU passthrough to a Windows VM: AMD IOMMU, vfio modules, libvirt + virt-manager, OVMF, swtpm |
 | `dev` | VS Code, Antigravity, Claude Code, oh-my-pi, Termius, Unity Hub, devenv + direnv |
 
 ### The helpers in `modules/lib/`
@@ -59,6 +60,62 @@ modules/
 
 **Add an app**: drop a file in the right folder writing to the right aspect.
 **Add a host**: `modules/hosts/<name>/<name>.nix` setting `configurations.nixos.<name>.module`.
+
+## Windows VM with GPU passthrough (`vfio` aspect)
+
+Dual GPU, dynamic: the NVIDIA card stays on the host (CUDA works) until the VM starts;
+libvirt then unbinds it from the nvidia driver, hands it to vfio-pci, and takes it back
+when the VM stops. Needs an AMD CPU with IOMMU/SVM on in the BIOS. The module
+(`modules/hardware/vfio.nix`) sets `amd_iommu=on iommu=pt`, loads the vfio modules, and
+enables libvirtd (OVMF, swtpm), virt-manager and the `libvirtd`/`kvm` groups for the user.
+`vfio.vmName` (default `win11`) is the libvirt domain the hook acts on.
+
+One-time setup:
+
+1. Checked on this machine (`lspci -knn`, IOMMU groups): the RTX 4080 SUPER and its audio
+   function are alone in IOMMU group 13, so nothing else needs to move with them. After
+   `nixos-rebuild switch` and a reboot, `ls -l /dev/dri/igpu` should exist.
+2. The host desktop runs on the Radeon 610M iGPU (`71:00.0`, `vfio.igpuPciAddress`): the
+   `amdgpu` aspect is on, `/dev/dri/igpu` is a udev symlink to it, and `AQ_DRM_DEVICES`
+   points Hyprland there, with GL/VA-API defaulting to Mesa. **Plug the monitor(s) into the
+   motherboard outputs**, not the NVIDIA card. To run a host program on the NVIDIA card use
+   `nvidia-offload <program>` (CUDA needs nothing); close it before starting the VM.
+3. In virt-manager create the VM named `win11` (UEFI firmware, TPM 2.0 emulated, Windows
+   ISO + virtio-win ISO), then **Add Hardware > PCI Host Device** for the GPU and its
+   audio function (leave them managed). On this machine: the RTX 4080 SUPER at `01:00.0`
+   (`10de:2702`) and its HDMI audio at `01:00.1` (`10de:22bb`, bound to `snd_hda_intel`
+   on the host; libvirt moves both). Plug a monitor into the NVIDIA card. Also add
+   the chipset USB controller `0b:00.0` (`1022:43fc`, group 22; its only other group member is
+   a PCI bridge, which vfio ignores) as a PCI host device. Seven of the nine rear USB-A ports
+   are on it (measured with `usb-ports.sh map`, see the table below), plus the Valve Index
+   hub tree, Razer keyboard, USB audio, Bluetooth and dongles, so all of that moves to
+   Windows while the VM runs. **The host keeps `71:00.4`** (group 33): its two rear ports
+   are the *Ultra USB Power bottom* and *orange bottom* ports. The LIGHTSPEED receiver
+   (`046d:c539`) goes in one, the other stays free for a keyboard if you need the host with the VM
+   running. The mouse then works on NixOS always; to use it in Windows, plug the mouse's cable
+   (it shows up as `046d:c091`, the G903 itself) into one of the seven `0b:00.0` ports. (`71:00.3` has no rear port.)
+
+   | Rear USB-A port | Controller | Bus-port seen |
+   |---|---|---|
+   | left column, 1st-4th (top to bottom) | `0b:00.0` | 8-7, 8-6, 8-9, 8-8 |
+   | Ultra USB Power, top | `0b:00.0` | 8-3 |
+   | Ultra USB Power, bottom | `71:00.4` (host) | 5-1 |
+   | orange (Lightning Gaming), top | `0b:00.0` | 8-2 |
+   | orange, bottom | `71:00.4` (host) | 5-2 |
+   | blue, under the LAN port | `0b:00.0` | 8-4 |
+4. Find the ports (all USB-A on the X870 Steel Legend WiFi, so each connector is one root
+   port of one controller): `desktop/nixos/scripts/usb-ports.sh` lists every controller,
+   its IOMMU group, root ports and devices; `usb-ports.sh wizard` has you plug the Index,
+   mouse receiver, controller and keyboards in one at a time and says which controller each
+   landed on; `usb-ports.sh plan` checks the split above and says what to move (for example
+   the receiver from `0b:00.0` to `71:00.4`). `usb-ports.sh map` walks one device (the Corsair Slipstream receiver by default) across
+   the back-panel USB-A ports (4 left, 2 Ultra USB Power, 2 orange Lightning Gaming, 1 blue)
+   and prints which controller each port is on, so you know where to plug what. Re-run `plan` until it has no `!` lines.
+   Single devices can still be passed instead with `vfio.usbDevices` (a list of
+   `vendor:product`, empty by default): they attach when the VM starts or the device is
+   plugged in (`journalctl -u 'vfio-usb-attach@*'`), hubs are skipped.
+5. Start the VM; stop it and the card returns to the host. If the start fails with
+   "device busy", something still holds the card: `fuser -v /dev/nvidia*`.
 
 ## Dev shell (devenv)
 
