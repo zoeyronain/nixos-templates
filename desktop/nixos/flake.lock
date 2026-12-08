@@ -629,7 +629,8 @@
         "noctalia": "noctalia",
         "oh-my-pi": "oh-my-pi",
         "site": "site",
-        "sops-nix": "sops-nix"
+        "sops-nix": "sops-nix",
+        "waterfox": "waterfox"
       }
     },
     "rust-overlay": {
@@ -803,6 +804,26 @@
       "original": {
         "owner": "numtide",
         "repo": "treefmt-nix",
+        "type": "github"
+      }
+    },
+    "waterfox": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1788796661,
+        "narHash": "sha256-bkGqfSpn5tg+hlQgl5C/aup6lx//z0u5OP2moSEZwUc=",
+        "owner": "b1tflyyyy",
+        "repo": "waterfox-flake",
+        "rev": "78588e5756aab7ec23ed5211046e5d0b20ea9906",
+        "type": "github"
+      },
+      "original": {
+        "owner": "b1tflyyyy",
+        "repo": "waterfox-flake",
         "type": "github"
       }
     }
