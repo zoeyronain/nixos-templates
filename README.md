@@ -29,7 +29,7 @@ This repository is **public**. Two things keep it safe to publish:
 | `scripts/pull-secrets.sh` | collect the hosts' live secrets into sops (you run it) |
 | `scripts/deploy.sh` | first deployment of a running host from this machine |
 | `scripts/rollout.sh` | `deploy.sh` for every host in turn, with a health check after each |
-| `scripts/install-vm.sh` | fresh install of a VM (amp, fluxer, incus) with nixos-anywhere |
+| `scripts/install-vm.sh` | fresh install of a VM (amp, fluxer) with nixos-anywhere |
 | `scripts/install-lxc.sh` | fresh Proxmox LXC from a template |
 | `scripts/install-lxc.fish` | fish front end: runs `bwunlock_nixos` if the vault is locked; `--tmp` (migration address), `--start` |
 | `installer/` | generic installer ISO for `install-vm.sh` (no secrets in it) |
@@ -129,7 +129,7 @@ From then on comin follows main, and the host accepts the deploy key (no more
 The host's age key goes in at install time, so its secrets work on the first boot.
 It never enters the Nix store or an image.
 
-- **VM** (amp, fluxer, incus; `modules/disk.nix` holds the disko layout):
+- **VM** (amp, fluxer; `modules/disk.nix` holds the disko layout):
   `nix build ./installer`, boot the VM from `result/iso/*.iso`, then
   `scripts/install-vm.sh <name> <installer-address>`. It lists the disks and erases the
   `/dev/disk/by-id/...` one you confirm, then runs nixos-anywhere with the key as

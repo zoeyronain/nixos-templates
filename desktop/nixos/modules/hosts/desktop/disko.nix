@@ -5,7 +5,7 @@
   configurations.nixos.desktop.module = {
     imports = [
       inputs.disko.nixosModules.disko
-      (import ../_btrfs-disk.nix {device = "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi0";})
+      (import ../_btrfs-disk.nix {device = "/dev/disk/by-id/nvme-WD_BLACK_SN770M_1TB_24142D800026";})
     ];
   };
 }

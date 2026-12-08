@@ -37,8 +37,6 @@ ORDER=(
   thelounge nitter uptimekuma twingate-connector immich media nextcloud
   amp fluxer monitoring authentik technitium pihole edge vaultwarden
 )
-# Not incus: the live one is the libvirt VM on the desktop, updated with
-# incus/nixos/scripts/libvirt-define.sh (see scripts/deploy.sh).
 if [ $# -gt 0 ]; then ORDER=("$@"); fi
 
 state="${XDG_STATE_HOME:-$HOME/.local/state}/nixos-templates/rollout-done"

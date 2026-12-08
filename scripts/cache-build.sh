@@ -82,7 +82,7 @@ fi
 
 # Pin each system on the cache as a profile, so its GC keeps them (14 days of
 # generations, nix.gc there).
-# VM hosts (amp, fluxer, incus) also get their kernel and modules pinned as profiles of
+# VM hosts (amp, fluxer) also get their kernel and modules pinned as profiles of
 # their own, <host>-kernel and <host>-kernel-modules: a custom kernel (amp's CachyOS LTO
 # build) takes long to rebuild, so this keeps it even if its system is removed from the
 # cache. The paths come from the built system's own `kernel` / `kernel-modules` links, so

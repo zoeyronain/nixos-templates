@@ -12,7 +12,7 @@
   site,
   ...
 }: let
-  # Every NixOS host except incus (node-exporter.nix); monitoring scrapes itself.
+  # Every NixOS host (node-exporter.nix); monitoring scrapes itself.
   nodeHosts = [
     "amp"
     "authentik"
