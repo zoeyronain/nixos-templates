@@ -133,7 +133,7 @@ template=$(cat <<'EOF'
 {%- if summary -%}
 {%- set ov = subject.overview.newVulnerabilitiesCountBySeverityMap -%}
 {
-  "content": "@@PING@@Daily summary: {{ subject.overview.newVulnerabilitiesCount }} new findings on {{ subject.overview.affectedProjectsCount }} hosts (critical {{ ov["CRITICAL"] | default(0) }}, high {{ ov["HIGH"] | default(0) }}, medium {{ ov["MEDIUM"] | default(0) }}, low {{ ov["LOW"] | default(0) }}; suppressed {{ subject.overview.suppressedNewVulnerabilitiesCount }})",
+  "content": "@@PING@@{% if subject.overview.newVulnerabilitiesCount == 0 %}Daily summary: nothing new since the last one.{% else %}Daily summary: {{ subject.overview.newVulnerabilitiesCount }} new findings on {{ subject.overview.affectedProjectsCount }} hosts (critical {{ ov["CRITICAL"] | default(0) }}, high {{ ov["HIGH"] | default(0) }}, medium {{ ov["MEDIUM"] | default(0) }}, low {{ ov["LOW"] | default(0) }}; suppressed {{ subject.overview.suppressedNewVulnerabilitiesCount }}){% endif %}",
   "allowed_mentions": { "users": @@ALLOW@@ },
   "embeds": [
 {%- for entry in subject.projectSummariesList %}{% if loop.index < 6 %}
@@ -187,10 +187,10 @@ else
 fi
 [ -n "$discord_pub" ] || die "Discord publisher not created"
 
-# rule <name> <publisher uuid> <notifyOn json> <filter or empty> <publisherConfig json> [cron]
-# With a cron expression the rule is a scheduled one (summary, skipped when unchanged).
+# rule <name> <publisher uuid> <notifyOn json> <filter or empty> <publisherConfig json> [cron] [skip unchanged: true|false]
+# With a cron expression the rule is a scheduled one (summary; skipped when unchanged unless the last argument is false).
 rule() {
-  local name=$1 pub=$2 on=$3 filter=$4 pconf=$5 cron=${6:-} cur uuid enabled trigger
+  local name=$1 pub=$2 on=$3 filter=$4 pconf=$5 cron=${6:-} skip=${7:-true} cur uuid enabled trigger
   trigger=EVENT
   [ -n "$cron" ] && trigger=SCHEDULE
   cur=$(dt GET '/v1/notification/rule?pageSize=1000' | jq -c --arg n "$name" '[.[] | select(.name == $n)]')
@@ -216,11 +216,11 @@ rule() {
   case ${ENABLE:-} in 1) enabled=true ;; 0) enabled=false ;; esac
   # publisherConfig (may hold the webhook) via the environment, not jq's argv
   PC=$pconf jq -n --arg u "$uuid" --arg n "$name" --argjson on "$on" --arg f "$filter" \
-    --argjson en "$enabled" --arg cron "$cron" \
+    --argjson en "$enabled" --arg cron "$cron" --argjson skip "$skip" \
     '{uuid: $u, name: $n, level: "INFORMATIONAL", scope: "PORTFOLIO", enabled: $en,
       notifyOn: $on, notifyChildren: true, logSuccessfulPublish: false,
       filterExpression: (if $f == "" then null else $f end), publisherConfig: $ENV.PC}
-     + (if $cron == "" then {} else {scheduleCron: $cron, scheduleSkipUnchanged: true} end)' |
+     + (if $cron == "" then {} else {scheduleCron: $cron, scheduleSkipUnchanged: $skip} end)' |
     dt POST /v1/notification/rule --data-binary @- | jq -e .uuid >/dev/null ||
     die "rule $name: update rejected"
   echo "rule $name: enabled=$enabled${cron:+, schedule \"$cron\"}"
@@ -255,7 +255,7 @@ rule daily-summary-email "$email_pub" '["NEW_VULNERABILITIES_SUMMARY"]' "" \
 
 discord_conf=$(jq -nc --rawfile w "$sec/discord-webhook" \
   '{destinationUrl: ($w | rtrimstr("\n") | rtrimstr("/") | rtrimstr("/slack"))}')
-rule daily-summary-discord "$discord_pub" '["NEW_VULNERABILITIES_SUMMARY"]' "" "$discord_conf" "$summary_cron"
+rule daily-summary-discord "$discord_pub" '["NEW_VULNERABILITIES_SUMMARY"]' "" "$discord_conf" "$summary_cron" false
 rule realtime-discord "$discord_pub" '["NEW_VULNERABILITY","BOM_PROCESSING_FAILED"]' "$realtime_filter" "$discord_conf"
 unset discord_conf
 
