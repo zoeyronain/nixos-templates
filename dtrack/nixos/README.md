@@ -90,6 +90,9 @@ ssh zastra@$IP_DTRACK "sudo env SMTP_HOST=$MAILTRAP_HOST SMTP_PORT=$MAILTRAP_POR
   DISCORD_USER_ID=$NAME_DISCORDUSERID ENABLE=1 bash -s" < dtrack/nixos/scripts/configure-alerts.sh
 ```
 
+- Scheduled rules only cover the projects attached to them (none attached = skipped with
+  "Rule has no projects configured"), so the script attaches every project; run it again
+  after adding a host.
 - `daily-summary-email` and `daily-summary-discord`: one summary a day (`SUMMARY_CRON`,
   default `0 15 * * *` UTC = 09:00 Central standard time, 10:00 in daylight time) of
   everything new since the last one, by host; nothing on quiet days. E-mail uses the

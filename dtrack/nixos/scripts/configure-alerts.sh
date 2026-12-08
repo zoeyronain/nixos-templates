@@ -224,6 +224,17 @@ rule() {
     dt POST /v1/notification/rule --data-binary @- | jq -e .uuid >/dev/null ||
     die "rule $name: update rejected"
   echo "rule $name: enabled=$enabled${cron:+, schedule \"$cron\"}"
+  # A scheduled rule with no projects is skipped ("Rule has no projects configured;
+  # advancing schedule"), so it must list every project; run again after adding a host.
+  if [ -n "$cron" ]; then
+    local pu n=0
+    # The key has no VIEW_PORTFOLIO on purpose (403 on /v1/project), so read the UUIDs
+    # from the database; this script runs as root on the CT.
+    for pu in $(sudo -u postgres psql -Atc 'select "UUID" from "PROJECT"' dtrack); do
+      dt POST "/v1/notification/rule/$uuid/project/$pu" >/dev/null && n=$((n + 1))
+    done
+    echo "rule $name: $n projects attached"
+  fi
   if [ "${TEST:-0}" = 1 ]; then
     dt POST "/v1/notification/publisher/test/$uuid" >/dev/null && echo "rule $name: test sent"
   fi
