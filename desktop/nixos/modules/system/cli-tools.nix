@@ -12,5 +12,13 @@
 
   flake.modules.homeManager.base = {
     programs.git.enable = true;
+
+    # nrs = rebuild and switch now; nrb = rebuild for the next boot (kernel, boot
+    # entries). Run from anywhere; the checkout is ~/nixos-templates.
+    programs.bash.enable = true;
+    home.shellAliases = {
+      nrs = "sudo nixos-rebuild switch --flake ~/nixos-templates/desktop/nixos#desktop";
+      nrb = "sudo nixos-rebuild boot --flake ~/nixos-templates/desktop/nixos#desktop";
+    };
   };
 }
