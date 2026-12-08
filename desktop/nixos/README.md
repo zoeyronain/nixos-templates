@@ -90,10 +90,10 @@ One-time setup:
    are on it (measured with `usb-ports.sh map`, see the table below), plus the Valve Index
    hub tree, Razer keyboard, USB audio, Bluetooth and dongles, so all of that moves to
    Windows while the VM runs. **The host keeps `71:00.4`** (group 33): its two rear ports
-   are the *Ultra USB Power bottom* and *orange bottom* ports. The G903 LIGHTSPEED receiver
-   goes in one, the other stays free for a keyboard if you need the host with the VM
-   running. The mouse then works on NixOS always; to use it in Windows, plug its cable into
-   one of the seven `0b:00.0` ports. (`71:00.3` has no rear port.)
+   are the *Ultra USB Power bottom* and *orange bottom* ports. The LIGHTSPEED receiver
+   (`046d:c539`) goes in one, the other stays free for a keyboard if you need the host with the VM
+   running. The mouse then works on NixOS always; to use it in Windows, plug the mouse's cable
+   (it shows up as `046d:c091`, the G903 itself) into one of the seven `0b:00.0` ports. (`71:00.3` has no rear port.)
 
    | Rear USB-A port | Controller | Bus-port seen |
    |---|---|---|

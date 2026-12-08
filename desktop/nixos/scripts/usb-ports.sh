@@ -13,7 +13,7 @@
 #                           one controller that is safe to pass to the VM
 #
 # plan settings (override in the environment):
-#   HOST_CTRL=0000:71:00.4   HOST_KEEP=046d:c091   VM_CTRLS="0000:0b:00.0"
+#   HOST_CTRL=0000:71:00.4   HOST_KEEP=046d:c539   VM_CTRLS="0000:0b:00.0"
 #
 # Why: a whole controller can go to the VM (README, "Windows VM"), so everything the VM
 # needs (Index, mouse cable, controller, keyboard) must sit on ONE controller, alone in its
@@ -21,7 +21,7 @@
 set -u
 
 HOST_CTRL=${HOST_CTRL:-0000:71:00.4}
-HOST_KEEP=${HOST_KEEP:-046d:c091} # the mouse's LIGHTSPEED receiver
+HOST_KEEP=${HOST_KEEP:-046d:c539} # the LIGHTSPEED receiver (c091 is the G903 itself, on its cable)
 VM_CTRLS=${VM_CTRLS:-"0000:0b:00.0"}
 
 usb=/sys/bus/usb/devices
