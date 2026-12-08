@@ -1,0 +1,11 @@
+# Disk layout for "desktop" (shared btrfs layout in ../_btrfs-disk.nix).
+# !!! Set `device` to YOUR disk before running disko — it WIPES that disk. !!!
+# Find it with `lsblk -o NAME,SIZE,MODEL` or `ls -l /dev/disk/by-id/`.
+{inputs, ...}: {
+  configurations.nixos.desktop.module = {
+    imports = [
+      inputs.disko.nixosModules.disko
+      (import ../_btrfs-disk.nix {device = "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi0";})
+    ];
+  };
+}
