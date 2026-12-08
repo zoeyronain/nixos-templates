@@ -85,20 +85,30 @@ One-time setup:
    audio function (leave them managed). On this machine: the RTX 4080 SUPER at `01:00.0`
    (`10de:2702`) and its HDMI audio at `01:00.1` (`10de:22bb`, bound to `snd_hda_intel`
    on the host; libvirt moves both). Plug a monitor into the NVIDIA card. Also add
-   two USB controllers as PCI host devices: `0b:00.0` (chipset, `1022:43fc`, group 22: its
-   only other group member is a PCI bridge, which vfio ignores) and `71:00.4` (`1022:15b7`,
-   group 33). They hold the Valve Index (headset, mics, camera), the Razer keyboard, the
-   Corsair receiver, the iCUE hubs, USB audio, Bluetooth and the dongles, so all of that
-   moves to Windows while the VM runs. **The host keeps `71:00.3`** (group 32, empty): the
-   G903 LIGHTSPEED receiver goes in one of its ports and the other stays free for a
-   keyboard if you need the host with the VM running. The mouse then works on NixOS
-   always; to use it in Windows, plug its cable into a port on a passed controller.
+   the chipset USB controller `0b:00.0` (`1022:43fc`, group 22; its only other group member is
+   a PCI bridge, which vfio ignores) as a PCI host device. Seven of the nine rear USB-A ports
+   are on it (measured with `usb-ports.sh map`, see the table below), plus the Valve Index
+   hub tree, Razer keyboard, USB audio, Bluetooth and dongles, so all of that moves to
+   Windows while the VM runs. **The host keeps `71:00.4`** (group 33): its two rear ports
+   are the *Ultra USB Power bottom* and *orange bottom* ports. The G903 LIGHTSPEED receiver
+   goes in one, the other stays free for a keyboard if you need the host with the VM
+   running. The mouse then works on NixOS always; to use it in Windows, plug its cable into
+   one of the seven `0b:00.0` ports. (`71:00.3` has no rear port.)
+
+   | Rear USB-A port | Controller | Bus-port seen |
+   |---|---|---|
+   | left column, 1st-4th (top to bottom) | `0b:00.0` | 8-7, 8-6, 8-9, 8-8 |
+   | Ultra USB Power, top | `0b:00.0` | 8-3 |
+   | Ultra USB Power, bottom | `71:00.4` (host) | 5-1 |
+   | orange (Lightning Gaming), top | `0b:00.0` | 8-2 |
+   | orange, bottom | `71:00.4` (host) | 5-2 |
+   | blue, under the LAN port | `0b:00.0` | 8-4 |
 4. Find the ports (all USB-A on the X870 Steel Legend WiFi, so each connector is one root
    port of one controller): `desktop/nixos/scripts/usb-ports.sh` lists every controller,
    its IOMMU group, root ports and devices; `usb-ports.sh wizard` has you plug the Index,
    mouse receiver, controller and keyboards in one at a time and says which controller each
    landed on; `usb-ports.sh plan` checks the split above and says what to move (for example
-   the receiver from `0b:00.0` to `71:00.3`). `usb-ports.sh map` walks one device (the Corsair Slipstream receiver by default) across
+   the receiver from `0b:00.0` to `71:00.4`). `usb-ports.sh map` walks one device (the Corsair Slipstream receiver by default) across
    the back-panel USB-A ports (4 left, 2 Ultra USB Power, 2 orange Lightning Gaming, 1 blue)
    and prints which controller each port is on, so you know where to plug what. Re-run `plan` until it has no `!` lines.
    Single devices can still be passed instead with `vfio.usbDevices` (a list of

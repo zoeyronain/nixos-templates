@@ -13,16 +13,16 @@
 #                           one controller that is safe to pass to the VM
 #
 # plan settings (override in the environment):
-#   HOST_CTRL=0000:71:00.3   HOST_KEEP=046d:c091   VM_CTRLS="0000:0b:00.0 0000:71:00.4"
+#   HOST_CTRL=0000:71:00.4   HOST_KEEP=046d:c091   VM_CTRLS="0000:0b:00.0"
 #
 # Why: a whole controller can go to the VM (README, "Windows VM"), so everything the VM
 # needs (Index, mouse cable, controller, keyboard) must sit on ONE controller, alone in its
 # IOMMU group, with nothing the host needs on it.
 set -u
 
-HOST_CTRL=${HOST_CTRL:-0000:71:00.3}
+HOST_CTRL=${HOST_CTRL:-0000:71:00.4}
 HOST_KEEP=${HOST_KEEP:-046d:c091} # the mouse's LIGHTSPEED receiver
-VM_CTRLS=${VM_CTRLS:-"0000:0b:00.0 0000:71:00.4"}
+VM_CTRLS=${VM_CTRLS:-"0000:0b:00.0"}
 
 usb=/sys/bus/usb/devices
 pci=/sys/bus/pci/devices
