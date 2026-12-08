@@ -25,17 +25,12 @@ in {
 
     options.vfio.usbDevices = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      # Valve Index: headset, radio/mic, hub and the 3D camera.
-      default = [
-        "28de:2300"
-        "28de:2102"
-        "28de:2613"
-        "28de:2400"
-      ];
+      default = [];
       description = ''
-        USB devices (`vendor:product`) handed to the VM while it runs, including ones
+        Single USB devices (`vendor:product`) handed to the VM while it runs, including ones
         plugged in or re-enumerated later (the Index resets itself often). Matched per
-        device, so two with the same ID are both passed.
+        device, so two with the same ID are both passed. Empty by default: the VM gets whole
+        USB controllers instead (README), which covers the Index, keyboard and mouse cable.
       '';
     };
 

@@ -85,25 +85,23 @@ One-time setup:
    audio function (leave them managed). On this machine: the RTX 4080 SUPER at `01:00.0`
    (`10de:2702`) and its HDMI audio at `01:00.1` (`10de:22bb`, bound to `snd_hda_intel`
    on the host; libvirt moves both). Plug a monitor into the NVIDIA card. Also add
-   the USB controller `71:00.4` (`1022:15b7`, its own group 33, buses usb5/usb6) as a PCI
-   host device. It is the Windows mouse port: plug the G903's **cable** into a port on it
-   (currently usb5) and the mouse works in Windows (wired) while the VM runs; unplug the
-   cable and it falls back to its LIGHTSPEED receiver on NixOS. The **receiver stays on the
-   host**, in a port that is *not* on `71:00.4` (it would go to the VM with the controller);
-   same for the keyboard receiver (`046d:c539`) on `0b:00.0`, which must not be passed.
-   `71:00.3` (empty ports) and `72:00.0` (LED controller) are also free to pass.
-4. USB devices (`vfio.usbDevices`, default: the Valve Index `28de:2300` headset, `28de:2102`
-   radio/mic, `28de:2613`, `28de:2400` camera) are passed automatically while the VM runs:
-   at VM start and whenever one is plugged in or re-enumerates, udev starts
-   `vfio-usb-attach@<dev>`, which attaches it to `win11` with `virsh` (each device on its own,
-   so the two `2102` units both go; hubs are skipped, only what is behind them is passed).
-   Nothing to add in virt-manager. If the headset isn't seen in Windows:
-   `journalctl -u 'vfio-usb-attach@*'`. Devices return to the host when the VM stops.
-   Why not a whole controller: the Index sits on `0b:00.0` (group 22, buses 8 and 9), which
-   also carries the host's keyboard receiver, webcam, USB audio and dongles. For the lowest
-   latency, plug the Index into the ASMedia ASM4242 ports instead (`6f:00.0` / `70:00.0`,
-   groups 27 and 28, nothing on them now), add that controller as a PCI host device, and empty
-   `vfio.usbDevices`.
+   two USB controllers as PCI host devices: `0b:00.0` (chipset, `1022:43fc`, group 22: its
+   only other group member is a PCI bridge, which vfio ignores) and `71:00.4` (`1022:15b7`,
+   group 33). They hold the Valve Index (headset, mics, camera), the Razer keyboard, the
+   Corsair receiver, the iCUE hubs, USB audio, Bluetooth and the dongles, so all of that
+   moves to Windows while the VM runs. **The host keeps `71:00.3`** (group 32, empty): the
+   G903 LIGHTSPEED receiver goes in one of its ports and the other stays free for a
+   keyboard if you need the host with the VM running. The mouse then works on NixOS
+   always; to use it in Windows, plug its cable into a port on a passed controller.
+4. Find the ports (all USB-A on the X870 Steel Legend WiFi, so each connector is one root
+   port of one controller): `desktop/nixos/scripts/usb-ports.sh` lists every controller,
+   its IOMMU group, root ports and devices; `usb-ports.sh wizard` has you plug the Index,
+   mouse receiver, controller and keyboards in one at a time and says which controller each
+   landed on; `usb-ports.sh plan` checks the split above and says what to move (for example
+   the receiver from `0b:00.0` to `71:00.3`). Re-run `plan` until it has no `!` lines.
+   Single devices can still be passed instead with `vfio.usbDevices` (a list of
+   `vendor:product`, empty by default): they attach when the VM starts or the device is
+   plugged in (`journalctl -u 'vfio-usb-attach@*'`), hubs are skipped.
 5. Start the VM; stop it and the card returns to the host. If the start fails with
    "device busy", something still holds the card: `fuser -v /dev/nvidia*`.
 
