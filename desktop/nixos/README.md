@@ -21,7 +21,7 @@ Each file implements **one feature** and writes its lower-level modules into
 }
 ```
 
-Aspects are merged by name, so only five exist:
+Aspects are merged by name, so only these exist:
 
 | Aspect | What's in it |
 |---|---|
@@ -29,6 +29,7 @@ Aspects are merged by name, so only five exist:
 | `desktop` | Hyprland, Noctalia, greetd, Sunshine, PipeWire, fonts, kitty, Nautilus, Firefox, Vesktop, Telegram, Krita |
 | `nvidia` | NVIDIA open driver, VA-API, CUDA toolkit + cache |
 | `gaming` | Steam (Proton-GE, gamescope), gamemode, MangoHud, Prism Launcher, Lutris, protonup-rs |
+| `vfio` | GPU passthrough to a Windows VM: AMD IOMMU, vfio modules, libvirt + virt-manager, OVMF, swtpm |
 | `dev` | VS Code, Antigravity, Claude Code, oh-my-pi, Termius, Unity Hub, devenv + direnv |
 
 ### The helpers in `modules/lib/`
@@ -59,6 +60,30 @@ modules/
 
 **Add an app**: drop a file in the right folder writing to the right aspect.
 **Add a host**: `modules/hosts/<name>/<name>.nix` setting `configurations.nixos.<name>.module`.
+
+## Windows VM with GPU passthrough (`vfio` aspect)
+
+Dual GPU, dynamic: the NVIDIA card stays on the host (CUDA works) until the VM starts;
+libvirt then unbinds it from the nvidia driver, hands it to vfio-pci, and takes it back
+when the VM stops. Needs an AMD CPU with IOMMU/SVM on in the BIOS. The module
+(`modules/hardware/vfio.nix`) sets `amd_iommu=on iommu=pt`, loads the vfio modules, and
+enables libvirtd (OVMF, swtpm), virt-manager and the `libvirtd`/`kvm` groups for the user.
+`vfio.vmName` (default `win11`) is the libvirt domain the hook acts on.
+
+One-time setup:
+
+1. After `nixos-rebuild switch`, reboot and check groups: `lspci -nnk | grep -i nvidia`, and
+   that the GPU and its audio function sit in their own IOMMU group (`for g in
+   /sys/kernel/iommu_groups/*; do echo "$g: $(ls $g/devices)"; done`).
+2. The host desktop must **not** render on the NVIDIA card, or the hand-over fails. Point
+   Hyprland at the other GPU (`AQ_DRM_DEVICES=/dev/dri/<other card>` in
+   `modules/desktop/hypr/config/environment.lua`) and plug the monitor(s) into it.
+3. In virt-manager create the VM named `win11` (UEFI firmware, TPM 2.0 emulated, Windows
+   ISO + virtio-win ISO), then **Add Hardware > PCI Host Device** for the GPU and its
+   audio function (leave them managed). Plug a second monitor/input into the NVIDIA card
+   or pass a USB controller.
+4. Start the VM; stop it and the card returns to the host. If the start fails with
+   "device busy", something still holds the card: `fuser -v /dev/nvidia*`.
 
 ## Dev shell (devenv)
 

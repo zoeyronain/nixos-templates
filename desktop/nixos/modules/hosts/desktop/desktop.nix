@@ -6,6 +6,7 @@
       base
       desktop
       nvidia
+      vfio
       gaming
       dev
     ];
