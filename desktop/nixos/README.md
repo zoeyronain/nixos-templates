@@ -84,19 +84,18 @@ One-time setup:
    ISO + virtio-win ISO), then **Add Hardware > PCI Host Device** for the GPU and its
    audio function (leave them managed). On this machine: the RTX 4080 SUPER at `01:00.0`
    (`10de:2702`) and its HDMI audio at `01:00.1` (`10de:22bb`, bound to `snd_hda_intel`
-   on the host; libvirt moves both). Plug a monitor into the NVIDIA card. For
-   keyboard/mouse, pass a whole USB controller: `71:00.3` (empty ports), `71:00.4` (G903 mouse) and
-   `72:00.0` (LED controller) are each in their own group; don't pass `0b:00.0`, the host's
-   keyboard receiver is on it.
+   on the host; libvirt moves both). Plug a monitor into the NVIDIA card. Also add
+   the USB controller `71:00.4` (`1022:15b7`, its own group 33) as a PCI host device: the
+   G903's LIGHTSPEED receiver is on it, so the mouse (and anything else on those two
+   ports) works in Windows while the VM runs and returns to NixOS when it stops. The host
+   has no mouse in between; the keyboard receiver (`046d:c539`) is on `0b:00.0`, which must
+   not be passed. `71:00.3` (empty ports) and `72:00.0` (LED controller) are also free to
+   pass.
 4. USB devices (`vfio.usbDevices`, default: the Valve Index `28de:2300` headset, `28de:2102`
-   radio/mic, `28de:2613`, `28de:2400` camera, plus the G903 receiver) are passed automatically while the VM runs:
+   radio/mic, `28de:2613`, `28de:2400` camera) are passed automatically while the VM runs:
    at VM start and whenever one is plugged in or re-enumerates, udev starts
    `vfio-usb-attach@<dev>`, which attaches it to `win11` with `virsh` (each device on its own,
    so the two `2102` units both go; hubs are skipped, only what is behind them is passed).
-   The G903's LIGHTSPEED receiver (`046d:c091`) is on the list too: plug it in while the VM
-   runs and it goes to Windows, unplug and replug it after the VM stops (or stop the VM) and
-   it is back on NixOS. The host has no mouse while the VM holds it; keep the keyboard
-   receiver (`046d:c539`, not passed) handy.
    Nothing to add in virt-manager. If the headset isn't seen in Windows:
    `journalctl -u 'vfio-usb-attach@*'`. Devices return to the host when the VM stops.
    Why not a whole controller: the Index sits on `0b:00.0` (group 22, buses 8 and 9), which

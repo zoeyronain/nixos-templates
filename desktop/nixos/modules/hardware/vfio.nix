@@ -25,14 +25,12 @@ in {
 
     options.vfio.usbDevices = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      # Valve Index: headset, radio/mic, hub and the 3D camera; plus the mouse receiver.
+      # Valve Index: headset, radio/mic, hub and the 3D camera.
       default = [
         "28de:2300"
         "28de:2102"
         "28de:2613"
         "28de:2400"
-        # Logitech G903 LIGHTSPEED receiver: Windows while the VM runs, the host otherwise.
-        "046d:c091"
       ];
       description = ''
         USB devices (`vendor:product`) handed to the VM while it runs, including ones
