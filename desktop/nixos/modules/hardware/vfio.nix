@@ -1,5 +1,6 @@
 # GPU passthrough to a Windows VM (AMD CPU, dual GPU, dynamic hand-over).
-# The host desktop runs on the Radeon 610M iGPU (import the `amdgpu` aspect too).
+# The host desktop runs on the NVIDIA card, or on the Radeon 610M iGPU in a second
+# login session that leaves the card free (import the `amdgpu` aspect too).
 #
 # The NVIDIA card stays on the host (CUDA works) until the VM starts. libvirt's
 # `managed='yes'` hostdev then unbinds it from the nvidia driver, binds it to
@@ -27,9 +28,9 @@ in {
       type = lib.types.str;
       default = "0000:01:00.0";
       description = ''
-        PCI address of the NVIDIA card. Hyprland also uses it (after the iGPU) so monitors
-        plugged into the NVIDIA ports show up. While Hyprland holds the card, the VM
-        can't take it: close the desktop on those outputs before starting the VM.
+        PCI address of the NVIDIA card. The default Hyprland session renders on it; while
+        it does, the VM can't take the card: log out and pick the "Hyprland (iGPU, VM)"
+        session before starting the VM.
       '';
     };
 
@@ -99,9 +100,13 @@ in {
         '';
       };
 
-      # The desktop renders on the iGPU, so the NVIDIA card is idle and free to hand
-      # to the VM. /dev/dri/igpu is a stable name (card numbers change); Hyprland's
-      # backend (aquamarine) must be told, since it would otherwise grab every GPU.
+      # Two Hyprland sessions, picked at the login screen. The default one renders on
+      # the NVIDIA card only (LG + Samsung on its ports). "Hyprland (iGPU, VM)" renders
+      # on the iGPU only (Samsung on HDMI), which leaves the NVIDIA card idle and free
+      # to hand to the VM: log out, pick it, then start the VM. One GPU per session
+      # also avoids the Samsung (cabled to both GPUs) showing up twice.
+      # /dev/dri/{igpu,dgpu} are stable names (card numbers change); Hyprland's backend
+      # (aquamarine) must be told, since it would otherwise grab every GPU.
       services.udev.extraRules = ''
         ${lib.concatMapStrings (id: let
             parts = lib.splitString ":" id;
@@ -113,11 +118,30 @@ in {
         SUBSYSTEM=="drm", KERNEL=="card[0-9]*", KERNELS=="${config.vfio.dgpuPciAddress}", SYMLINK+="dri/dgpu"
       '';
       environment.sessionVariables = {
-        AQ_DRM_DEVICES = "/dev/dri/igpu:/dev/dri/dgpu";
-        # Undo what the nvidia aspect sets: GL/VA-API default to the iGPU (Mesa).
-        LIBVA_DRIVER_NAME = lib.mkForce "radeonsi";
-        __GLX_VENDOR_LIBRARY_NAME = lib.mkForce "mesa";
+        AQ_DRM_DEVICES = "/dev/dri/dgpu";
+        # The amdgpu aspect also sets this; the default session renders on NVIDIA.
+        LIBVA_DRIVER_NAME = lib.mkForce "nvidia";
       };
+
+      services.displayManager.sessionPackages = [
+        ((pkgs.writeTextDir "share/wayland-sessions/hyprland-igpu.desktop" ''
+            [Desktop Entry]
+            Name=Hyprland (iGPU, VM)
+            Comment=Hyprland on the iGPU only; the NVIDIA card stays free for the Windows VM
+            Exec=${pkgs.writeShellScript "hyprland-igpu" ''
+              export AQ_DRM_DEVICES=/dev/dri/igpu
+              # GL/VA-API default to the iGPU (Mesa) instead of the nvidia aspect's values.
+              export LIBVA_DRIVER_NAME=radeonsi
+              export __GLX_VENDOR_LIBRARY_NAME=mesa
+              exec ${lib.getExe' config.programs.hyprland.package "start-hyprland"}
+            ''}
+            Type=Application
+            DesktopNames=Hyprland
+          '')
+          .overrideAttrs (old: {
+            passthru = (old.passthru or {}) // {providedSessions = ["hyprland-igpu"];};
+          }))
+      ];
 
       # Attaches one USB device (instance = kernel name, e.g. 8-2) to the running VM.
       # Triggered by udev when the device appears and by the hook at VM start. Does
