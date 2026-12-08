@@ -166,6 +166,25 @@ inert.
 
 Never commit `keys.txt`; only the encrypted YAML and `.sops.yaml` go in git.
 
+## GPU unlock (experimental, separate boot entry)
+
+`modules/hardware/gpu-unlock.nix` packages
+[gpu-unlock-ada](https://github.com/JustAResearcher/gpu-unlock-ada): a kernel module that
+runs before the NVIDIA driver and lifts the Ada tensor-throughput limit (about 2x FP16/BF16
+with FP32 accumulate) on the RTX 4080 SUPER (`10de:2702`; the project lists it as tested
+on one card, exact PCI address, `ad103_experimental`). It runs a community payload on the
+GPU's security processor: read its README first. It is **not** in the normal boot. The
+build adds a second boot entry, `gpu-unlock` (a NixOS specialisation), whose initramfs
+carries the module and locally generated firmware (NVIDIA 610.43.03 inputs, pinned by
+SHA-256) and whose command line selects `gpu_unlock.targets=<vfio.dgpuPciAddress>`.
+
+1. `sudo nixos-rebuild boot --flake .#desktop`, then **power off** (a warm reboot is not
+   guaranteed to give the card a fresh state; cut AC for ~30 s on the first try) and pick
+   `gpu-unlock` in the boot menu.
+2. Check `journalctl -k -b | grep gpu_unlock` for `gpu_unlock: unlocked`, and that
+   `nvidia-smi` is healthy. The normal entry stays available if anything is off.
+3. Set `gpuUnlock.pciAddress` if the card isn't at `0000:01:00.0` (`lspci -D`).
+
 ## Secure Boot (shared with CachyOS)
 
 lanzaboote signs NixOS's boot files with the sbctl keys CachyOS already uses, so

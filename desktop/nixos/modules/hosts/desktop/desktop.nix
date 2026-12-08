@@ -10,6 +10,7 @@
       nvidia
       vfio
       uhwmon
+      gpu-unlock
       gaming
       dev
     ];
