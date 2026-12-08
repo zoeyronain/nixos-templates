@@ -19,10 +19,11 @@
   inherit (config.my) username;
   secretsFile = ../../secrets/secrets.yaml;
   haveSecrets = builtins.pathExists secretsFile;
-  # Whole-file secret: one line, `access-tokens = github.com=<token>`. Lets Nix fetch
-  # the private `site` input. Inert until the file exists (create it with
-  # `sops secrets/nix-access-tokens`).
-  tokensFile = ../../secrets/nix-access-tokens;
+  # Whole-file secret holding ONLY the GitHub token (no `access-tokens =` and no
+  # `github.com=`): the config builds that line itself, so it can't be mangled while
+  # editing. Lets Nix fetch the private `site` input. Inert until the file exists
+  # (create it with `sops secrets/github-token`).
+  tokensFile = ../../secrets/github-token;
   haveTokens = builtins.pathExists tokensFile;
 in {
   flake.modules.nixos.base = {
@@ -43,21 +44,22 @@ in {
         # Hashed (mkpasswd -m yescrypt) login password for the primary user.
         secrets."${username}-password".neededForUsers = true;
       })
-      # Root and wheel (your user) can read it, so `nix` and `nixos-rebuild` both
-      # get the token.
       (lib.mkIf haveTokens {
-        secrets.nix-access-tokens = {
+        secrets.github-token = {
           sopsFile = tokensFile;
           format = "binary";
+        };
+        # Rendered at activation from the token. Root and wheel (your user) can read
+        # it, so `nix` and `nixos-rebuild` both get the token.
+        templates."nix-access-tokens" = {
+          content = "access-tokens = github.com=${config.sops.placeholder.github-token}\n";
           group = "wheel";
           mode = "0440";
         };
       })
     ];
 
-    # `!include` skips the file when it's missing.
-
-    nix.extraOptions = lib.mkIf haveTokens "!include ${config.sops.secrets.nix-access-tokens.path}";
+    nix.extraOptions = lib.mkIf haveTokens "!include ${config.sops.templates."nix-access-tokens".path}";
 
     users.users.${username}.hashedPasswordFile = lib.mkIf haveSecrets config.sops.secrets."${username}-password".path;
 

@@ -157,11 +157,12 @@ Until that file exists, sops-nix is inert and everything builds without it.
 
 The Hyprland/Noctalia config comes from the private `zoeyronain/nixos-site` repo, so
 Nix needs a GitHub token to fetch it. Create a fine-grained token with read-only
-Contents access to that repo only, then `sops secrets/nix-access-tokens` and make the
-file's single line `access-tokens = github.com=<token>`, and `git add` it. The config
-then decrypts it to `/run/secrets/nix-access-tokens` (readable by `wheel`) and
-includes it from the Nix config, for both `nix` and `nixos-rebuild`. Until the file
-exists this is inert.
+Contents access to that repo only, then `sops secrets/github-token`, make the file's
+content just the token (`github_pat_...`, nothing else), and `git add` it. The config
+renders `access-tokens = github.com=<token>` from it into `/run/secrets/rendered/`
+(readable by `wheel`) and includes that from the Nix config, for both `nix` and
+`nixos-rebuild`, so the `=` can't get lost while editing. Until the file exists this is
+inert.
 
 Never commit `keys.txt`; only the encrypted YAML and `.sops.yaml` go in git.
 
