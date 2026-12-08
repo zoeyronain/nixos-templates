@@ -27,10 +27,11 @@ in {
 
     programs.noctalia = {
       enable = true;
-      # Defaults from the private site repo (site.paths.desktop_noctalia); changes made in the settings UI still apply
-      # at runtime on top of them.
-      settings = "${noctaliaDir}/config.toml";
-      customPalettes."spring-toothless-and-stitch-by-tsaoshin-dejgysr-rb" = "${noctaliaDir}/palettes/spring-toothless-and-stitch-by-tsaoshin-dejgysr-rb.json";
+      # Defaults from the private site repo (site.paths.desktop_noctalia); changes
+      # made in the settings UI still apply at runtime on top of them.
+      # Strings are taken as file contents (a string path would be written as text).
+      settings = builtins.readFile "${noctaliaDir}/config.toml";
+      customPalettes."spring-toothless-and-stitch-by-tsaoshin-dejgysr-rb" = builtins.readFile "${noctaliaDir}/palettes/spring-toothless-and-stitch-by-tsaoshin-dejgysr-rb.json";
     };
   };
 }
