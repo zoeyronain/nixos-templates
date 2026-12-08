@@ -128,6 +128,9 @@ in {
           dom="${config.vfio.vmName}"
           dev="/sys/bus/usb/devices/$1"
           [ -r "$dev/busnum" ] || exit 0
+          # Never pass a hub: the host would lose every device behind it, and those
+          # are the ones we want. Pass its children (each is attached on its own).
+          [ "$(cat "$dev/bDeviceClass")" = 09 ] && exit 0
           [ "$(virsh -c qemu:///system domstate "$dom" 2>/dev/null)" = running ] || exit 0
           bus=$(cat "$dev/busnum"); num=$(cat "$dev/devnum")
           virsh -c qemu:///system attach-device "$dom" /dev/stdin --live <<EOF

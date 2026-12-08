@@ -85,16 +85,21 @@ One-time setup:
    audio function (leave them managed). On this machine: the RTX 4080 SUPER at `01:00.0`
    (`10de:2702`) and its HDMI audio at `01:00.1` (`10de:22bb`, bound to `snd_hda_intel`
    on the host; libvirt moves both). Plug a monitor into the NVIDIA card. For
-   keyboard/mouse, pass a whole USB controller: `71:00.3`, `71:00.4` and `72:00.0` are
-   each in their own group (don't pass the one your host keyboard is on).
+   keyboard/mouse, pass a whole USB controller: `71:00.3` (empty ports), `71:00.4` (G903 mouse) and
+   `72:00.0` (LED controller) are each in their own group; don't pass `0b:00.0`, the host's
+   keyboard receiver is on it.
 4. USB devices (`vfio.usbDevices`, default: the Valve Index `28de:2300` headset, `28de:2102`
    radio/mic, `28de:2613`, `28de:2400` camera) are passed automatically while the VM runs:
    at VM start and whenever one is plugged in or re-enumerates, udev starts
    `vfio-usb-attach@<dev>`, which attaches it to `win11` with `virsh` (each device on its own,
-   so the two `2102` units both go). Nothing to add in virt-manager. If the headset isn't
-   seen in Windows: `journalctl -u 'vfio-usb-attach@*'`. Devices return to the host when the
-   VM stops. If the Index only works on a controller of its own, pass that controller
-   instead (see above) and empty this list.
+   so the two `2102` units both go; hubs are skipped, only what is behind them is passed).
+   Nothing to add in virt-manager. If the headset isn't seen in Windows:
+   `journalctl -u 'vfio-usb-attach@*'`. Devices return to the host when the VM stops.
+   Why not a whole controller: the Index sits on `0b:00.0` (group 22, buses 8 and 9), which
+   also carries the host's keyboard receiver, webcam, USB audio and dongles. For the lowest
+   latency, plug the Index into the ASMedia ASM4242 ports instead (`6f:00.0` / `70:00.0`,
+   groups 27 and 28, nothing on them now), add that controller as a PCI host device, and empty
+   `vfio.usbDevices`.
 5. Start the VM; stop it and the card returns to the host. If the start fails with
    "device busy", something still holds the card: `fuser -v /dev/nvidia*`.
 
