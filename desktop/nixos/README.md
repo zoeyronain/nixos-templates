@@ -75,11 +75,15 @@ One-time setup:
 1. Checked on this machine (`lspci -knn`, IOMMU groups): the RTX 4080 SUPER and its audio
    function are alone in IOMMU group 13, so nothing else needs to move with them. After
    `nixos-rebuild switch` and a reboot, `ls -l /dev/dri/igpu` should exist.
-2. The host desktop runs on the Radeon 610M iGPU (`71:00.0`, `vfio.igpuPciAddress`): the
-   `amdgpu` aspect is on, `/dev/dri/igpu` is a udev symlink to it, and `AQ_DRM_DEVICES`
-   points Hyprland there, with GL/VA-API defaulting to Mesa. **Plug the monitor(s) into the
-   motherboard outputs**, not the NVIDIA card. To run a host program on the NVIDIA card use
-   `nvidia-offload <program>` (CUDA needs nothing); close it before starting the VM.
+2. Two Hyprland sessions at the login screen (tuigreet remembers the last one). The default
+   `Hyprland` renders on the NVIDIA card only (`/dev/dri/dgpu`, LG on DP-5 and Samsung on
+   DP-4). `Hyprland (iGPU, VM)` renders on the Radeon 610M only (`71:00.0`,
+   `vfio.igpuPciAddress`, `/dev/dri/igpu`; Samsung on HDMI-A-1, with GL/VA-API on Mesa) and
+   leaves the NVIDIA card idle. **To play in the VM: log out, pick `Hyprland (iGPU, VM)`, then
+   start the VM**; log out and pick `Hyprland` again afterwards. One GPU per session also
+   stops the Samsung (cabled to both GPUs) from showing up twice. To run a host program on
+   the NVIDIA card in the iGPU session use `nvidia-offload <program>` (CUDA needs nothing);
+   close it before starting the VM.
 3. In virt-manager create the VM named `win11` (UEFI firmware, TPM 2.0 emulated, Windows
    ISO + virtio-win ISO), then **Add Hardware > PCI Host Device** for the GPU and its
    audio function (leave them managed). On this machine: the RTX 4080 SUPER at `01:00.0`
