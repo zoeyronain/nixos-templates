@@ -89,10 +89,14 @@ One-time setup:
    `72:00.0` (LED controller) are each in their own group; don't pass `0b:00.0`, the host's
    keyboard receiver is on it.
 4. USB devices (`vfio.usbDevices`, default: the Valve Index `28de:2300` headset, `28de:2102`
-   radio/mic, `28de:2613`, `28de:2400` camera) are passed automatically while the VM runs:
+   radio/mic, `28de:2613`, `28de:2400` camera, plus the G903 receiver) are passed automatically while the VM runs:
    at VM start and whenever one is plugged in or re-enumerates, udev starts
    `vfio-usb-attach@<dev>`, which attaches it to `win11` with `virsh` (each device on its own,
    so the two `2102` units both go; hubs are skipped, only what is behind them is passed).
+   The G903's LIGHTSPEED receiver (`046d:c091`) is on the list too: plug it in while the VM
+   runs and it goes to Windows, unplug and replug it after the VM stops (or stop the VM) and
+   it is back on NixOS. The host has no mouse while the VM holds it; keep the keyboard
+   receiver (`046d:c539`, not passed) handy.
    Nothing to add in virt-manager. If the headset isn't seen in Windows:
    `journalctl -u 'vfio-usb-attach@*'`. Devices return to the host when the VM stops.
    Why not a whole controller: the Index sits on `0b:00.0` (group 22, buses 8 and 9), which
