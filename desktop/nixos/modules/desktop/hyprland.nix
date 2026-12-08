@@ -38,7 +38,14 @@ in {
     ];
   };
 
-  flake.modules.homeManager.desktop = {
+  flake.modules.homeManager.desktop = {lib, ...}: {
+    # The Noctalia "Hyprland Settings" plugin writes this file itself, so it has to be a
+    # real, writable file (not a store link). hyprland.lua already requires it. Created
+    # empty once; never overwritten.
+    home.activation.hyprlandSettingsFile = lib.hm.dag.entryAfter ["writeBoundary"] ''
+      touch "$HOME/.config/hypr/hyprland-settings.lua"
+    '';
+
     xdg.configFile."hypr/hyprland.lua".source = "${hyprDir}/hyprland.lua";
     xdg.configFile."hypr/config" = {
       source = "${hyprDir}/config";
