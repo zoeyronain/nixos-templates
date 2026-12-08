@@ -10,6 +10,11 @@
   flake.modules.nixos.desktop = {pkgs, ...}: {
     # The package ships the udev rules that let it talk to the Corsair devices.
     services.udev.packages = [pkgs.openlinkhub];
+
+    # Mouse DPI/buttons (Logitech G903 etc.): ratbagd talks to the mouse, Piper is the
+    # GUI. The DPI is stored in the mouse, so it also applies in Windows and the VM.
+    services.ratbagd.enable = true;
+    environment.systemPackages = [pkgs.piper];
   };
 
   flake.modules.homeManager.desktop = {pkgs, ...}: let
