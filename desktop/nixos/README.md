@@ -72,18 +72,21 @@ enables libvirtd (OVMF, swtpm), virt-manager and the `libvirtd`/`kvm` groups for
 
 One-time setup:
 
-1. After `nixos-rebuild switch`, reboot and check groups: `lspci -nnk | grep -i nvidia`, and
-   that the GPU and its audio function sit in their own IOMMU group (`for g in
-   /sys/kernel/iommu_groups/*; do echo "$g: $(ls $g/devices)"; done`).
-2. The host desktop must **not** render on the NVIDIA card, or the hand-over fails. Point
-   Hyprland at the other GPU (`AQ_DRM_DEVICES=/dev/dri/<other card>` in
-   `modules/desktop/hypr/config/environment.lua`) and plug the monitor(s) into it.
+1. Checked on this machine (`lspci -knn`, IOMMU groups): the RTX 4080 SUPER and its audio
+   function are alone in IOMMU group 13, so nothing else needs to move with them. After
+   `nixos-rebuild switch` and a reboot, `ls -l /dev/dri/igpu` should exist.
+2. The host desktop runs on the Radeon 610M iGPU (`71:00.0`, `vfio.igpuPciAddress`): the
+   `amdgpu` aspect is on, `/dev/dri/igpu` is a udev symlink to it, and `AQ_DRM_DEVICES`
+   points Hyprland there, with GL/VA-API defaulting to Mesa. **Plug the monitor(s) into the
+   motherboard outputs**, not the NVIDIA card. To run a host program on the NVIDIA card use
+   `nvidia-offload <program>` (CUDA needs nothing); close it before starting the VM.
 3. In virt-manager create the VM named `win11` (UEFI firmware, TPM 2.0 emulated, Windows
    ISO + virtio-win ISO), then **Add Hardware > PCI Host Device** for the GPU and its
    audio function (leave them managed). On this machine: the RTX 4080 SUPER at `01:00.0`
    (`10de:2702`) and its HDMI audio at `01:00.1` (`10de:22bb`, bound to `snd_hda_intel`
-   on the host; libvirt moves both). Plug a second monitor/input into the NVIDIA card
-   or pass a USB controller.
+   on the host; libvirt moves both). Plug a monitor into the NVIDIA card. For
+   keyboard/mouse, pass a whole USB controller: `71:00.3`, `71:00.4` and `72:00.0` are
+   each in their own group (don't pass the one your host keyboard is on).
 4. Start the VM; stop it and the card returns to the host. If the start fails with
    "device busy", something still holds the card: `fuser -v /dev/nvidia*`.
 

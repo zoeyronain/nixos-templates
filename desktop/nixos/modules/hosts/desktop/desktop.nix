@@ -5,6 +5,7 @@
     imports = with config.flake.modules.nixos; [
       base
       desktop
+      amdgpu
       nvidia
       vfio
       gaming
