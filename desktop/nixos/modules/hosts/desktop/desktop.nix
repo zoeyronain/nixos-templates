@@ -9,6 +9,7 @@
       amdgpu
       nvidia
       vfio
+      uhwmon
       gaming
       dev
     ];
