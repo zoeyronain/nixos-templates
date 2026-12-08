@@ -17,6 +17,14 @@
     nixpkgs.hostPlatform = "x86_64-linux";
     networking.hostName = "desktop";
 
+    # The network has no IPv6, but DNS still returns AAAA records: clients that try them
+    # first (the Claude CLI, Steam's bootstrap) fail with "Network is unreachable"
+    # instead of falling back. Turn IPv6 off and make resolution prefer IPv4.
+    networking.enableIPv6 = false;
+    environment.etc."gai.conf".text = ''
+      precedence ::ffff:0:0/96 100
+    '';
+
     # The CachyOS install's @home subvolume, mounted for the live Waterfox profile
     # (see desktop/waterfox.nix). nofail: boot must not depend on it.
     fileSystems."/mnt/cachyos-home" = {
