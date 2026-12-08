@@ -23,6 +23,16 @@ in {
       description = "PCI address of the GPU the host desktop runs on (the Radeon 610M iGPU).";
     };
 
+    options.vfio.dgpuPciAddress = lib.mkOption {
+      type = lib.types.str;
+      default = "0000:01:00.0";
+      description = ''
+        PCI address of the NVIDIA card. Hyprland also uses it (after the iGPU) so monitors
+        plugged into the NVIDIA ports show up. While Hyprland holds the card, the VM
+        can't take it: close the desktop on those outputs before starting the VM.
+      '';
+    };
+
     options.vfio.usbDevices = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [];
@@ -100,9 +110,10 @@ in {
           '')
           config.vfio.usbDevices}
         SUBSYSTEM=="drm", KERNEL=="card[0-9]*", KERNELS=="${config.vfio.igpuPciAddress}", SYMLINK+="dri/igpu"
+        SUBSYSTEM=="drm", KERNEL=="card[0-9]*", KERNELS=="${config.vfio.dgpuPciAddress}", SYMLINK+="dri/dgpu"
       '';
       environment.sessionVariables = {
-        AQ_DRM_DEVICES = "/dev/dri/igpu";
+        AQ_DRM_DEVICES = "/dev/dri/igpu:/dev/dri/dgpu";
         # Undo what the nvidia aspect sets: GL/VA-API default to the iGPU (Mesa).
         LIBVA_DRIVER_NAME = lib.mkForce "radeonsi";
         __GLX_VENDOR_LIBRARY_NAME = lib.mkForce "mesa";
