@@ -11,7 +11,7 @@
     environment.sessionVariables.LIBVA_DRIVER_NAME = "radeonsi";
 
     environment.systemPackages = with pkgs; [
-      nvtopPackages.amd
+      nvtop
       libva-utils
       vulkan-tools
     ];
