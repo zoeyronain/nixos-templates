@@ -75,7 +75,7 @@ One-time setup:
 1. Checked on this machine (`lspci -knn`, IOMMU groups): the RTX 4080 SUPER and its audio
    function are alone in IOMMU group 13, so nothing else needs to move with them. After
    `nixos-rebuild switch` and a reboot, `ls -l /dev/dri/igpu` should exist.
-2. Two Hyprland sessions at the login screen (tuigreet remembers the last one). The default
+2. Two Hyprland sessions at the login screen (the greeter remembers the last one). The default
    `Hyprland` renders on the NVIDIA card only (`/dev/dri/dgpu`, LG on DP-5 and Samsung on
    DP-4). `Hyprland (iGPU, VM)` renders on the Radeon 610M only (`71:00.0`,
    `vfio.igpuPciAddress`, `/dev/dri/igpu`; Samsung on HDMI-A-1, with GL/VA-API on Mesa) and
@@ -215,7 +215,7 @@ disko **erases the target disk**; back up `/home` first.
 5. `sudo nix --experimental-features "nix-command flakes" run github:nix-community/disko/latest -- --mode destroy,format,mount --flake .#desktop`
 6. `sudo nixos-install --flake .#desktop --option accept-flake-config true`
    then `sudo nixos-enter --root /mnt -c 'passwd zastra'`
-7. Copy the repo to `/mnt/home/zastra/`, reboot, pick **Hyprland** in tuigreet.
+7. Copy the repo to `/mnt/home/zastra/`, reboot, pick **Hyprland** in the greeter.
 
 Afterwards: `sudo nixos-rebuild switch --flake .#desktop`; `nix flake update` to upgrade.
 

@@ -3,7 +3,7 @@
 # the host in Moonlight and enter the PIN it shows.
 #
 # The service is a systemd user unit tied to graphical-session.target, which a
-# tuigreet-launched Hyprland never reaches, so hypr/config/autostart.lua starts
+# greeter-launched Hyprland never reaches, so hypr/config/autostart.lua starts
 # it once the session environment is exported to systemd.
 {config, ...}: {
   flake.modules.nixos.desktop = {
