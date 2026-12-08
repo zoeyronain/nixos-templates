@@ -1,16 +1,51 @@
 # Desktop apps: Bitwarden, YouTube Music (ytmdesktop) and OpenLinkHub (Corsair
-# AIO/hub control; run `OpenLinkHub`, UI on http://127.0.0.1:27003).
+# AIO/hub control; UI on http://127.0.0.1:27003).
+#
+# OpenLinkHub runs as a user service. It keeps its config.json and database/ in its
+# working directory, which the Nix store can't provide (read-only), so the service
+# works in ~/.local/state/OpenLinkHub: static/ and web/ are linked from the package,
+# database/ is copied once, and config.json gets `enableHwmon` so the Corsair
+# temperatures and fan/pump speeds show up in `sensors` through the uhwmon module.
 {
   flake.modules.nixos.desktop = {pkgs, ...}: {
     # The package ships the udev rules that let it talk to the Corsair devices.
     services.udev.packages = [pkgs.openlinkhub];
   };
 
-  flake.modules.homeManager.desktop = {pkgs, ...}: {
+  flake.modules.homeManager.desktop = {pkgs, ...}: let
+    prepare = pkgs.writeShellScript "openlinkhub-prepare" ''
+      set -eu
+      app=${pkgs.openlinkhub}/opt/OpenLinkHub
+      ln -sfn "$app/static" static
+      ln -sfn "$app/web" web
+      [ -e database ] || { cp -r "$app/database" database; chmod -R u+w database; }
+      # Set enableHwmon, keeping whatever else is in config.json (OpenLinkHub fills in
+      # the missing defaults itself on start).
+      if [ -e config.json ]; then
+        ${pkgs.jq}/bin/jq '.enableHwmon = true' config.json > config.json.new
+      else
+        echo '{"enableHwmon": true}' > config.json.new
+      fi
+      mv config.json.new config.json
+    '';
+  in {
     home.packages = with pkgs; [
       bitwarden-desktop
       ytmdesktop
       openlinkhub
     ];
+
+    systemd.user.services.openlinkhub = {
+      Unit.Description = "OpenLinkHub (Corsair device control)";
+      Service = {
+        StateDirectory = "OpenLinkHub";
+        WorkingDirectory = "%S/OpenLinkHub";
+        ExecStartPre = prepare;
+        ExecStart = "${pkgs.openlinkhub}/bin/OpenLinkHub";
+        Restart = "on-failure";
+        RestartSec = 5;
+      };
+      Install.WantedBy = ["default.target"];
+    };
   };
 }
