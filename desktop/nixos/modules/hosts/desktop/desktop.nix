@@ -28,11 +28,19 @@
 
     # The CachyOS install's @home subvolume, mounted for the live Waterfox profile
     # (see desktop/waterfox.nix). nofail: boot must not depend on it.
+    # Bare metal only: CachyOS is never running then, so the mount is safe. In the
+    # KVM test VM the Samsung disk is not passed through (and must not be: two kernels
+    # on one btrfs corrupt it), so the unit is skipped there instead of failing.
     fileSystems."/mnt/cachyos-home" = {
       device = "/dev/disk/by-uuid/25268a13-2c25-438e-affa-de1520eabc65";
       fsType = "btrfs";
       options = ["subvol=@home" "noatime" "compress=zstd:1" "nofail"];
     };
+    systemd.units."mnt-cachyos\\x2dhome.mount".overrideStrategy = "asDropin";
+    systemd.units."mnt-cachyos\\x2dhome.mount".text = ''
+      [Unit]
+      ConditionVirtualization=!vm
+    '';
 
     # Release of the first install. Don't bump on upgrades.
     system.stateVersion = "26.05";
