@@ -98,7 +98,9 @@ One-time setup:
    its IOMMU group, root ports and devices; `usb-ports.sh wizard` has you plug the Index,
    mouse receiver, controller and keyboards in one at a time and says which controller each
    landed on; `usb-ports.sh plan` checks the split above and says what to move (for example
-   the receiver from `0b:00.0` to `71:00.3`). Re-run `plan` until it has no `!` lines.
+   the receiver from `0b:00.0` to `71:00.3`). `usb-ports.sh map` walks one device across
+   the back-panel USB-A ports (4 left, 2 Ultra USB Power, 2 orange Lightning Gaming, 1 blue)
+   and prints which controller each port is on, so you know where to plug what. Re-run `plan` until it has no `!` lines.
    Single devices can still be passed instead with `vfio.usbDevices` (a list of
    `vendor:product`, empty by default): they attach when the VM starts or the device is
    plugged in (`journalctl -u 'vfio-usb-attach@*'`), hubs are skipped.

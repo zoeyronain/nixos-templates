@@ -6,6 +6,8 @@
 #   usb-ports.sh plan       check the intended split: HOST_CTRL stays with the host (only the
 #                           mouse dongle on it, a free port for a keyboard), VM_CTRLS go to
 #                           the VM; says what to unplug and where to move it
+#   usb-ports.sh map [id]   move one device (default the G903 receiver) port to port over
+#                           the back panel; prints which controller each port is on
 #   usb-ports.sh wizard     plug the Windows devices in one at a time; it reports the
 #                           controller + port each lands on and whether they all fit on
 #                           one controller that is safe to pass to the VM
@@ -147,6 +149,34 @@ plan() {
   fi
 }
 
+# Move ONE probe device (default: the G903 receiver) from port to port; records which
+# controller each physical rear port belongs to. Port names follow the X870 Steel Legend
+# WiFi back panel, as seen from behind the case's rear (left to right, top to bottom).
+map_ports() {
+  local probe=${1:-046d:c091} pos n id c found
+  local positions=("left column, 1st (top)" "left column, 2nd" "left column, 3rd" "left column, 4th (bottom)"
+    "Ultra USB Power, top" "Ultra USB Power, bottom" "orange (Lightning Gaming), top" "orange, bottom"
+    "blue (right, under the LAN port)")
+  echo "Probe device: $probe. Plug it into each port named, press Enter; s = skip."
+  echo
+  printf '%-36s %-14s %-6s %s\n' "PORT" "CONTROLLER" "GROUP" "BUS-PORT"
+  for pos in "${positions[@]}"; do
+    read -rp "Plug $probe into: $pos  [Enter/s] " ans
+    [[ $ans == s ]] && continue
+    sleep 2
+    found=
+    while read -r n id _; do
+      [[ $id == "$probe" ]] || continue
+      c=$(ctrl_of "$n")
+      printf '%-36s %-14s %-6s %s\n' "$pos" "$c" "$(group_of "$c")" "$n"
+      found=1
+    done < <(devices)
+    [[ $found ]] || printf '%-36s not seen\n' "$pos"
+  done
+  echo
+  echo "Ports on the same controller can all go to the same place (host or VM)."
+}
+
 wizard() {
   local labels=("Valve Index (its one USB cable)" "mouse receiver (stays on the host)" "game controller / dongle" "keyboard for the VM" "spare keyboard for the host")
   declare -A where=() cnt=()
@@ -196,5 +226,6 @@ case "${1:-list}" in
   list) list ;;
   plan) plan ;;
   wizard) wizard ;;
-  *) echo "usage: $0 [list|plan|wizard]" >&2; exit 2 ;;
+  map) shift; map_ports "$@" ;;
+  *) echo "usage: $0 [list|plan|wizard|map [vid:pid]]" >&2; exit 2 ;;
 esac
