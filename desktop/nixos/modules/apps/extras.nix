@@ -14,6 +14,10 @@
     # Mouse DPI/buttons (Logitech G903 etc.): ratbagd talks to the mouse, Piper is the
     # GUI. The DPI is stored in the mouse, so it also applies in Windows and the VM.
     services.ratbagd.enable = true;
+
+    # KDE Connect (phone link): installs it and opens its ports (1714-1764, TCP and UDP).
+    # The daemon and tray indicator are started per user, below.
+    programs.kdeconnect.enable = true;
     environment.systemPackages = [pkgs.piper];
   };
 
@@ -34,6 +38,11 @@
       mv config.json.new config.json
     '';
   in {
+    services.kdeconnect = {
+      enable = true;
+      indicator = true;
+    };
+
     home.packages = with pkgs; [
       bitwarden-desktop
       ytmdesktop
