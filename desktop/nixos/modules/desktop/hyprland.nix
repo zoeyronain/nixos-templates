@@ -1,7 +1,11 @@
 # Hyprland compositor. Configured in Lua (0.55+); HM's hyprland module only
-# writes the deprecated hyprland.conf, so ./hypr is linked as-is.
+# writes the deprecated hyprland.conf, so the folder is linked as-is. The Lua
+# files live in the private site repo (site.paths.desktop_hypr), not here.
 # ~/.config/hypr/noctalia.lua stays writable: Noctalia generates it.
-{
+{inputs, ...}: let
+  site = import "${inputs.site}/site.nix";
+  hyprDir = "${inputs.site}/${site.paths.desktop_hypr}";
+in {
   flake.modules.nixos.desktop = {pkgs, ...}: {
     programs.hyprland = {
       enable = true;
@@ -35,9 +39,9 @@
   };
 
   flake.modules.homeManager.desktop = {
-    xdg.configFile."hypr/hyprland.lua".source = ./hypr/hyprland.lua;
+    xdg.configFile."hypr/hyprland.lua".source = "${hyprDir}/hyprland.lua";
     xdg.configFile."hypr/config" = {
-      source = ./hypr/config;
+      source = "${hyprDir}/config";
       recursive = true;
     };
   };
