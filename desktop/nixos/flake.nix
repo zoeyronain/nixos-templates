@@ -51,7 +51,7 @@
     # PRIVATE: the Hyprland and Noctalia config folders (with the real monitors).
     # Needs a GitHub token for the private repo (nix-access-tokens).
     site = {
-      url = "github:zoeyronain/nixos-site/desktop-config-folders";
+      url = "github:zoeyronain/nixos-site";
       flake = false;
     };
 

@@ -677,16 +677,15 @@
     "site": {
       "flake": false,
       "locked": {
-        "lastModified": 1796720327,
+        "lastModified": 1796720354,
         "narHash": "sha256-biPE0/+WIBCeEVB6b9LN4ekL0QzFe141DcX1j4VTC3U=",
         "owner": "zoeyronain",
         "repo": "nixos-site",
-        "rev": "7fe1216714a2f2e506935ad136498c70f8edc907",
+        "rev": "df08fba424c12fc5494d2b009580b9074c86e576",
         "type": "github"
       },
       "original": {
         "owner": "zoeyronain",
-        "ref": "desktop-config-folders",
         "repo": "nixos-site",
         "type": "github"
       }
