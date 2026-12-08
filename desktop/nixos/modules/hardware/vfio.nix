@@ -123,24 +123,52 @@ in {
         LIBVA_DRIVER_NAME = lib.mkForce "nvidia";
       };
 
-      services.displayManager.sessionPackages = [
-        ((pkgs.writeTextDir "share/wayland-sessions/hyprland-igpu.desktop" ''
+      services.displayManager.sessionPackages = let
+        session = {
+          id,
+          name,
+          comment,
+          env,
+        }:
+          (pkgs.writeTextDir "share/wayland-sessions/${id}.desktop" ''
             [Desktop Entry]
-            Name=Hyprland (iGPU, VM)
-            Comment=Hyprland on the iGPU only; the NVIDIA card stays free for the Windows VM
-            Exec=${pkgs.writeShellScript "hyprland-igpu" ''
-              export AQ_DRM_DEVICES=/dev/dri/igpu
-              # GL/VA-API default to the iGPU (Mesa) instead of the nvidia aspect's values.
-              export LIBVA_DRIVER_NAME=radeonsi
-              export __GLX_VENDOR_LIBRARY_NAME=mesa
+            Name=${name}
+            Comment=${comment}
+            Exec=${pkgs.writeShellScript id ''
+              ${env}
               exec ${lib.getExe' config.programs.hyprland.package "start-hyprland"}
             ''}
             Type=Application
             DesktopNames=Hyprland
           '')
           .overrideAttrs (old: {
-            passthru = (old.passthru or {}) // {providedSessions = ["hyprland-igpu"];};
-          }))
+            passthru = (old.passthru or {}) // {providedSessions = [id];};
+          });
+      in [
+        (session {
+          id = "hyprland-igpu";
+          name = "Hyprland (iGPU, VM)";
+          comment = "Hyprland on the iGPU only; the NVIDIA card stays free for the Windows VM";
+          env = ''
+            export AQ_DRM_DEVICES=/dev/dri/igpu
+            # GL/VA-API default to the iGPU (Mesa) instead of the nvidia aspect's values.
+            export LIBVA_DRIVER_NAME=radeonsi
+            export __GLX_VENDOR_LIBRARY_NAME=mesa
+          '';
+        })
+        # For running this config where the udev names above don't exist, e.g. inside a
+        # test VM that gets only the iGPU (at another PCI address): Hyprland picks the
+        # GPUs itself.
+        (session {
+          id = "hyprland-any-gpu";
+          name = "Hyprland (any GPU)";
+          comment = "Hyprland on whatever GPUs it finds (no /dev/dri/igpu or dgpu needed)";
+          env = ''
+            unset AQ_DRM_DEVICES
+            export LIBVA_DRIVER_NAME=radeonsi
+            export __GLX_VENDOR_LIBRARY_NAME=mesa
+          '';
+        })
       ];
 
       # Attaches one USB device (instance = kernel name, e.g. 8-2) to the running VM.

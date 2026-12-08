@@ -83,7 +83,11 @@ One-time setup:
    start the VM**; log out and pick `Hyprland` again afterwards. One GPU per session also
    stops the Samsung (cabled to both GPUs) from showing up twice. To run a host program on
    the NVIDIA card in the iGPU session use `nvidia-offload <program>` (CUDA needs nothing);
-   close it before starting the VM.
+   close it before starting the VM. A third session, `Hyprland (any GPU)`, sets no GPU
+   list at all (Hyprland picks); it is for running this config inside a test VM that gets
+   only the iGPU at another PCI address (there `/dev/dri/igpu` and `dgpu` don't exist, and
+   the other two sessions crash with "Explicit device /dev/dri/igpu not found"). Setting
+   `vfio.igpuPciAddress` to the guest address makes the iGPU session work there too.
 3. In virt-manager create the VM named `win11` (UEFI firmware, TPM 2.0 emulated, Windows
    ISO + virtio-win ISO), then **Add Hardware > PCI Host Device** for the GPU and its
    audio function (leave them managed). On this machine: the RTX 4080 SUPER at `01:00.0`
