@@ -80,7 +80,9 @@ One-time setup:
    `modules/desktop/hypr/config/environment.lua`) and plug the monitor(s) into it.
 3. In virt-manager create the VM named `win11` (UEFI firmware, TPM 2.0 emulated, Windows
    ISO + virtio-win ISO), then **Add Hardware > PCI Host Device** for the GPU and its
-   audio function (leave them managed). Plug a second monitor/input into the NVIDIA card
+   audio function (leave them managed). On this machine: the RTX 4080 SUPER at `01:00.0`
+   (`10de:2702`) and its HDMI audio at `01:00.1` (`10de:22bb`, bound to `snd_hda_intel`
+   on the host; libvirt moves both). Plug a second monitor/input into the NVIDIA card
    or pass a USB controller.
 4. Start the VM; stop it and the card returns to the host. If the start fails with
    "device busy", something still holds the card: `fuser -v /dev/nvidia*`.
