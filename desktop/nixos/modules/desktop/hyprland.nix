@@ -40,8 +40,11 @@ in {
   flake.modules.homeManager.desktop = {lib, ...}: {
     # The Noctalia "Hyprland Settings" plugin writes this file itself, so it has to be a
     # real, writable file (not a store link). hyprland.lua already requires it. Created
-    # empty once; never overwritten.
-    home.activation.hyprlandSettingsFile = lib.hm.dag.entryAfter ["writeBoundary"] ''
+    # empty once; never overwritten. After linkGeneration and with mkdir -p: on a fresh
+    # install ~/.config/hypr does not exist yet, and the activation (and so the whole
+    # home-manager service) failed on the touch.
+    home.activation.hyprlandSettingsFile = lib.hm.dag.entryAfter ["linkGeneration"] ''
+      mkdir -p "$HOME/.config/hypr"
       touch "$HOME/.config/hypr/hyprland-settings.lua"
     '';
 
