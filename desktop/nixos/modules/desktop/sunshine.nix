@@ -3,7 +3,7 @@
 # the host in Moonlight and enter the PIN it shows.
 #
 # The service is a systemd user unit tied to graphical-session.target, which a
-# tuigreet-launched Hyprland never reaches, so hypr/config/autostart.lua starts
+# greeter-launched Hyprland never reaches, so hypr/config/autostart.lua starts
 # it once the session environment is exported to systemd.
 {config, ...}: {
   flake.modules.nixos.desktop = {
@@ -12,6 +12,9 @@
       # KMS capture: grabs the whole output on amdgpu and NVIDIA alike,
       # without going through the screencast portal.
       capSysAdmin = true;
+      # Forced: left on auto, Sunshine picks the screencast portal at login and pops up
+      # the "Select what to share" dialog every time.
+      settings.capture = "kms";
       # TCP 47984, 47989, 47990 (web UI), 48010; UDP 47998-48000, 48002, 48010.
       openFirewall = true;
     };

@@ -38,6 +38,12 @@
 
     # No `follows` on these two: their binary caches only hit with their own nixpkgs.
     noctalia.url = "github:noctalia-dev/noctalia/cachix";
+    # Secure Boot: signs the boot files with the sbctl keys CachyOS already uses.
+    lanzaboote = {
+      url = "github:nix-community/lanzaboote/v1.2.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Waterfox isn't in nixpkgs; this flake packages it.
     waterfox = {
       url = "github:b1tflyyyy/waterfox-flake";

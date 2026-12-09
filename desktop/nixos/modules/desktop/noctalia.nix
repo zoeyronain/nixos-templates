@@ -22,8 +22,12 @@ in {
     };
   };
 
-  flake.modules.homeManager.desktop = {
+  flake.modules.homeManager.desktop = {pkgs, ...}: {
     imports = [inputs.noctalia.homeModules.default];
+
+    # The "Hyprland Settings" plugin (installed from Noctalia's plugin manager) checks
+    # its config with `luac -p`; it needs the Lua version Hyprland is built against.
+    home.packages = [pkgs.lua5_5];
 
     programs.noctalia = {
       enable = true;

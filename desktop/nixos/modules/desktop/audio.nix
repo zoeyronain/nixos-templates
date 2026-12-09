@@ -9,6 +9,10 @@
       pulse.enable = true;
       # jack.enable is deprecated (global LD_LIBRARY_PATH). Run JACK apps via `pw-jack <app>`.
     };
-    environment.systemPackages = [pkgs.pavucontrol];
+    # pactl/pacmd for scripts and Noctalia; they talk to PipeWire's Pulse server.
+    environment.systemPackages = [
+      pkgs.pavucontrol
+      pkgs.pulseaudio
+    ];
   };
 }
