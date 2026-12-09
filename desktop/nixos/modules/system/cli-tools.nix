@@ -7,11 +7,22 @@
       curl
       unzip
       hyfetch
+      # Claude Code: plugin hooks run `node`, and `rtk` condenses command output.
+      nodejs
+      rtk
     ];
   };
 
   flake.modules.homeManager.base = {
     programs.git.enable = true;
+
+    # GitHub CLI. Home Manager also makes it git's credential helper for github.com:
+    # ~/.config/git/config is read-only, so `gh auth setup-git` can't add that itself.
+    # Log in once with `gh auth login`.
+    programs.gh = {
+      enable = true;
+      settings.git_protocol = "https";
+    };
 
     # nrs = rebuild and switch now; nrb = rebuild for the next boot (kernel, boot
     # entries); nrp = pull the repo (fast-forward only). Run from anywhere; the checkout is ~/nixos-templates.
