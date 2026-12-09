@@ -16,7 +16,7 @@
     ];
   };
 
-  flake.modules.homeManager.base = {
+  flake.modules.homeManager.base = {lib, ...}: {
     programs.git.enable = true;
 
     # mommy's config, copied from the old desktop's ~/.config/mommy/config.sh.
@@ -24,13 +24,23 @@
       MOMMY_SWEETIE="Puppy"
     '';
 
-    # GitHub CLI. Home Manager also makes it git's credential helper for github.com:
+    # GitHub CLI. Home Manager makes it git's credential helper for github.com:
     # ~/.config/git/config is read-only, so `gh auth setup-git` can't add that itself.
+    # gh also has to WRITE ~/.config/gh/config.yml (`gh auth login` sets git_protocol
+    # there), and a Home Manager file is a read-only store link, so that one file is
+    # not managed: it is created below as a normal file, once, and gh owns it after.
     # Log in once with `gh auth login`.
-    programs.gh = {
-      enable = true;
-      settings.git_protocol = "https";
-    };
+    programs.gh.enable = true;
+    xdg.configFile."gh/config.yml".enable = lib.mkForce false;
+    home.activation.ghConfig = lib.hm.dag.entryAfter ["linkGeneration"] ''
+      f="$HOME/.config/gh/config.yml"
+      mkdir -p "$HOME/.config/gh"
+      if [ -L "$f" ]; then
+        cp --remove-destination "$(readlink -f "$f")" "$f" && chmod u+w "$f"
+      elif [ ! -e "$f" ]; then
+        printf 'version: "1"\ngit_protocol: https\n' > "$f"
+      fi
+    '';
 
     # Shared by bash and zsh. nom wraps nix with a live build tree (nb/nd/ns).
     # nrs = rebuild and switch now; nrb = rebuild for the next boot (kernel, boot
