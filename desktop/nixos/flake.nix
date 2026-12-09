@@ -67,6 +67,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Prebuilt nix-index database (command-not-found, comma) so nobody has to run nix-index.
+    nix-index-database = {
+      url = "github:nix-community/nix-index-database";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # AMD Ryzen SMU tooling: the maintained ryzen_smu kernel driver (Zen 5 aware)
     # and the zensmu CLI/TUI/GUI that talks to it. Both built in modules/hardware/ryzen-smu.nix.
     ryzen-smu-src = {

@@ -1,8 +1,16 @@
 # zsh with oh-my-zsh as the login shell. Aliases are in cli-tools.nix.
-{config, ...}: let
+{
+  config,
+  inputs,
+  ...
+}: let
   inherit (config.my) username;
 in {
   flake.modules.nixos.base = {pkgs, ...}: {
+    imports = [inputs.nix-index-database.nixosModules.nix-index];
+    # `nix-locate`, the zsh command-not-found handler and `comma` (`, cmd`), with a prebuilt database.
+    programs.nix-index-database.comma.enable = true;
+
     programs.zsh.enable = true;
     users.users.${username}.shell = pkgs.zsh;
   };
@@ -11,9 +19,11 @@ in {
     # The oh-my-zsh plugins above do the shell init for starship, zoxide and eza,
     # so the Home Manager zsh integrations are off to avoid initialising twice.
     # zsh-syntax-highlighting is the programs.zsh option below, not an omz plugin.
+    # Prompt: the pastel-powerline preset (`starship preset pastel-powerline`).
     programs.starship = {
       enable = true;
       enableZshIntegration = false;
+      settings = builtins.fromTOML (builtins.readFile ./starship-pastel-powerline.toml);
     };
     programs.zoxide = {
       enable = true;
