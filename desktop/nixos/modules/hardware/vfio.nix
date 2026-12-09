@@ -7,8 +7,10 @@
 # vfio-pci, and gives it back when the VM stops. Nothing may be using the card
 # at that moment: run the desktop on the other GPU (see README, "Windows VM").
 #
-# The hook below stops nvidia-persistenced (it keeps the card open) while the
-# VM runs. Define the VM itself in virt-manager (README has the steps).
+# The hook below stops nvidia-persistenced and Sunshine (they keep the card open)
+# while the VM runs, and refuses to start the VM if anything else still has the card
+# open: unbinding a busy card hangs the driver and libvirtd until a reboot.
+# Define the VM itself in virt-manager (README has the steps).
 {config, ...}: let
   inherit (config.my) username;
 in {
@@ -74,30 +76,77 @@ in {
           swtpm.enable = true; # TPM 2.0 for Windows 11
           # UEFI firmware (OVMF, incl. Secure Boot) ships with libvirt's QEMU.
         };
-        hooks.qemu."10-gpu-passthrough" = pkgs.writeShellScript "gpu-passthrough-hook" ''
-          vm="$1"; op="$2"
-          [ "$vm" = "${config.vfio.vmName}" ] || exit 0
-          case "$op" in
-            prepare)
-              ${pkgs.systemd}/bin/systemctl stop nvidia-persistenced.service 2>/dev/null || true
-              ;;
-            started)
-              # Can't call virsh from inside the hook (the domain is locked), so
-              # start the attach units without waiting.
-              for d in /sys/bus/usb/devices/*; do
-                [ -r "$d/idVendor" ] || continue
-                id="$(cat "$d/idVendor"):$(cat "$d/idProduct")"
-                case " ${lib.concatStringsSep " " config.vfio.usbDevices} " in
-                  *" $id "*) ${pkgs.systemd}/bin/systemctl start --no-block "vfio-usb-attach@$(basename "$d").service" ;;
-                esac
+        hooks.qemu."10-gpu-passthrough" = let
+          # "0000:01:00.0" -> domain, bus, slot, as the domain XML spells them.
+          pci = lib.splitString ":" config.vfio.dgpuPciAddress;
+          domain = lib.elemAt pci 0;
+          bus = lib.elemAt pci 1;
+          slot = lib.head (lib.splitString "." (lib.elemAt pci 2));
+          gpuHostdev = "/domain/devices/hostdev[@type='pci']/source/address[@domain='0x${domain}' and @bus='0x${bus}' and @slot='0x${slot}']";
+          systemctl = "${pkgs.systemd}/bin/systemctl";
+          userctl = "${systemctl} --user -M ${username}@";
+        in
+          pkgs.writeShellScript "gpu-passthrough-hook" ''
+            PATH=${lib.makeBinPath [pkgs.coreutils pkgs.findutils pkgs.libxml2]}
+            vm="$1"; op="$2"
+            [ "$vm" = "${config.vfio.vmName}" ] || exit 0
+            stopped_sunshine=/run/gpu-passthrough-sunshine
+
+            restore() {
+              ${systemctl} start nvidia-persistenced.service 2>/dev/null || true
+              if [ -e "$stopped_sunshine" ]; then
+                rm -f "$stopped_sunshine"
+                ${userctl} start sunshine.service 2>/dev/null || true
+              fi
+            }
+
+            # "pid name" for every process with the card open.
+            gpu_users() {
+              match=(-lname '/dev/nvidia[0-9]*')
+              for n in /sys/bus/pci/devices/${config.vfio.dgpuPciAddress}/drm/{card,renderD}*; do
+                [ -e "$n" ] && match+=(-o -lname "/dev/dri/''${n##*/}")
               done
-              ;;
-            release)
-              ${pkgs.systemd}/bin/systemctl start nvidia-persistenced.service 2>/dev/null || true
-              ;;
-          esac
-          exit 0
-        '';
+              find /proc/[0-9]*/fd \( "''${match[@]}" \) 2>/dev/null |
+                cut -d/ -f3 | sort -un |
+                while read -r pid; do echo "$pid $(cat "/proc/$pid/comm" 2>/dev/null)"; done
+            }
+
+            case "$op" in
+              prepare)
+                # The domain XML is on stdin. Without the card in it (e.g. while
+                # installing Windows on a virtual display) there is nothing to hand over.
+                [ "$(xmllint --xpath "count(${gpuHostdev})" - 2>/dev/null)" != 0 ] || exit 0
+                if ${userctl} is-active --quiet sunshine.service; then
+                  touch "$stopped_sunshine"
+                  ${userctl} stop sunshine.service
+                fi
+                ${systemctl} stop nvidia-persistenced.service 2>/dev/null || true
+                busy="$(gpu_users)"
+                if [ -n "$busy" ]; then
+                  restore
+                  echo "Not starting ${config.vfio.vmName}: the NVIDIA card is in use by:" >&2
+                  echo "$busy" >&2
+                  echo 'Close these (log in to "Hyprland (iGPU, VM)"), then start the VM again.' >&2
+                  exit 1
+                fi
+                ;;
+              started)
+                # Can't call virsh from inside the hook (the domain is locked), so
+                # start the attach units without waiting.
+                for d in /sys/bus/usb/devices/*; do
+                  [ -r "$d/idVendor" ] || continue
+                  id="$(cat "$d/idVendor"):$(cat "$d/idProduct")"
+                  case " ${lib.concatStringsSep " " config.vfio.usbDevices} " in
+                    *" $id "*) ${systemctl} start --no-block "vfio-usb-attach@$(basename "$d").service" ;;
+                  esac
+                done
+                ;;
+              release)
+                restore
+                ;;
+            esac
+            exit 0
+          '';
       };
 
       # Two Hyprland sessions, picked at the login screen. The default one renders on
@@ -154,6 +203,10 @@ in {
             # GL/VA-API default to the iGPU (Mesa) instead of the nvidia aspect's values.
             export LIBVA_DRIVER_NAME=radeonsi
             export __GLX_VENDOR_LIBRARY_NAME=mesa
+            # EGL and Vulkan load the NVIDIA driver too unless limited to Mesa, which
+            # opens the card and keeps it busy.
+            export __EGL_VENDOR_LIBRARY_FILENAMES=/run/opengl-driver/share/glvnd/egl_vendor.d/50_mesa.json:/run/opengl-driver-32/share/glvnd/egl_vendor.d/50_mesa.json
+            export VK_DRIVER_FILES=/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json:/run/opengl-driver-32/share/vulkan/icd.d/radeon_icd.i686.json
           '';
         })
         # For running this config where the udev names above don't exist, e.g. inside a
@@ -212,6 +265,8 @@ in {
         (pkgs.writeShellScriptBin "nvidia-offload" ''
           export __NV_PRIME_RENDER_OFFLOAD=1 __VK_LAYER_NV_optimus=NVIDIA_only
           export __GLX_VENDOR_LIBRARY_NAME=nvidia
+          # The iGPU session limits EGL and Vulkan to Mesa; lift that for this program.
+          unset __EGL_VENDOR_LIBRARY_FILENAMES VK_DRIVER_FILES
           exec "$@"
         '')
       ];
