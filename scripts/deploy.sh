@@ -15,15 +15,8 @@ t="${1:?usage: $0 <template> [switch|test|boot|dry-activate]}"
 action="${2:-switch}"
 cd "$(dirname "$0")/.."
 [ -f "$t/nixos/flake.nix" ] || { echo "no template $t" >&2; exit 1; }
-if [ "$t" = incus ] && [ "${INCUS_PROXMOX:-0}" != 1 ]; then
-  cat >&2 <<'EOF'
-error: the live incus host is the libvirt VM on the desktop (nixosConfigurations.incus-desktop).
-  It boots from the desktop's /nix/store and is updated with:
-    cd incus/nixos && ./scripts/libvirt-define.sh && virsh -c qemu:///system shutdown incus
-    # wait for it to stop, then: virsh -c qemu:///system start incus
-  nixosConfigurations.incus is the Proxmox VM image (scripts/install-vm.sh). To deploy it
-  to a running Proxmox incus VM anyway, set INCUS_PROXMOX=1.
-EOF
+if [ -e "$t/nixos/.retired" ]; then
+  echo "error: $t is retired (no longer a host); its files are kept for reference, see README.md" >&2
   exit 1
 fi
 # shellcheck source=/dev/null

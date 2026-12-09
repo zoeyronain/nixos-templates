@@ -24,12 +24,13 @@ This repository is **public**. Two things keep it safe to publish:
 | `<name>/nixos/modules/gitops.nix` | comin + sops-nix wiring, identical in every template |
 | `<name>/nixos/modules/firewall.nix` | firewalld (nftables), identical in every template: `allowedTCPPorts`/`allowedUDPPorts` for everyone, `firewall.allowFrom` for given sources, SSH and mosh (UDP 60000-61000) from the LAN always |
 | `<name>/nixos/modules/vector-agent.nix` | ships journald and log files to the log hub (Loki on `monitoring`, searched in Grafana, kept 14 days), identical in every template that has it: `logs.files` / `logs.dockerFiles` add paths |
+| `<name>/nixos/.retired` | marker for a template that is no longer a host (today: `incus`, its server is gone). The files stay for reference; `deploy.sh`, `cache-build.sh`, `flake-update.sh`, `bump-site.sh`, `ssh-config.sh`, `age-keys.sh` and `pull-secrets.sh` skip it |
 | `<name>/nixos/secrets/` | sops-encrypted files, linked to `/var/lib/secrets/<file>` on the host |
 | `scripts/age-keys.sh` | age keys in Vaultwarden + each host's `.sops.yaml` |
 | `scripts/pull-secrets.sh` | collect the hosts' live secrets into sops (you run it) |
 | `scripts/deploy.sh` | first deployment of a running host from this machine |
 | `scripts/rollout.sh` | `deploy.sh` for every host in turn, with a health check after each |
-| `scripts/install-vm.sh` | fresh install of a VM (amp, fluxer, incus) with nixos-anywhere |
+| `scripts/install-vm.sh` | fresh install of a VM (amp, fluxer) with nixos-anywhere |
 | `scripts/install-lxc.sh` | fresh Proxmox LXC from a template |
 | `scripts/install-lxc.fish` | fish front end: runs `bwunlock_nixos` if the vault is locked; `--tmp` (migration address), `--start` |
 | `installer/` | generic installer ISO for `install-vm.sh` (no secrets in it) |

@@ -57,6 +57,7 @@ base=$(git rev-parse HEAD)
 flakes=()
 for d in */nixos; do
   [ -f "$d/flake.lock" ] || continue
+  [ -e "$d/.retired" ] && continue # no longer a host (see README)
   n=${d%/nixos}
   if [ -n "${HOSTS:-}" ] && ! grep -qw -- "$n" <<<"$HOSTS"; then continue; fi
   flakes+=("$n")

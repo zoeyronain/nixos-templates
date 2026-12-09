@@ -9,7 +9,10 @@ NIX_CONFIG="access-tokens = github.com=$(gh auth token)
 experimental-features = nix-command flakes${NIX_CONFIG:+
 $NIX_CONFIG}"
 export NIX_CONFIG
-if [ $# -gt 0 ]; then dirs=("${@/%//nixos}"); else dirs=(*/nixos); fi
+if [ $# -gt 0 ]; then dirs=("${@/%//nixos}"); else
+  dirs=()
+  for d in */nixos; do [ -e "$d/.retired" ] || dirs+=("$d"); done # retired: see README
+fi
 for d in "${dirs[@]}"; do
   (cd "$d" && nix flake update site 2>&1 | grep -E "Updated input|error" || true)
 done

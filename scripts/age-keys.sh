@@ -76,7 +76,7 @@ fi
 if [ $# -gt 0 ]; then
   templates=("$@")
 else
-  mapfile -t templates < <(for d in */nixos/flake.nix; do echo "${d%%/*}"; done)
+  mapfile -t templates < <(for d in */nixos/flake.nix; do [ -e "${d%/flake.nix}/.retired" ] || echo "${d%%/*}"; done)
 fi
 
 for t in "${templates[@]}"; do

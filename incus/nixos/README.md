@@ -1,7 +1,8 @@
 # incus — NixOS + Home Manager (Incus + web UI)
 
-Incus (system containers and VMs) with its web UI, as a Proxmox **VM** image. **Not deployed:** no
-VMID or address is assigned yet. Tested locally on 2026-12-04 (see "Test locally").
+Incus (system containers and VMs) with its web UI, as a Proxmox **VM** image. **Retired:** the Incus server no longer exists and this is no longer a deploy host
+(`.retired` marks it; the scripts skip it). The files are kept for reference. Earlier note: no
+VMID or address was ever assigned. Tested locally on 2026-12-04 (see "Test locally").
 
 ```
 flake.nix                    nixos-26.11 + home-manager release-26.11, host `incus`
