@@ -67,6 +67,29 @@
       flake = false;
     };
 
+    # Theming from one base16 scheme (see modules/desktop/stylix.nix).
+    stylix = {
+      url = "github:nix-community/stylix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    # Prebuilt nix-index database (command-not-found, comma) so nobody has to run nix-index.
+    nix-index-database = {
+      url = "github:nix-community/nix-index-database";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    # AMD Ryzen SMU tooling: the maintained ryzen_smu kernel driver (Zen 5 aware)
+    # and the zensmu CLI/TUI/GUI that talks to it. Both built in modules/hardware/ryzen-smu.nix.
+    ryzen-smu-src = {
+      url = "github:brauliobo/ryzen_smu/v0.4.2";
+      flake = false;
+    };
+    zensmu-src = {
+      url = "github:brauliobo/zensmu";
+      flake = false;
+    };
+
     # Dev shells: `nix develop` for this repo (flake-parts module) and the
     # `devenv` CLI for other projects. Uses its own nixpkgs for cache hits.
     devenv.url = "github:cachix/devenv";

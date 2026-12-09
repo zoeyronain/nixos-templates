@@ -7,6 +7,8 @@
       curl
       unzip
       hyfetch
+      nix-output-monitor
+      mosh
       # Claude Code: plugin hooks run `node`, and `rtk` condenses command output.
       nodejs
       rtk
@@ -24,12 +26,17 @@
       settings.git_protocol = "https";
     };
 
+    # Shared by bash and zsh. nom wraps nix with a live build tree (nb/nd/ns).
     # nrs = rebuild and switch now; nrb = rebuild for the next boot (kernel, boot
-    # entries); nrp = pull the repo (fast-forward only). Run from anywhere; the checkout is ~/nixos-templates.
+    # entries), both through nom; nrp = pull the repo (fast-forward only). Run from
+    # anywhere; the checkout is ~/nixos-templates.
     programs.bash.enable = true;
     home.shellAliases = {
-      nrs = "sudo nixos-rebuild switch --flake ~/nixos-templates/desktop/nixos#desktop";
-      nrb = "sudo nixos-rebuild boot --flake ~/nixos-templates/desktop/nixos#desktop";
+      nb = "nom build";
+      nd = "nom develop";
+      ns = "nom shell";
+      nrs = "sudo nixos-rebuild switch --flake ~/nixos-templates/desktop/nixos#desktop --log-format internal-json -v |& nom --json";
+      nrb = "sudo nixos-rebuild boot --flake ~/nixos-templates/desktop/nixos#desktop --log-format internal-json -v |& nom --json";
       nrp = "git -C ~/nixos-templates pull --ff-only";
     };
   };

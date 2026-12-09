@@ -31,7 +31,6 @@ in {
       playerctl
       brightnessctl
       hyprpicker
-      nemo
       gnome-calculator
       btop
       xhost

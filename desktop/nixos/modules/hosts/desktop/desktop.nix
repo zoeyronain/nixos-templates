@@ -7,6 +7,7 @@
       secureboot
       desktop
       amdgpu
+      ryzen-smu
       nvidia
       vfio
       uhwmon
