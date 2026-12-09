@@ -53,7 +53,7 @@ warn() { printf '  ! %s\n' "$*" >&2; }
 if [ $# -gt 0 ]; then
   templates=("$@")
 else
-  mapfile -t templates < <(for d in */nixos/flake.nix; do echo "${d%%/*}"; done)
+  mapfile -t templates < <(for d in */nixos/flake.nix; do [ -e "${d%/flake.nix}/.retired" ] || echo "${d%%/*}"; done)
 fi
 
 token=""

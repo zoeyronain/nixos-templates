@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install a VM template (amp, fluxer, incus: the ones with modules/disk.nix) with
+# Install a VM template (amp, fluxer: the ones with modules/disk.nix) with
 # nixos-anywhere, with its age key already in place.
 #
 #   scripts/install-vm.sh <template> <installer-address> [/dev/disk/by-id/...]

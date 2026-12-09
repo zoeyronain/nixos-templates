@@ -58,6 +58,7 @@ echo "building ${main:0:12} (built: ${built:0:12})"
 hosts=() paths=() failed=()
 for d in */nixos; do
   [ -f "$d/flake.nix" ] || continue
+  [ -e "$d/.retired" ] && continue # no longer a host (see README)
   n=${d%/nixos}
   if nix build --out-link "$work/out/$n" \
       "./$d#nixosConfigurations.$n.config.system.build.toplevel" 2>"$work/out/$n.log"; then
@@ -82,7 +83,7 @@ fi
 
 # Pin each system on the cache as a profile, so its GC keeps them (14 days of
 # generations, nix.gc there).
-# VM hosts (amp, fluxer, incus) also get their kernel and modules pinned as profiles of
+# VM hosts (amp, fluxer) also get their kernel and modules pinned as profiles of
 # their own, <host>-kernel and <host>-kernel-modules: a custom kernel (amp's CachyOS LTO
 # build) takes long to rebuild, so this keeps it even if its system is removed from the
 # cache. The paths come from the built system's own `kernel` / `kernel-modules` links, so

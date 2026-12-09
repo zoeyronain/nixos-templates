@@ -9,7 +9,7 @@
 # Names: every <name>/nixos in this repo. Addresses: IP_<NAME> from
 # ~/projects/nixos-site/site-vars.sh (SITE_VARS). The comment on each entry is its
 # Proxmox VMID, read from pve with the deploy key (the guest named <name> tagged
-# `nixos` or `mcp-managed`); hosts not on pve (incus), or all of them when pve is
+# `nixos` or `mcp-managed`); hosts not on pve, or all of them when pve is
 # unreachable, get none.
 #
 # ~/.ssh/config needs `Include config.d/nixos` before its first Host block; the
@@ -49,6 +49,7 @@ generate() {
   echo
   local d name var ip
   for d in "$root"/*/nixos; do
+    [ -e "$d/.retired" ] && continue # no longer a host (see README)
     name=$(basename "$(dirname "$d")")
     var=IP_${name^^}
     var=${var//-/_}
