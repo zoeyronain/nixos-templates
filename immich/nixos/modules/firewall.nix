@@ -3,7 +3,7 @@
 # Ports open to everyone go in networking.firewall.allowedTCPPorts / allowedUDPPorts
 # as usual (the firewalld backend turns them into the zone `nixos-fw-default`). Ports
 # for particular sources only go in `firewall.allowFrom`, which becomes firewalld rich
-# rules in the same zone. SSH is one of those: reachable from the LAN only.
+# rules in the same zone. SSH (and mosh) are those: reachable from the LAN only.
 #
 # The firewalld backend ignores networking.firewall.extraCommands and
 # extraInputRules, so nothing may set extraInputRules (asserted below), and modules'
@@ -36,12 +36,13 @@ in {
             type = lib.types.str;
             description = "Source address or CIDR.";
           };
+          # A port number, or a range as a string such as "60000-61000".
           tcp = lib.mkOption {
-            type = lib.types.listOf lib.types.port;
+            type = lib.types.listOf (lib.types.either lib.types.port lib.types.str);
             default = [];
           };
           udp = lib.mkOption {
-            type = lib.types.listOf lib.types.port;
+            type = lib.types.listOf (lib.types.either lib.types.port lib.types.str);
             default = [];
           };
         };
@@ -59,10 +60,18 @@ in {
     # SSH from the LAN only (the deploy scripts, the admin machine and pve are on it;
     # comin needs no inbound access).
     services.openssh.openFirewall = false;
+    #
+    # Mosh rides on SSH (it logs in over SSH, then switches to UDP 60000-61000), so it is
+    # on wherever SSH is, and open to the same LAN only.
+    programs.mosh = lib.mkIf config.services.openssh.enable {
+      enable = true;
+      openFirewall = false;
+    };
     firewall.allowFrom = lib.mkIf config.services.openssh.enable [
       {
         source = site.lan.cidr;
         tcp = config.services.openssh.ports;
+        udp = ["60000-61000"];
       }
     ];
 

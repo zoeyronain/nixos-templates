@@ -22,7 +22,7 @@ This repository is **public**. Two things keep it safe to publish:
 | --- | --- |
 | `<name>/nixos/` | the host's flake (hosts/, modules/, home/, scripts/) |
 | `<name>/nixos/modules/gitops.nix` | comin + sops-nix wiring, identical in every template |
-| `<name>/nixos/modules/firewall.nix` | firewalld (nftables), identical in every template: `allowedTCPPorts`/`allowedUDPPorts` for everyone, `firewall.allowFrom` for given sources, SSH always |
+| `<name>/nixos/modules/firewall.nix` | firewalld (nftables), identical in every template: `allowedTCPPorts`/`allowedUDPPorts` for everyone, `firewall.allowFrom` for given sources, SSH and mosh (UDP 60000-61000) from the LAN always |
 | `<name>/nixos/modules/vector-agent.nix` | ships journald and log files to the log hub (Loki on `monitoring`, searched in Grafana, kept 14 days), identical in every template that has it: `logs.files` / `logs.dockerFiles` add paths |
 | `<name>/nixos/secrets/` | sops-encrypted files, linked to `/var/lib/secrets/<file>` on the host |
 | `scripts/age-keys.sh` | age keys in Vaultwarden + each host's `.sops.yaml` |
