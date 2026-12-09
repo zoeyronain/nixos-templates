@@ -6,6 +6,7 @@
       base
       desktop
       amdgpu
+      ryzen-smu
       nvidia
       vfio
       gaming

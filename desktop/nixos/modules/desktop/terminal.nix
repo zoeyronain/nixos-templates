@@ -1,11 +1,6 @@
 {
   flake.modules.homeManager.desktop = {
-    programs.kitty = {
-      enable = true;
-      font = {
-        name = "JetBrainsMono Nerd Font";
-        size = 11;
-      };
-    };
+    # Font comes from stylix (stylix.nix).
+    programs.kitty.enable = true;
   };
 }
