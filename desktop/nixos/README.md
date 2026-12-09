@@ -78,7 +78,7 @@ One-time setup:
 2. Two Hyprland sessions at the login screen (the greeter remembers the last one). The default
    `Hyprland` renders on the NVIDIA card only (`/dev/dri/dgpu`, LG on DP-5 and Samsung on
    DP-4). `Hyprland (iGPU, VM)` renders on the Radeon 610M only (`71:00.0`,
-   `vfio.igpuPciAddress`, `/dev/dri/igpu`; Samsung on HDMI-A-1, with GL/VA-API on Mesa) and
+   `vfio.igpuPciAddress`, `/dev/dri/igpu`; Samsung on HDMI-A-1, with GL/EGL/Vulkan/VA-API on Mesa) and
    leaves the NVIDIA card idle. **To play in the VM: log out, pick `Hyprland (iGPU, VM)`, then
    start the VM**; log out and pick `Hyprland` again afterwards. One GPU per session also
    stops the Samsung (cabled to both GPUs) from showing up twice. To run a host program on
@@ -122,8 +122,12 @@ One-time setup:
    Single devices can still be passed instead with `vfio.usbDevices` (a list of
    `vendor:product`, empty by default): they attach when the VM starts or the device is
    plugged in (`journalctl -u 'vfio-usb-attach@*'`), hubs are skipped.
-5. Start the VM; stop it and the card returns to the host. If the start fails with
-   "device busy", something still holds the card: `fuser -v /dev/nvidia*`.
+5. Start the VM; stop it and the card returns to the host. If the VM has the card
+   attached, the hook first stops Sunshine and nvidia-persistenced (both come back when
+   the VM stops). If anything else still has the card open, the start is refused and the
+   error lists each process: close those and start again. Without this check, libvirt
+   would try to unbind a busy card, which hangs the NVIDIA driver and libvirtd until a
+   reboot. GPU monitoring tools and widgets (`nvtop`, a bar's GPU temperature) count.
 
 ## Dev shell (devenv)
 
