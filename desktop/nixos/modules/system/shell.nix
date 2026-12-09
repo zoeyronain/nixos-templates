@@ -7,15 +7,65 @@ in {
     users.users.${username}.shell = pkgs.zsh;
   };
 
-  flake.modules.homeManager.base = {
+  flake.modules.homeManager.base = {pkgs, ...}: {
+    # The oh-my-zsh plugins above do the shell init for starship, zoxide and eza,
+    # so the Home Manager zsh integrations are off to avoid initialising twice.
+    # zsh-syntax-highlighting is the programs.zsh option below, not an omz plugin.
+    programs.starship = {
+      enable = true;
+      enableZshIntegration = false;
+    };
+    programs.zoxide = {
+      enable = true;
+      enableZshIntegration = false;
+    };
+    programs.eza = {
+      enable = true;
+      enableZshIntegration = false;
+      icons = "auto";
+      git = true;
+    };
+    programs.tmux.enable = true;
+    # `tldr` client (tealdeer); the omz tldr plugin needs the binary.
+    programs.tealdeer = {
+      enable = true;
+      settings.updates.auto_update = true;
+    };
+    # thefuck was removed from nixpkgs (broken on Python 3.12+); pay-respects is its successor.
+    programs.pay-respects = {
+      enable = true;
+      options = ["--alias" "fuck"];
+    };
+    home.packages = [pkgs.chroma]; # colorize plugin backend
+
     programs.zsh = {
       enable = true;
       autosuggestion.enable = true;
       syntaxHighlighting.enable = true;
       oh-my-zsh = {
         enable = true;
-        theme = "robbyrussell";
-        plugins = ["git" "sudo" "history" "direnv"];
+        theme = ""; # the prompt is starship
+        plugins = [
+          "git"
+          "history"
+          "direnv"
+          "per-directory-history"
+          "ssh"
+          "starship"
+          "sudo"
+          "systemd"
+          "systemadmin"
+          "tldr"
+          "tmux"
+          "vscode"
+          "zoxide"
+          "eza"
+          "gh"
+          "history-substring-search"
+          "branch"
+          "colorize"
+          "command-not-found"
+        ];
       };
       # Fetch banner on interactive shells.
       initContent = "command -v hyfetch >/dev/null && hyfetch";
