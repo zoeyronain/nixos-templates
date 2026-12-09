@@ -8,6 +8,7 @@
       unzip
       hyfetch
       nix-output-monitor
+      mosh
     ];
   };
 
