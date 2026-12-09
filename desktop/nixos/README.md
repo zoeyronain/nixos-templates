@@ -26,7 +26,7 @@ Aspects are merged by name, so only these exist:
 | Aspect | What's in it |
 |---|---|
 | `base` | nix settings, boot, CachyOS kernel, locale, networking, user, Home Manager, sops-nix, CLI tools |
-| `desktop` | Hyprland, Noctalia, greetd, Sunshine, PipeWire, fonts, kitty, Nautilus, Firefox, Vesktop, Telegram, Krita |
+| `desktop` | Hyprland, Noctalia, greetd, Sunshine, PipeWire, fonts, kitty, Nemo, Stylix (duskfox), Firefox, Vesktop (`sync-vesktop`), Telegram, Krita |
 | `nvidia` | NVIDIA open driver, VA-API, CUDA toolkit + cache |
 | `gaming` | Steam (Proton-GE, gamescope), gamemode, MangoHud, Prism Launcher, Lutris, protonup-rs |
 | `vfio` | GPU passthrough to a Windows VM: AMD IOMMU, vfio modules, libvirt + virt-manager, OVMF, swtpm |
@@ -238,9 +238,11 @@ nix flake check -L                                    # everything
 nix build .#checks.x86_64-linux.vm-test.driver && ./result/bin/nixos-test-driver --interactive
 ```
 
-The VM test checks: CachyOS kernel running; NetworkManager, greetd, Bluetooth, UPower and
-power-profiles-daemon up; NVIDIA open module, `nvidia-smi` and `nvcc` present; Hyprland
-session installed; Home Manager activated and linked `hyprland.lua`; every app on
+The VM test checks: CachyOS kernel running; NetworkManager and greetd up; the Bluetooth
+unit exists (UPower and power-profiles-daemon are started on demand); `nvcc` present (the
+test framework forces `modesetting`, so no NVIDIA driver); Hyprland session installed; zsh
+login shell with the CLI stack (mosh, nom, starship, zoxide, eza, tmux, tldr, mommy, bw,
+nix-locate) and its configs; Home Manager activated and linked `hyprland.lua`; every app on
 `zastra`'s PATH. It can't start Hyprland/Noctalia (no NVIDIA GPU in QEMU) or exercise btrfs.
 
 **On the Arch host**, the daemon must trust the extra caches or everything builds from
