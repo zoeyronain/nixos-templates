@@ -7,6 +7,7 @@
       curl
       unzip
       hyfetch
+      nix-output-monitor
     ];
   };
 
