@@ -1,8 +1,9 @@
 # Extra disks under /mnt, all lazy (automount) and nofail so boot never waits on them:
-#   /mnt/cachyos  the whole CachyOS btrfs (every subvolume, @home etc. as folders)
+#   /mnt/cachyos  the whole CachyOS btrfs (every subvolume, @home etc. as folders). The
+#                 only CachyOS mount: Waterfox and sync-vesktop read the home through it
+#                 as /mnt/cachyos/@home (desktop.cachyos.home, desktop/cachyos.nix).
 #   /mnt/hdd      the 8 TB data HDD
 #   /mnt/10tb     NFS share on the Proxmox host (address from the private site repo)
-# /mnt/cachyos-home (the @home subvolume alone, for the Waterfox profile) is in desktop.nix.
 {inputs, ...}: let
   site = import "${inputs.site}/site.nix";
   lazy = [
@@ -15,7 +16,11 @@
   ];
 in {
   configurations.nixos.desktop.module = {
-    fileSystems."/mnt/cachyos" = {
+    config,
+    lib,
+    ...
+  }: {
+    fileSystems."/mnt/cachyos" = lib.mkIf config.desktop.cachyos.present {
       device = "/dev/disk/by-uuid/25268a13-2c25-438e-affa-de1520eabc65";
       fsType = "btrfs";
       options = ["subvolid=5" "noatime" "compress=zstd:1"] ++ lazy;
