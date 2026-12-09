@@ -9,6 +9,7 @@
       hyfetch
       nix-output-monitor
       mosh
+      mommy
       # Claude Code: plugin hooks run `node`, and `rtk` condenses command output.
       nodejs
       rtk
@@ -17,6 +18,11 @@
 
   flake.modules.homeManager.base = {
     programs.git.enable = true;
+
+    # mommy's config, copied from the old desktop's ~/.config/mommy/config.sh.
+    xdg.configFile."mommy/config.sh".text = ''
+      MOMMY_SWEETIE="Puppy"
+    '';
 
     # GitHub CLI. Home Manager also makes it git's credential helper for github.com:
     # ~/.config/git/config is read-only, so `gh auth setup-git` can't add that itself.
