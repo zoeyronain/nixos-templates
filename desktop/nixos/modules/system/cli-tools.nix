@@ -7,6 +7,9 @@
       curl
       unzip
       hyfetch
+      # Claude Code: plugin hooks run `node`, and `rtk` condenses command output.
+      nodejs
+      rtk
     ];
   };
 
