@@ -44,15 +44,17 @@
 
     # Shared by bash and zsh. nom wraps nix with a live build tree (nb/nd/ns).
     # nrs = rebuild and switch now; nrb = rebuild for the next boot (kernel, boot
-    # entries), both through nom; nrp = pull the repo (fast-forward only). Run from
+    # entries), both through nom, building the flake host named like this machine
+    # (`desktop` on hardware, `qemu-igpu` in the VM: a `desktop` initrd has no virtio
+    # disk driver and the VM would not find its root); nrp = pull the repo (fast-forward only). Run from
     # anywhere; the checkout is ~/nixos-templates.
     programs.bash.enable = true;
     home.shellAliases = {
       nb = "nom build";
       nd = "nom develop";
       ns = "nom shell";
-      nrs = "sudo nixos-rebuild switch --flake ~/nixos-templates/desktop/nixos#desktop --log-format internal-json -v |& nom --json";
-      nrb = "sudo nixos-rebuild boot --flake ~/nixos-templates/desktop/nixos#desktop --log-format internal-json -v |& nom --json";
+      nrs = "sudo nixos-rebuild switch --flake ~/nixos-templates/desktop/nixos#$(hostname) --log-format internal-json -v |& nom --json";
+      nrb = "sudo nixos-rebuild boot --flake ~/nixos-templates/desktop/nixos#$(hostname) --log-format internal-json -v |& nom --json";
       nrp = "git -C ~/nixos-templates pull --ff-only";
     };
   };
