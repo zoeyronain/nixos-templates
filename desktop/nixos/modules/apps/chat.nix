@@ -6,20 +6,51 @@ in {
       pkgs.vesktop
       pkgs.telegram-desktop
 
-      # `sync-vesktop`: copy Vesktop's settings from the CachyOS install into this one.
-      # CachyOS's @home is mounted at /mnt/cachyos-home (hosts/desktop). Only the
-      # settings, themes and state are copied; caches, crash dumps and sessionData (the
-      # logged-in Electron session) are left alone. Close Vesktop first. Nothing is
-      # deleted here. `sync-vesktop -n` shows what would change without copying.
+      # `sync-vesktop`: copy Vesktop's settings AND login session from the CachyOS
+      # install into this one (CachyOS's @home is mounted at /mnt/cachyos-home).
+      #
+      # Built so the Waterfox mishap cannot repeat (two installs and app versions writing
+      # one live profile through a symlink, which reset the session):
+      #  - it COPIES, never links; the CachyOS side is only read, never written;
+      #  - it refuses if ~/.config/vesktop is a symlink (it must be a real directory
+      #    that belongs to this install) or if Vesktop is running here;
+      #  - before changing anything it backs up the current config to
+      #    ~/.config/vesktop.bak-<time> (caches left out); backups are never deleted;
+      #  - the session (sessionData) is replaced as a whole snapshot with rsync --delete,
+      #    so LevelDB/SQLite files from two different moments are never mixed. Caches
+      #    and the Electron lock files are neither copied nor removed;
+      #  - settings, themes and the two JSON files are copied without deleting anything.
+      # `sync-vesktop -n` is a dry run, `--no-session` copies only the settings.
+      # Caveat: Chromium encrypts cookies with a key held in the keyring; if this
+      # install's keyring differs, cookies may not decrypt and Discord asks you to sign
+      # in again (the login token itself is in Local Storage).
       (pkgs.writeShellApplication {
         name = "sync-vesktop";
-        runtimeInputs = [pkgs.rsync];
+        runtimeInputs = [pkgs.rsync pkgs.coreutils];
         text = ''
+          dry=() session=1
+          for arg in "$@"; do
+            case "$arg" in
+              -n|--dry-run) dry=(-n) ;;
+              --no-session) session=0 ;;
+              *) echo "usage: sync-vesktop [-n|--dry-run] [--no-session]" >&2; exit 2 ;;
+            esac
+          done
+
           src="''${CACHYOS_HOME:-/mnt/cachyos-home/${username}}/.config/vesktop"
           dst="$HOME/.config/vesktop"
+          # Never copied: caches (re-created) and Electron's lock files (per run).
+          caches=(--exclude='/Cache/' --exclude='/Code Cache/' --exclude='/GPUCache/'
+                  --exclude='/DawnWebGPUCache/' --exclude='/DawnGraphiteCache/'
+                  --exclude='/GPUPersistentCache/' --exclude='/arrpc-detectable-db.json'
+                  --exclude='Singleton*')
 
           if [ ! -d "$src" ]; then
             echo "error: $src not found (is /mnt/cachyos-home mounted? set CACHYOS_HOME)" >&2
+            exit 1
+          fi
+          if [ -L "$dst" ]; then
+            echo "error: $dst is a symlink; it must be a real directory of this install" >&2
             exit 1
           fi
           # Electron keeps SingletonLock -> "<host>-<pid>" while the app runs.
@@ -29,14 +60,31 @@ in {
             exit 1
           fi
 
+          if [ ''${#dry[@]} -eq 0 ] && [ -d "$dst" ]; then
+            bak="$dst.bak-$(date +%Y-%m-%d-%H%M%S)"
+            echo "backing up $dst -> $bak"
+            rsync -a --exclude='/sessionData/Cache/' --exclude='/sessionData/Code Cache/' \
+              --exclude='/sessionData/GPUCache/' --exclude='/Code Cache/' --exclude='/Crashpad/' \
+              "$dst/" "$bak/"
+          fi
           mkdir -p "$dst"
-          rsync -a --itemize-changes "$@" \
-            --include='/settings/***' \
-            --include='/themes/***' \
-            --include='/settings.json' \
-            --include='/state.json' \
-            --exclude='*' \
+
+          echo "== settings, themes, state (nothing deleted)"
+          rsync -a --itemize-changes "''${dry[@]}" \
+            --include='/settings/***' --include='/themes/***' \
+            --include='/settings.json' --include='/state.json' --exclude='*' \
             "$src/" "$dst/"
+
+          if [ "$session" = 1 ]; then
+            if [ -d "$src/sessionData" ]; then
+              echo "== session (replaced as one snapshot)"
+              mkdir -p "$dst/sessionData"
+              rsync -a --delete --itemize-changes "''${dry[@]}" "''${caches[@]}" \
+                "$src/sessionData/" "$dst/sessionData/"
+            else
+              echo "note: no sessionData in $src, session not copied" >&2
+            fi
+          fi
         '';
       })
     ];
