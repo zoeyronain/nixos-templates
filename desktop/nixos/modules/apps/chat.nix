@@ -1,13 +1,20 @@
-{config, ...}: let
-  inherit (config.my) username;
-in {
-  flake.modules.homeManager.desktop = {pkgs, ...}: {
-    home.packages = [
-      pkgs.vesktop
-      pkgs.telegram-desktop
-
+{
+  flake.modules.homeManager.desktop = {
+    lib,
+    osConfig,
+    pkgs,
+    ...
+  }: {
+    home.packages =
+      [
+        pkgs.vesktop
+        pkgs.telegram-desktop
+      ]
+      # Only while a CachyOS install exists to copy from (not with `standalone`).
+      ++ lib.optional osConfig.desktop.cachyos.present
       # `sync-vesktop`: copy Vesktop's settings AND login session from the CachyOS
-      # install into this one (CachyOS's @home is mounted at /mnt/cachyos-home).
+      # install into this one. It reads the CachyOS home through the one /mnt/cachyos mount
+      # (desktop.cachyos.home = /mnt/cachyos/@home/<user>), the same path Waterfox uses.
       #
       # Built so the Waterfox mishap cannot repeat (two installs and app versions writing
       # one live profile through a symlink, which reset the session):
@@ -37,7 +44,7 @@ in {
             esac
           done
 
-          src="''${CACHYOS_HOME:-/mnt/cachyos-home/${username}}/.config/vesktop"
+          src="''${CACHYOS_HOME:-${osConfig.desktop.cachyos.home}}/.config/vesktop"
           dst="$HOME/.config/vesktop"
           # Never copied: caches (re-created) and Electron's lock files (per run).
           caches=(--exclude='/Cache/' --exclude='/Code Cache/' --exclude='/GPUCache/'
@@ -46,7 +53,7 @@ in {
                   --exclude='Singleton*')
 
           if [ ! -d "$src" ]; then
-            echo "error: $src not found (is /mnt/cachyos-home mounted? set CACHYOS_HOME)" >&2
+            echo "error: $src not found (is /mnt/cachyos mounted? set CACHYOS_HOME)" >&2
             exit 1
           fi
           if [ -L "$dst" ]; then
@@ -86,7 +93,6 @@ in {
             fi
           fi
         '';
-      })
-    ];
+      });
   };
 }

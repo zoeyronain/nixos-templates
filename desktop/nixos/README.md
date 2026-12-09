@@ -189,11 +189,12 @@ SHA-256) and whose command line selects `gpu_unlock.targets=<vfio.dgpuPciAddress
    `nvidia-smi` is healthy. The normal entry stays available if anything is off.
 3. Set `gpuUnlock.pciAddress` if the card isn't at `0000:01:00.0` (`lspci -D`).
 
-## Secure Boot (shared with CachyOS)
+## Secure Boot
 
-lanzaboote signs NixOS's boot files with the sbctl keys CachyOS already uses, so
-Secure Boot stays on for both systems. The keys are not in this repo. Once, before the
-first rebuild with this change:
+**With CachyOS still installed** (`desktop.cachyos.present = true`, the dual-boot setup):
+lanzaboote signs NixOS's boot files with the sbctl keys CachyOS already uses, so Secure
+Boot stays on for both systems. The keys are not in this repo. Once, before the first
+rebuild with this change:
 
 1. Copy the keys: `sudo cp -a /mnt/cachyos/@/var/lib/sbctl /var/lib/` (the CachyOS
    root is mounted at `/mnt/cachyos`). Check `sudo ls /var/lib/sbctl/keys`.
@@ -203,6 +204,28 @@ first rebuild with this change:
    reachable (or be ready to switch Secure Boot off in the firmware).
 
 If the firmware ever drops the keys, re-enroll from CachyOS with `sbctl enroll-keys`.
+
+**Without CachyOS** (the `standalone` aspect, which this host imports): lanzaboote creates
+its own keys in `/var/lib/sbctl` on the first rebuild. Enroll them once:
+
+1. Put the firmware in Secure Boot **setup mode** (clear/delete the Platform Key in the
+   firmware menu; keep Secure Boot enabled).
+2. `sudo nixos-rebuild boot --flake .#desktop`, then `sudo sbctl verify`.
+3. `sudo sbctl enroll-keys --microsoft` (`--microsoft` keeps the vendor keys the NVIDIA
+   card's firmware needs to show anything at boot).
+4. Reboot; `bootctl status` should show Secure Boot enabled.
+
+Back up `/var/lib/sbctl` (it is the only copy of the keys).
+
+## Without CachyOS (`standalone`)
+
+The `standalone` aspect (`modules/system/standalone.nix`) configures the desktop as if the
+CachyOS install no longer exists: the `/mnt/cachyos` mount is gone, `~/.waterfox` is an
+ordinary directory (the profile lives in this home), `sync-vesktop` is not installed, and
+Secure Boot uses NixOS's own keys (above). It sets `desktop.cachyos.present = false`; take
+`standalone` out of the host's imports to go back to the dual-boot behaviour. It deletes
+nothing, so copy what you want (the Waterfox profile, Vesktop, ...) out of the CachyOS home
+**before** that disk goes; `sync-vesktop` can still do Vesktop while the mounts exist.
 
 ## Checks
 

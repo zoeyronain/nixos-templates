@@ -4,7 +4,7 @@
 # The flake is stuck on an old release (6.7.1.1 = Firefox 153.1), and a browser
 # refuses a profile last used by a newer one (CachyOS runs 6.7.9+). So the
 # version and tarball are pinned here. Bump both together (hash:
-# `nix store prefetch-file <url>`), and keep it >= what CachyOS runs.
+# `nix store prefetch-file <url>`), and keep it >= the version that last wrote the profile.
 {inputs, ...}: {
   flake.modules.homeManager.desktop = {pkgs, ...}: let
     version = "6.7.10";
@@ -18,11 +18,11 @@
         postFixup =
           (old.postFixup or "")
           + ''
-            # Refuse to start when ~/.waterfox does not resolve (the CachyOS home is not
-            # mounted, e.g. in the KVM test VM): Waterfox would otherwise create a fresh
+            # Refuse to start when ~/.waterfox does not resolve (a link into the CachyOS home
+            # that is not mounted, e.g. in the KVM test VM): Waterfox would otherwise create a fresh
             # profile through the dangling link, which is how the real one was lost.
             wrapProgram $out/bin/waterfox --set MOZ_LEGACY_PROFILES 1 \
-              --run 'if [ ! -d "$HOME/.waterfox/" ]; then echo "waterfox: ~/.waterfox does not resolve (CachyOS home not mounted); not starting" >&2; exit 1; fi'
+              --run 'if [ ! -d "$HOME/.waterfox/" ]; then echo "waterfox: ~/.waterfox does not resolve (link target not mounted); not starting" >&2; exit 1; fi'
           '';
         src = pkgs.fetchurl {
           url = "https://cdn.waterfox.com/waterfox/releases/${version}/Linux_x86_64/waterfox-${version}.tar.bz2";
