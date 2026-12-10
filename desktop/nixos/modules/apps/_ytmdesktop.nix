@@ -4,10 +4,8 @@
 {
   lib,
   stdenv,
-
   fetchFromGitHub,
   makeDesktopItem,
-
   copyDesktopItems,
   fetchPnpmDeps,
   makeWrapper,
@@ -15,13 +13,10 @@
   pnpm_12,
   pnpmConfigHook,
   zip,
-
   electron,
   commandLineArgs ? "",
-
   nix-update-script,
 }:
-
 stdenv.mkDerivation (finalAttrs: {
   pname = "ytmdesktop";
   version = "2.1.0";
@@ -34,7 +29,8 @@ stdenv.mkDerivation (finalAttrs: {
   };
 
   pnpmDeps = fetchPnpmDeps {
-    inherit (finalAttrs)
+    inherit
+      (finalAttrs)
       pname
       version
       src
@@ -90,36 +86,37 @@ stdenv.mkDerivation (finalAttrs: {
     runHook postBuild
   '';
 
-  installPhase = ''
-    runHook preInstall
-  ''
-  + lib.optionalString stdenv.hostPlatform.isLinux ''
+  installPhase =
+    ''
+      runHook preInstall
+    ''
+    + lib.optionalString stdenv.hostPlatform.isLinux ''
 
-    mkdir -p "$out"/share/ytmdesktop
-    cp -r out/*/{locales,resources{,.pak}} "$out"/share/ytmdesktop
+      mkdir -p "$out"/share/ytmdesktop
+      cp -r out/*/{locales,resources{,.pak}} "$out"/share/ytmdesktop
 
-    install -Dm644 src/assets/icons/ytmd.png "$out"/share/pixmaps/ytmdesktop.png
+      install -Dm644 src/assets/icons/ytmd.png "$out"/share/pixmaps/ytmdesktop.png
 
-    makeWrapper ${lib.getExe electron} "$out"/bin/ytmdesktop \
-      --add-flags "$out"/share/ytmdesktop/resources/app.asar \
-      --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--ozone-platform-hint=auto --enable-features=WaylandWindowDecorations --enable-wayland-ime=true}}" \
-      --add-flags ${lib.escapeShellArg commandLineArgs} \
-      --set-default ELECTRON_FORCE_IS_PACKAGED 1 \
-      --set-default ELECTRON_IS_DEV 0 \
-      --inherit-argv0
-  ''
-  + lib.optionalString stdenv.hostPlatform.isDarwin ''
-    mkdir -p $out/Applications
-    cp -r out/*/"YouTube Music Desktop App".app "$out"/Applications
+      makeWrapper ${lib.getExe electron} "$out"/bin/ytmdesktop \
+        --add-flags "$out"/share/ytmdesktop/resources/app.asar \
+        --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--ozone-platform-hint=auto --enable-features=WaylandWindowDecorations --enable-wayland-ime=true}}" \
+        --add-flags ${lib.escapeShellArg commandLineArgs} \
+        --set-default ELECTRON_FORCE_IS_PACKAGED 1 \
+        --set-default ELECTRON_IS_DEV 0 \
+        --inherit-argv0
+    ''
+    + lib.optionalString stdenv.hostPlatform.isDarwin ''
+      mkdir -p $out/Applications
+      cp -r out/*/"YouTube Music Desktop App".app "$out"/Applications
 
-    wrapProgram "$out"/Applications/"YouTube Music Desktop App".app/Contents/MacOS/youtube-music-desktop-app \
-      --add-flags ${lib.escapeShellArg commandLineArgs}
+      wrapProgram "$out"/Applications/"YouTube Music Desktop App".app/Contents/MacOS/youtube-music-desktop-app \
+        --add-flags ${lib.escapeShellArg commandLineArgs}
 
-    makeWrapper "$out"/Applications/"YouTube Music Desktop App".app/Contents/MacOS/youtube-music-desktop-app "$out"/bin/ytmdesktop
-  ''
-  + ''
-    runHook postInstall
-  '';
+      makeWrapper "$out"/Applications/"YouTube Music Desktop App".app/Contents/MacOS/youtube-music-desktop-app "$out"/bin/ytmdesktop
+    ''
+    + ''
+      runHook postInstall
+    '';
 
   desktopItems = [
     (makeDesktopItem {
@@ -128,7 +125,7 @@ stdenv.mkDerivation (finalAttrs: {
       icon = "ytmdesktop";
       name = "ytmdesktop";
       genericName = finalAttrs.meta.description;
-      mimeTypes = [ "x-scheme-handler/ytmd" ];
+      mimeTypes = ["x-scheme-handler/ytmd"];
       categories = [
         "AudioVideo"
         "Audio"
@@ -138,7 +135,7 @@ stdenv.mkDerivation (finalAttrs: {
     })
   ];
 
-  passthru.updateScript = nix-update-script { };
+  passthru.updateScript = nix-update-script {};
 
   meta = {
     changelog = "https://github.com/ytmdesktop/ytmdesktop/releases/tag/v${finalAttrs.version}";
@@ -147,7 +144,7 @@ stdenv.mkDerivation (finalAttrs: {
     homepage = "https://ytmdesktop.app/";
     license = lib.licenses.gpl3Only;
     mainProgram = "ytmdesktop";
-    maintainers = [ lib.maintainers.cjshearer ];
+    maintainers = [lib.maintainers.cjshearer];
     inherit (electron.meta) platforms;
   };
 })
