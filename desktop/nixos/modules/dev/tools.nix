@@ -1,6 +1,10 @@
 {
   flake.modules.homeManager.dev = {pkgs, ...}: {
     home.packages = with pkgs; [
+      # Firmware reverse engineering; uefitool also provides uefiextract and uefifind.
+      ghidra
+      ifrextractor-rs
+      uefitool
       python3
       termius
       unityhub
