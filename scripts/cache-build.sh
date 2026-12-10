@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build every host's system once per commit on main, put it in the LAN cache (the
+# Build every server host's system once per commit on main, put it in the LAN cache (the
 # `cache` CT, harmonia), then move the `built` branch to that commit. comin on the
 # hosts follows `built`, so they only see commits whose systems are already in the
 # cache and download instead of building (see cache/nixos/README.md).
@@ -60,6 +60,7 @@ for d in */nixos; do
   [ -f "$d/flake.nix" ] || continue
   [ -e "$d/.retired" ] && continue # no longer a host (see README)
   n=${d%/nixos}
+  [ "$n" = desktop ] && continue # not on comin: it builds for itself
   if nix build --out-link "$work/out/$n" \
       "./$d#nixosConfigurations.$n.config.system.build.toplevel" 2>"$work/out/$n.log"; then
     hosts+=("$n") paths+=("$(readlink -f "$work/out/$n")")
