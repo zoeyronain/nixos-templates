@@ -15,6 +15,9 @@ in {
       '';
     };
 
+    # rpc.mountd exits if etab doesn't exist yet (first start), and mounts then hang.
+    systemd.services.nfs-mountd.preStart = "touch /var/lib/nfs/etab";
+
     # Never create or serve the folder while the data disk isn't mounted.
     systemd.services.nfs-mountd.unitConfig.RequiresMountsFor = share;
     systemd.services.nfs-server.unitConfig.RequiresMountsFor = share;
