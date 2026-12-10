@@ -26,6 +26,7 @@
     "monitoring"
     "amp"
     "authentik"
+    "bookorbit"
     "bookstack"
     "cache"
     "dtrack"
