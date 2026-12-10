@@ -8,7 +8,7 @@
 # at that moment: run the desktop on the other GPU (see README, "Windows VM").
 #
 # The hook below stops nvidia-persistenced and Sunshine (they keep the card open)
-# while the VM runs, and refuses to start the VM if anything else still has the card
+# while the VM runs, closes OpenRGB and leftover D-Bus monitors, and refuses to start the VM if anything else still has the card
 # open: unbinding a busy card hangs the driver and libvirtd until a reboot.
 # Define the VM itself in virt-manager (README has the steps).
 {config, ...}: let
@@ -117,6 +117,28 @@ in {
                 while read -r pid; do echo "$pid $(cat "/proc/$pid/comm" 2>/dev/null)"; done
             }
 
+            # Close the programs that hold the card without needing it, so they don't
+            # block the VM: OpenRGB (it loads NVIDIA's library to look for lights on
+            # the card) and the phone-connect plugin's D-Bus monitors, which outlive
+            # the NVIDIA session.
+            close_idle_gpu_users() {
+              closed=()
+              while read -r pid comm; do
+                case "$comm $(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null)" in
+                  ".openrgb-wrappe "* | "gdbus gdbus monitor "*org.kde.kdeconnect*)
+                    kill "$pid" 2>/dev/null && closed+=("$pid")
+                    ;;
+                esac
+              done <<< "$(gpu_users)"
+              # Give them up to 5 seconds to exit.
+              for pid in "''${closed[@]}"; do
+                for _ in {1..50}; do
+                  [ -e "/proc/$pid" ] || break
+                  sleep 0.1
+                done
+              done
+            }
+
             case "$op" in
               prepare)
                 # The domain XML is on stdin. Without the card in it (e.g. while
@@ -127,6 +149,7 @@ in {
                   ${userctl} stop sunshine.service
                 fi
                 ${systemctl} stop nvidia-persistenced.service 2>/dev/null || true
+                close_idle_gpu_users
                 busy="$(gpu_users)"
                 if [ -n "$busy" ]; then
                   restore
