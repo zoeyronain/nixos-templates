@@ -4,14 +4,10 @@
     osConfig,
     pkgs,
     ...
-  }: {
-    home.packages =
-      [
-        pkgs.vesktop
-        pkgs.telegram-desktop
-      ]
-      # Only while a CachyOS install exists to copy from (not with `standalone`).
-      ++ lib.optional osConfig.desktop.cachyos.present
+  }: let
+    cachyos = osConfig.desktop.cachyos.present;
+
+    syncVesktop =
       # `sync-vesktop`: copy Vesktop's settings AND login session from the CachyOS
       # install into this one. It reads the CachyOS home through the one /mnt/cachyos mount
       # (desktop.cachyos.home = /mnt/cachyos/@home/<user>), the same path Waterfox uses.
@@ -31,7 +27,7 @@
       # Caveat: Chromium encrypts cookies with a key held in the keyring; if this
       # install's keyring differs, cookies may not decrypt and Discord asks you to sign
       # in again (the login token itself is in Local Storage).
-      (pkgs.writeShellApplication {
+      pkgs.writeShellApplication {
         name = "sync-vesktop";
         runtimeInputs = [pkgs.rsync pkgs.coreutils];
         text = ''
@@ -93,6 +89,29 @@
             fi
           fi
         '';
-      });
+      };
+  in {
+    home.packages =
+      [
+        pkgs.vesktop
+        pkgs.telegram-desktop
+      ]
+      # Only while a CachyOS install exists to copy from (not with `standalone`).
+      ++ lib.optional cachyos syncVesktop;
+
+    # Fresh install: pull Vesktop from CachyOS once, at the first activation, before
+    # Vesktop's first start creates an empty config of its own (which is what happened:
+    # nothing ran sync-vesktop). Only while ~/.config/vesktop does not exist, so a config
+    # that belongs to this install is never touched; later syncs are `sync-vesktop` by
+    # hand. A failure (CachyOS disk missing, ...) only warns, activation goes on.
+    home.activation.vesktopFirstSync = lib.mkIf cachyos (lib.hm.dag.entryAfter ["linkGeneration"] ''
+      if [ ! -e "$HOME/.config/vesktop" ]; then
+        if [ -n "''${DRY_RUN:-}" ]; then
+          echo "would run sync-vesktop (no ~/.config/vesktop yet)"
+        else
+          ${lib.getExe syncVesktop} || echo "warning: sync-vesktop failed, run it by hand" >&2
+        fi
+      fi
+    '');
   };
 }
