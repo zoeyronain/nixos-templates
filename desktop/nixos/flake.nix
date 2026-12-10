@@ -54,6 +54,12 @@
 
     oh-my-pi.url = "github:can1357/oh-my-pi";
 
+    # Proton-CachyOS as a Steam compatibility tool (see modules/gaming/steam.nix).
+    proton-cachyos = {
+      url = "github:Daaboulex/proton-cachyos-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Encrypted secrets, decrypted at activation (NixOS) / login (Home Manager).
     sops-nix = {
       url = "github:Mic92/sops-nix";
