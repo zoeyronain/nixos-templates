@@ -1111,11 +1111,11 @@
     "site": {
       "flake": false,
       "locked": {
-        "lastModified": 1796902563,
-        "narHash": "sha256-SkLW0UeaaepDvkrOstcM4uxAqf9SNi4QelqYHvyRHlM=",
+        "lastModified": 1796933576,
+        "narHash": "sha256-UTd2cC2tSg2ez4gm+KuVHQBpLpiyVNlDTfkL7pxpwIU=",
         "owner": "zoeyronain",
         "repo": "nixos-site",
-        "rev": "dde9eb19c783641189a980cdaeb0df07b7cd8d89",
+        "rev": "4775a3c50556973161b98f8fa6424a5501712cd4",
         "type": "github"
       },
       "original": {
