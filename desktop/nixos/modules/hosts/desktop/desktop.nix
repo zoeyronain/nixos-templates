@@ -3,11 +3,7 @@
 {config, ...}: let
   aspects = config.flake.modules.nixos;
 in {
-  configurations.nixos.desktop.module = {
-    config,
-    lib,
-    ...
-  }: {
+  configurations.nixos.desktop.module = _: {
     imports = with aspects; [
       base
       secureboot
