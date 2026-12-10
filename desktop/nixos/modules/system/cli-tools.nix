@@ -1,4 +1,6 @@
-{
+{inputs, ...}: let
+  site = import "${inputs.site}/site.nix";
+in {
   flake.modules.nixos.base = {pkgs, ...}: {
     environment.systemPackages = with pkgs; [
       git
@@ -18,7 +20,11 @@
   };
 
   flake.modules.homeManager.base = {lib, ...}: {
-    programs.git.enable = true;
+    programs.git = {
+      enable = true;
+      # Author from the private site repo, to keep it out of this public one.
+      settings.user = {inherit (site.git) name email;};
+    };
 
     # mommy's config, copied from the old desktop's ~/.config/mommy/config.sh.
     xdg.configFile."mommy/config.sh".text = ''
