@@ -47,6 +47,7 @@ in {
       opencode # opencode-companion
       pbpctrl # pixel-buds
       sshfs # phone-connect
+      glib # phone-connect (gdbus)
       tmuxp # tmux-provider
     ];
 
