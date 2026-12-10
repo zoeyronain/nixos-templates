@@ -9,6 +9,18 @@
   flake.modules.homeManager.desktop = {pkgs, ...}: let
     version = "6.7.10";
   in {
+    # Default browser: web links, html files and the browser handlers (xdg-open, xdg-settings).
+    xdg.mimeApps = {
+      enable = true;
+      defaultApplications = {
+        "text/html" = "waterfox.desktop";
+        "x-scheme-handler/http" = "waterfox.desktop";
+        "x-scheme-handler/https" = "waterfox.desktop";
+        "x-scheme-handler/about" = "waterfox.desktop";
+        "x-scheme-handler/unknown" = "waterfox.desktop";
+      };
+    };
+
     home.packages = [
       (inputs.waterfox.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
         inherit version;
