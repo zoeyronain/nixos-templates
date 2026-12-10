@@ -15,6 +15,9 @@ in {
       useGlobalPkgs = true;
       useUserPackages = true;
       backupFileExtension = "hm-bak";
+      # A second clash on the same file (e.g. gtk.css rewritten by a theme tool) would
+      # otherwise fail the whole home-manager service because `.hm-bak` already exists.
+      overwriteBackup = true;
       users.${username} = {};
     };
   };
