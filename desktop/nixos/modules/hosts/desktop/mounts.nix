@@ -1,6 +1,6 @@
-# Extra disks under /mnt, all nofail so boot never waits on them. /mnt/cachyos is lazy
-# (automount); the other two mount at boot, because a file manager that sees the
-# automount placeholder first treats the folder as read-only:
+# Extra disks under /mnt, mounted at boot, all nofail so boot never waits on them. Not
+# automounts: a file manager that sees the placeholder first treats the folder as
+# read-only, and an NFS export needs the real filesystem:
 #   /mnt/cachyos  the whole CachyOS btrfs (every subvolume, @home etc. as folders). The
 #                 only CachyOS mount: Waterfox and sync-vesktop read the home through it
 #                 as /mnt/cachyos/@home (desktop.cachyos.home, desktop/cachyos.nix).
@@ -13,13 +13,6 @@
     "x-systemd.device-timeout=5s"
     "x-systemd.mount-timeout=5s"
   ];
-  lazy =
-    optional
-    ++ [
-      "noauto"
-      "x-systemd.automount"
-      "x-systemd.idle-timeout=600"
-    ];
 in {
   configurations.nixos.desktop.module = {
     config,
@@ -29,7 +22,7 @@ in {
     fileSystems."/mnt/cachyos" = lib.mkIf config.desktop.cachyos.present {
       device = "/dev/disk/by-uuid/25268a13-2c25-438e-affa-de1520eabc65";
       fsType = "btrfs";
-      options = ["subvolid=5" "noatime" "compress=zstd:1"] ++ lazy;
+      options = ["subvolid=5" "noatime" "compress=zstd:1"] ++ optional;
     };
 
     fileSystems."/mnt/hdd" = {
