@@ -245,6 +245,13 @@ already pick the host from `hostname`. Two things go wrong otherwise:
   run `sudo nix-env -p /nix/var/nix/profiles/system --delete-generations <old numbers>`
   and `sudo nixos-rebuild boot --flake ~/nixos-templates/desktop/nixos#qemu-igpu`; stale
   UKIs in `/boot/EFI/Linux` can be removed by hand once the menu looks right.
+- The VM's SSH host key is not a sops recipient (`.sops.yaml` has the admin and desktop
+  keys only), so it cannot decrypt `secrets/github-token` and `nix` there has no token for
+  the private `site` input. Any new `site` rev then fails with `unable to download ...
+  nixos-site/archive/<rev>.tar.gz: HTTP error 404` (revs already in the store still work).
+  Pass your `gh` login for the build, run as yourself so the build sees it:
+  `env NIX_CONFIG="access-tokens = github.com=$(gh auth token)" nixos-rebuild switch --flake ~/nixos-templates/desktop/nixos#qemu-igpu --sudo`
+  (same with `nix flake update site`). Do not add the VM key to `.sops.yaml` just for this.
 
 ## Checks
 
