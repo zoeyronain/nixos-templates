@@ -1,4 +1,6 @@
-# Extra disks under /mnt, all lazy (automount) and nofail so boot never waits on them:
+# Extra disks under /mnt, all nofail so boot never waits on them. /mnt/cachyos is lazy
+# (automount); the other two mount at boot, because a file manager that sees the
+# automount placeholder first treats the folder as read-only:
 #   /mnt/cachyos  the whole CachyOS btrfs (every subvolume, @home etc. as folders). The
 #                 only CachyOS mount: Waterfox and sync-vesktop read the home through it
 #                 as /mnt/cachyos/@home (desktop.cachyos.home, desktop/cachyos.nix).
@@ -6,14 +8,18 @@
 #   /mnt/10tb     NFS share on the Proxmox host (address from the private site repo)
 {inputs, ...}: let
   site = import "${inputs.site}/site.nix";
-  lazy = [
-    "noauto"
+  optional = [
     "nofail"
-    "x-systemd.automount"
-    "x-systemd.idle-timeout=600"
     "x-systemd.device-timeout=5s"
     "x-systemd.mount-timeout=5s"
   ];
+  lazy =
+    optional
+    ++ [
+      "noauto"
+      "x-systemd.automount"
+      "x-systemd.idle-timeout=600"
+    ];
 in {
   configurations.nixos.desktop.module = {
     config,
@@ -29,7 +35,7 @@ in {
     fileSystems."/mnt/hdd" = {
       device = "/dev/disk/by-uuid/5af890b7-618e-4f99-a780-1d3fffdff3a1";
       fsType = "ext4";
-      options = lazy;
+      options = optional;
     };
 
     fileSystems."/mnt/10tb" = {
@@ -41,7 +47,7 @@ in {
           "timeo=900"
           "retrans=5"
         ]
-        ++ lazy;
+        ++ optional;
     };
   };
 }
