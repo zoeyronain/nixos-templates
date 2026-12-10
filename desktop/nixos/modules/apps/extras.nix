@@ -54,7 +54,7 @@
 
     home.packages = with pkgs; [
       bitwarden-desktop
-      ytmdesktop
+      (pkgs.callPackage ./_ytmdesktop.nix {})
       openlinkhub
     ];
 
