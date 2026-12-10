@@ -35,7 +35,7 @@ in {
     fileSystems."/mnt/hdd" = {
       device = "/dev/disk/by-uuid/5af890b7-618e-4f99-a780-1d3fffdff3a1";
       fsType = "ext4";
-      options = optional;
+      options = ["noatime"] ++ optional;
     };
 
     fileSystems."/mnt/10tb" = {
@@ -44,6 +44,8 @@ in {
       options =
         [
           "_netdev"
+          "noatime"
+          "nconnect=4" # four TCP connections for parallel transfers
           "timeo=900"
           "retrans=5"
         ]
