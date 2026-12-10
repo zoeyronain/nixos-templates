@@ -34,3 +34,8 @@ Aliases: `bsl` (service logs), `bsr` (restart PHP-FPM), `bsh` (HTTP status of /l
 Application errors: `/var/lib/bookstack/storage/logs/laravel.log`.
 `sudo systemctl restart bookstack-setup` reruns the maintenance steps (clear caches,
 migrate, rebuild caches) without a deploy.
+
+## API
+`../../scripts/bookstack-api.sh` calls the API on this host with the token in
+`secrets/bookstack-api-token`; how to create it is at the top of the script. The
+homelab docs are synced into BookStack through it, from the private docs repo.
