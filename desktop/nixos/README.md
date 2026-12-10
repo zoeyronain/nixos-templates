@@ -30,7 +30,7 @@ Aspects are merged by name, so only these exist:
 | `nvidia` | NVIDIA open driver, VA-API, CUDA toolkit + cache |
 | `gaming` | Steam (Proton-GE, Proton-CachyOS, gamescope), gamemode, MangoHud, Prism Launcher, Lutris, protonup-rs, Moonlight |
 | `vfio` | GPU passthrough to a Windows VM: AMD IOMMU, vfio modules, libvirt + virt-manager, OVMF, swtpm |
-| `dev` | VS Code, Claude Code, oh-my-pi, Python 3, Termius, Unity Hub, devenv + direnv, authentik Agent (SSH with the authentik account; run `ak config setup` once) |
+| `dev` | VS Code, Claude Code, oh-my-pi, Python 3, Amazon Corretto 17/21/25 (25 is `java`; all under `~/.jdks`), Termius, Unity Hub, devenv + direnv, authentik Agent (SSH with the authentik account; run `ak config setup` once) |
 
 ### The helpers in `modules/lib/`
 
