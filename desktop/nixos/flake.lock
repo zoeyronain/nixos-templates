@@ -983,11 +983,11 @@
     "site": {
       "flake": false,
       "locked": {
-        "lastModified": 1796720354,
-        "narHash": "sha256-biPE0/+WIBCeEVB6b9LN4ekL0QzFe141DcX1j4VTC3U=",
+        "lastModified": 1796862532,
+        "narHash": "sha256-6S1Z4UWbwJbcZ7G/L6AWP8GiV6rHR7vWWL/TN65AjJU=",
         "owner": "zoeyronain",
         "repo": "nixos-site",
-        "rev": "df08fba424c12fc5494d2b009580b9074c86e576",
+        "rev": "0f48842ecc8a989781b4392daee0fe0e1bcecb94",
         "type": "github"
       },
       "original": {
