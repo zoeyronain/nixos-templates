@@ -107,7 +107,8 @@
       '';
     };
   in {
-    home.packages = [bwunlock bwlock bwSessionExec];
+    # libsecret: `secret-tool`, to store the master passwords in the keyring once.
+    home.packages = [bwunlock bwlock bwSessionExec pkgs.libsecret];
 
     # Noctalia merges every *.toml in ~/.config/noctalia/; the main config.toml (from
     # the site repo) has no [hooks] table of its own.
