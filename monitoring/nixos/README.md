@@ -44,3 +44,8 @@ Each service stays inactive until its file exists.
 Build `.#nixosConfigurations.monitoring.config.system.build.tarball` and upload it as a fresh
 template. Create the CT (unprivileged, nesting=1), `rsync` this flake into `/etc/nixos`, then stop
 the old CTs and run `./scripts/migrate-monitoring.sh 803`.
+
+## authentik Agent
+
+SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+[thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.

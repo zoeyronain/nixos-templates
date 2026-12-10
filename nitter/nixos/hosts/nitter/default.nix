@@ -9,6 +9,7 @@
     ../../modules/firewall.nix
     ../../modules/vector-agent.nix
     ../../modules/node-exporter.nix
+    ../../modules/authentik-agent.nix
   ];
 
   networking.hostName = "nitter";

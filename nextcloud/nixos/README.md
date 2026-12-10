@@ -37,3 +37,8 @@ Nextcloud indexes into Elasticsearch 9.5 on **CT 819** (<elasticsearch-ip>:9200,
 - ClamAV and `files_antivirus`, dropped on purpose.
 - The `ak-sysd` (authentik) and Fleet `orbit` host agents.
 - The app store: apps come from `nextcloud35Packages.apps`. To add one, edit `extraApps`.
+
+## authentik Agent
+
+SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+[thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.

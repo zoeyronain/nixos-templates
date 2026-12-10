@@ -45,3 +45,8 @@ file with `nim_lk` and set `lockFile`.
 ## Rollback
 `pct shutdown 810`, then `pct start 109`, `pct set 109 --onboot 1`, and
 `pct exec 109 -- systemctl enable --now nitter`. CT 109 still has .210.
+
+## authentik Agent
+
+SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+[thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.
