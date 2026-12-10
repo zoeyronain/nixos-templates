@@ -28,9 +28,9 @@ Aspects are merged by name, so only these exist:
 | `base` | nix settings, boot, CachyOS kernel, locale, networking, user, Home Manager, sops-nix, CLI tools |
 | `desktop` | Hyprland, Noctalia, greetd, Sunshine, PipeWire, fonts, kitty, Nemo, Stylix (duskfox), Firefox, Vesktop (`sync-vesktop`), Telegram, Krita |
 | `nvidia` | NVIDIA open driver, VA-API, CUDA toolkit + cache |
-| `gaming` | Steam (Proton-GE, gamescope), gamemode, MangoHud, Prism Launcher, Lutris, protonup-rs, Moonlight |
+| `gaming` | Steam (Proton-GE, Proton-CachyOS, gamescope), gamemode, MangoHud, Prism Launcher, Lutris, protonup-rs, Moonlight |
 | `vfio` | GPU passthrough to a Windows VM: AMD IOMMU, vfio modules, libvirt + virt-manager, OVMF, swtpm |
-| `dev` | VS Code, Antigravity, Claude Code, oh-my-pi, Python 3, Termius, Unity Hub, devenv + direnv |
+| `dev` | VS Code, Antigravity, Claude Code, oh-my-pi, Python 3, Termius, Unity Hub, devenv + direnv, authentik Agent (SSH with the authentik account; run `ak config setup` once) |
 
 ### The helpers in `modules/lib/`
 
