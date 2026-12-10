@@ -13,9 +13,22 @@ Proxmox LXC 824 on `<bookorbit-ip>`, using the nixpkgs package and module.
 
 Aliases on the host: `bol` (logs), `bor` (restart), `boh` (HTTP check).
 
+## Forgotten password
+
+BookOrbit can only e-mail a reset link when mail is set up in the app. Without it, run
+`bookorbit/nixos/scripts/reset-password-link.sh` in your own terminal and open the link.
+Passwords need 8 characters with upper case, lower case and a digit.
+
+## Library
+
+- After adding or moving files in the NAS folder, press **Scan**. Books whose files are
+  gone are marked missing; delete those entries in the app.
+- Files that only existed inside the old container are in `from-bookorbit/`.
+
 ## Migration from the Debian CT 175
 
-From the repo root, with nixos-site's `bookorbit` address merged:
+Done on 2026-12-10; kept for reference. From the repo root, with nixos-site's `bookorbit`
+address merged:
 
 1. `scripts/age-keys.sh bookorbit` (needs the vault unlocked).
 2. `bookorbit/nixos/scripts/migrate-bookorbit.sh secrets`, then commit `.sops.yaml` and
