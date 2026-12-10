@@ -1,0 +1,32 @@
+--- a/src/backend/Backend.cpp	2026-12-10 04:37:34.061016963 -0600
++++ b/src/backend/Backend.cpp	2026-12-10 04:37:34.071567571 -0600
+@@ -1,4 +1,6 @@
+ #include <aquamarine/backend/Backend.hpp>
++#include <hyprutils/string/VarList.hpp>
++#include <filesystem>
+ #include <aquamarine/backend/Wayland.hpp>
+ #include <aquamarine/backend/Headless.hpp>
+ #include <aquamarine/backend/DRM.hpp>
+@@ -305,6 +307,22 @@
+ }
+ 
+ void Aquamarine::CBackend::onNewGpu(std::string path) {
++    // AQ_DRM_DEVICES also applies to GPUs that appear later, e.g. one handed back by a VM.
++    if (const auto explicitGpus = getenv("AQ_DRM_DEVICES")) {
++        Hyprutils::String::CVarList devices(explicitGpus, 0, ':', true);
++        bool                        listed = false;
++        for (auto const& d : devices) {
++            std::error_code ec;
++            const auto      canonical = std::filesystem::canonical(d, ec);
++            listed                    = listed || (!ec && canonical == path);
++        }
++
++        if (!listed) {
++            log(AQ_LOG_DEBUG, std::format("drm: Ignoring new GPU {}, not in AQ_DRM_DEVICES", path));
++            return;
++        }
++    }
++
+     const auto primary    = std::ranges::find_if(implementations, [](SP<IBackendImplementation> value) { return value->type() == Aquamarine::AQ_BACKEND_DRM; });
+     const auto primaryDrm = primary != implementations.end() ? ((Aquamarine::CDRMBackend*)(*primary).get())->self.lock() : nullptr;
+ 

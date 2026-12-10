@@ -54,6 +54,17 @@ in {
     };
 
     config = {
+      # Hyprland's backend (aquamarine) honors AQ_DRM_DEVICES only at startup: when the
+      # VM hands the NVIDIA card back, the iGPU session would open it again and the next
+      # VM start would be refused. The patch applies the list to hotplugged GPUs too.
+      nixpkgs.overlays = [
+        (_: prev: {
+          aquamarine = prev.aquamarine.overrideAttrs (old: {
+            patches = (old.patches or []) ++ [./_aquamarine-hotplug.patch];
+          });
+        })
+      ];
+
       # IOMMU on, passthrough mode for host devices (less overhead).
       boot.kernelParams = [
         "amd_iommu=on"
