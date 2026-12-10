@@ -28,13 +28,11 @@
       ln -sfn "$app/static" static
       ln -sfn "$app/web" web
       [ -e database ] || { cp -r "$app/database" database; chmod -R u+w database; }
-      # Set enableHwmon, keeping whatever else is in config.json (OpenLinkHub fills in
-      # the missing defaults itself on start).
-      if [ -e config.json ]; then
-        ${pkgs.jq}/bin/jq '.enableHwmon = true' config.json > config.json.new
-      else
-        echo '{"enableHwmon": true}' > config.json.new
-      fi
+      # Set enableHwmon, keeping whatever else is in config.json. OpenLinkHub fills in
+      # most missing settings itself, but not the web UI's: without them it logs "REST
+      # server is disabled" and exits. Those are only added where absent.
+      [ -s config.json ] || echo '{}' > config.json
+      ${pkgs.jq}/bin/jq '{listenPort: 27003, listenAddress: "127.0.0.1", frontend: true} + . | .enableHwmon = true' config.json > config.json.new
       mv config.json.new config.json
     '';
   in {
