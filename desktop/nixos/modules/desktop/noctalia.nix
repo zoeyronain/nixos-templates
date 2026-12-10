@@ -4,7 +4,7 @@
   site = import "${inputs.site}/site.nix";
   noctaliaDir = "${inputs.site}/${site.paths.desktop_noctalia}";
 in {
-  flake.modules.nixos.desktop = {
+  flake.modules.nixos.desktop = {pkgs, ...}: {
     # Backends for Noctalia's Wi-Fi, Bluetooth, power-profile and battery widgets.
     networking.networkmanager.enable = true;
     hardware.bluetooth = {
@@ -13,6 +13,8 @@ in {
     };
     services.power-profiles-daemon.enable = true;
     services.upower.enable = true;
+    # Lets the headsetcontrol plugin reach the headset without root.
+    services.udev.packages = [pkgs.headsetcontrol];
 
     nix.settings = {
       extra-substituters = ["https://noctalia.cachix.org"];
@@ -25,9 +27,32 @@ in {
   flake.modules.homeManager.desktop = {pkgs, ...}: {
     imports = [inputs.noctalia.homeModules.default];
 
-    # The "Hyprland Settings" plugin (installed from Noctalia's plugin manager) checks
-    # its config with `luac -p`; it needs the Lua version Hyprland is built against.
-    home.packages = [pkgs.lua5_5];
+    home.packages = with pkgs; [
+      # The "Hyprland Settings" plugin checks its config with `luac -p`; it needs the
+      # Lua version Hyprland is built against.
+      lua5_5
+      # Programs the enabled Noctalia plugins call (the list is in config.toml).
+      alacritty # agy
+      codex # headroom
+      fzf # file-search
+      jq # file-search
+      ncdu # file-search
+      gtk3 # spotify (gtk-launch)
+      libnotify # spotify (notify-send)
+      spotify-player # spotify
+      python3Packages.syncedlyrics # spotify-lyrics
+      headsetcontrol
+      herdr
+      linux-wallpaperengine # w-engine
+      opencode # opencode-companion
+      pbpctrl # pixel-buds
+      sshfs # phone-connect
+      tmuxp # tmux-provider
+    ];
+
+    # Local plugins, not in any Noctalia plugin source.
+    xdg.dataFile."noctalia/plugins/ram-temps".source = "${noctaliaDir}/plugins/ram-temps";
+    xdg.dataFile."noctalia/plugins/openlinkhub-fans".source = "${noctaliaDir}/plugins/openlinkhub-fans";
 
     programs.noctalia = {
       enable = true;

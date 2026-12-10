@@ -48,6 +48,13 @@ in {
       touch "$HOME/.config/hypr/hyprland-settings.lua"
     '';
 
+    # Screen sharing: apps may reuse an earlier "share this" choice without asking again.
+    xdg.configFile."hypr/xdph.conf".text = ''
+      screencopy {
+          allow_token_by_default = true
+      }
+    '';
+
     xdg.configFile."hypr/hyprland.lua".source = "${hyprDir}/hyprland.lua";
     xdg.configFile."hypr/config" = {
       source = "${hyprDir}/config";
