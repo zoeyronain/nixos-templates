@@ -20,8 +20,8 @@ in {
       };
     };
 
-    # Unlock gnome-keyring with the login password, so Electron apps (Antigravity,
-    # Bitwarden, ...) can read the secrets they keep in it. Needs a typed password.
+    # Unlock gnome-keyring with the login password, so Electron apps (Bitwarden,
+    # ...) can read the secrets they keep in it. Needs a typed password.
     security.pam.services.greetd.enableGnomeKeyring = true;
   };
 }
