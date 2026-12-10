@@ -8,8 +8,19 @@
 # temperatures and fan/pump speeds show up in `sensors` through the uhwmon module.
 {
   flake.modules.nixos.desktop = {pkgs, ...}: {
-    # The package ships the udev rules that let it talk to the Corsair devices.
-    services.udev.packages = [pkgs.openlinkhub];
+    # Let OpenLinkHub talk to the Corsair devices. The package's udev rules give them
+    # to an "openlinkhub" user, which doesn't exist when it runs as a user service, so
+    # grant the logged-in user access instead. The file must sort before
+    # 73-seat-late.rules, which is what applies "uaccess". The uinput line is dropped:
+    # uinput access is already set up elsewhere.
+    services.udev.packages = [
+      (pkgs.runCommand "openlinkhub-udev-rules" {} ''
+        mkdir -p $out/lib/udev/rules.d
+        sed -e '/KERNEL=="uinput"/d' -e 's/OWNER="openlinkhub"/TAG+="uaccess"/' \
+          ${pkgs.openlinkhub}/etc/udev/rules.d/99-openlinkhub.rules \
+          > $out/lib/udev/rules.d/60-openlinkhub.rules
+      '')
+    ];
 
     # Mouse DPI/buttons (Logitech G903 etc.): ratbagd talks to the mouse, Piper is the
     # GUI. The DPI is stored in the mouse, so it also applies in Windows and the VM.
