@@ -2,13 +2,12 @@
 # Pair at https://<host>:47990 (first visit sets the web UI login), then add
 # the host in Moonlight and enter the PIN it shows.
 #
-# The service is a systemd user unit tied to graphical-session.target, which a
-# greeter-launched Hyprland never reaches, so hypr/config/autostart.lua starts
-# it once the session environment is exported to systemd.
+# It does not start on its own; run `systemctl --user start sunshine` when needed.
 {config, ...}: {
   flake.modules.nixos.desktop = {
     services.sunshine = {
       enable = true;
+      autoStart = false;
       # KMS capture: grabs the whole output on amdgpu and NVIDIA alike,
       # without going through the screencast portal.
       capSysAdmin = true;
