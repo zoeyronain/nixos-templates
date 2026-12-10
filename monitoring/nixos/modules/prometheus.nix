@@ -16,6 +16,7 @@
   nodeHosts = [
     "amp"
     "authentik"
+    "bookorbit"
     "bookstack"
     "cache"
     "dtrack"
