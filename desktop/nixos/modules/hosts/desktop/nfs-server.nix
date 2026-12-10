@@ -1,6 +1,8 @@
 # NFS server: /mnt/hdd/proxmox for the Proxmox host, and only for it (export and
 # firewall). NFSv4 only needs port 2049. no_root_squash because Proxmox writes its
-# storage as root and unprivileged containers need their own owners kept.
+# storage as root and unprivileged containers need their own owners kept. async for
+# speed (about twice the write rate, far faster small files): a crash or power cut here
+# can lose writes Proxmox was told were saved.
 {inputs, ...}: let
   site = import "${inputs.site}/site.nix";
   share = "/mnt/hdd/proxmox";
@@ -11,7 +13,7 @@ in {
       enable = true;
       createMountPoints = true;
       exports = ''
-        ${share} ${site.ip.pve}(rw,sync,no_subtree_check,no_root_squash)
+        ${share} ${site.ip.pve}(rw,async,no_subtree_check,no_root_squash)
       '';
     };
 
