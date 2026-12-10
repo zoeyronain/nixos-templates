@@ -4,6 +4,7 @@
       prismlauncher
       lutris
       protonup-rs
+      moonlight-qt
     ];
   };
 }
