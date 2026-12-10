@@ -148,7 +148,8 @@ Until that file exists, sops-nix is inert and everything builds without it.
    `~/.config/sops/age/keys.txt`) and the desktop's own key (`&host`). Both private
    keys are kept in Vaultwarden (`nixos-age/admin`, `nixos-age/desktop`).
 2. The desktop's private key must be at `/var/lib/sops-nix/key.txt` on the machine (copy
-   it in at install, mode 600, owned by root) so secrets decrypt on first boot. After
+   it in at install, mode 600, owned by root) so secrets decrypt on first boot; nothing
+   generates it, so a missing key is an activation error, not a silent new key. After
    changing recipients, run `sops updatekeys` on every file in `secrets/`.
 3. `sops secrets/secrets.yaml` to create/edit, then `git add secrets/secrets.yaml`.
 4. Declare secrets in the feature that uses them:
