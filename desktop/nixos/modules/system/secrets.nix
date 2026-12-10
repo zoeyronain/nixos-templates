@@ -4,7 +4,8 @@
 # Until that file exists both halves stay inert, so the config builds without it.
 #
 #   System: decrypted at activation into /run/secrets/<name>, using the
-#           machine key /var/lib/sops-nix/key.txt (generated on first boot).
+#           machine key /var/lib/sops-nix/key.txt (copied in at install from
+#           Vaultwarden nixos-age/desktop; never generated, see below).
 #   User:   decrypted at login into ~/.config/sops-nix/secrets/<name>, using
 #           your key ~/.config/sops/age/keys.txt.
 #
@@ -39,7 +40,10 @@ in {
         defaultSopsFile = secretsFile;
         age = {
           keyFile = "/var/lib/sops-nix/key.txt";
-          generateKey = true;
+          # No generateKey: a freshly generated key is not a recipient in .sops.yaml,
+          # so it can never decrypt anything, and it hid the missing real key (fresh
+          # install, 2026-12-10). Without it a missing key fails loudly at activation.
+          generateKey = false;
         };
         # Hashed (mkpasswd -m yescrypt) login password for the primary user.
         secrets."${username}-password".neededForUsers = true;
