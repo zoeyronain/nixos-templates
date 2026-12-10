@@ -34,9 +34,9 @@ update `gitops.cachePublicKey` in every `gitops.nix` in the same commit.
 ## Install
 
 ```bash
-CORES=2 MEMORY=2048 DISK=64 START=1 scripts/install-lxc.sh cache 821
+CORES=2 MEMORY=2048 DISK=256 START=1 scripts/install-lxc.sh cache 821
 ```
 
-The 20 systems together are about 20 GiB deduplicated; with 14 days of generations
-64 GiB leaves room. Check from anywhere on the LAN:
+The server systems together are about 24 GiB deduplicated (the desktop is not built
+into the cache); 256 GiB leaves plenty of room for 14 days of generations. Check from anywhere on the LAN:
 `curl http://<cache-ip>:5000/nix-cache-info`.
