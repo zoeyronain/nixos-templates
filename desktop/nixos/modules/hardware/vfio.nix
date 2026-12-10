@@ -8,7 +8,8 @@
 # at that moment: run the desktop on the other GPU (see README, "Windows VM").
 #
 # The hook below stops nvidia-persistenced and Sunshine (they keep the card open)
-# while the VM runs, closes OpenRGB and leftover D-Bus monitors, and refuses to start the VM if anything else still has the card
+# while the VM runs, closes OpenRGB (reopened afterwards) and leftover D-Bus
+# monitors, and refuses to start the VM if anything else still has the card
 # open: unbinding a busy card hangs the driver and libvirtd until a reboot.
 # Define the VM itself in virt-manager (README has the steps).
 {config, ...}: let
@@ -97,12 +98,17 @@ in {
             vm="$1"; op="$2"
             [ "$vm" = "${config.vfio.vmName}" ] || exit 0
             stopped_sunshine=/run/gpu-passthrough-sunshine
+            closed_openrgb=/run/gpu-passthrough-openrgb
 
             restore() {
               ${systemctl} start nvidia-persistenced.service 2>/dev/null || true
               if [ -e "$stopped_sunshine" ]; then
                 rm -f "$stopped_sunshine"
                 ${userctl} start sunshine.service 2>/dev/null || true
+              fi
+              if [ -e "$closed_openrgb" ]; then
+                rm -f "$closed_openrgb"
+                ${systemctl} start --no-block openrgb-reopen.service || true
               fi
             }
 
@@ -125,7 +131,10 @@ in {
               closed=()
               while read -r pid comm; do
                 case "$comm $(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null)" in
-                  ".openrgb-wrappe "* | "gdbus gdbus monitor "*org.kde.kdeconnect*)
+                  ".openrgb-wrappe "*)
+                    kill "$pid" 2>/dev/null && closed+=("$pid") && touch "$closed_openrgb"
+                    ;;
+                  "gdbus gdbus monitor "*org.kde.kdeconnect*)
                     kill "$pid" 2>/dev/null && closed+=("$pid")
                     ;;
                 esac
@@ -279,6 +288,20 @@ in {
             <source><address bus='$bus' device='$num'/></source>
           </hostdev>
           EOF
+        '';
+      };
+
+      # Started by the hook when the VM stops, if it had closed OpenRGB. Runs it in
+      # the user's session, which has the display variables.
+      systemd.services.openrgb-reopen = {
+        description = "Reopen OpenRGB after the Windows VM";
+        serviceConfig = {
+          Type = "oneshot";
+          User = username;
+        };
+        script = ''
+          export XDG_RUNTIME_DIR="/run/user/$(${pkgs.coreutils}/bin/id -u)"
+          ${pkgs.systemd}/bin/systemd-run --user --collect /run/current-system/sw/bin/openrgb --startminimized
         '';
       };
 
