@@ -229,6 +229,23 @@ go back. It deletes
 nothing, so copy what you want (the Waterfox profile, Vesktop, ...) out of the CachyOS home
 **before** that disk goes; `sync-vesktop` can still do Vesktop while the mounts exist.
 
+## Test VM (`qemu-igpu`)
+
+The `qemu-igpu` host is the same config for the QEMU/KVM VM (virtio disk, iGPU through
+vfio). Inside that VM always rebuild **`#qemu-igpu`**, never `#desktop`; `nrs` and `nrb`
+already pick the host from `hostname`. Two things go wrong otherwise:
+
+- A `desktop` boot entry has no `virtio_blk`/`virtio_pci` in its initrd, so the VM never
+  finds its root disk, times out on `disk-main-root` and drops to emergency mode (root is
+  locked there; add `rd.systemd.debug_shell=1` to the entry to get a shell on tty9).
+- `desktop` uses lanzaboote (the `secureboot` aspect), `qemu-igpu` plain systemd-boot. Both
+  keep files in `/boot/EFI/nixos`, and systemd-boot's cleanup deletes lanzaboote's
+  `kernel-*.efi`. A leftover lanzaboote entry then panics in the stub with
+  `Failed to read kernel file ... NOT_FOUND`. Boot a `NixOS (Generation N ...)` entry,
+  run `sudo nix-env -p /nix/var/nix/profiles/system --delete-generations <old numbers>`
+  and `sudo nixos-rebuild boot --flake ~/nixos-templates/desktop/nixos#qemu-igpu`; stale
+  UKIs in `/boot/EFI/Linux` can be removed by hand once the menu looks right.
+
 ## Checks
 
 ```sh
