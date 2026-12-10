@@ -55,6 +55,7 @@
     curl
     rsync
     jq
+    kitty.terminfo # the desktop's terminal; without it, typing over SSH renders garbled
   ];
 
   # Set to the NixOS release this host was first installed with; do not bump.
