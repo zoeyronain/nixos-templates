@@ -20,12 +20,6 @@ in {
     pkgs,
     ...
   }: {
-    options.vfio.igpuPciAddress = lib.mkOption {
-      type = lib.types.str;
-      default = "0000:71:00.0";
-      description = "PCI address of the GPU the host desktop runs on (the Radeon 610M iGPU).";
-    };
-
     options.vfio.dgpuPciAddress = lib.mkOption {
       type = lib.types.str;
       default = "0000:01:00.0";
@@ -166,7 +160,8 @@ in {
       # to hand to the VM: log out, pick it, then start the VM. One GPU per session
       # also avoids the Samsung (cabled to both GPUs) showing up twice.
       # /dev/dri/{igpu,dgpu} are stable names (card numbers change); Hyprland's backend
-      # (aquamarine) must be told, since it would otherwise grab every GPU.
+      # (aquamarine) must be told, since it would otherwise grab every GPU. The iGPU is
+      # matched by driver (it is the only AMD GPU): its PCI bus number moves between boots.
       services.udev.extraRules = ''
         ${lib.concatMapStrings (id: let
             parts = lib.splitString ":" id;
@@ -174,7 +169,7 @@ in {
             SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="${lib.elemAt parts 0}", ATTR{idProduct}=="${lib.elemAt parts 1}", TAG+="systemd", ENV{SYSTEMD_WANTS}+="vfio-usb-attach@%k.service"
           '')
           config.vfio.usbDevices}
-        SUBSYSTEM=="drm", KERNEL=="card[0-9]*", KERNELS=="${config.vfio.igpuPciAddress}", SYMLINK+="dri/igpu"
+        SUBSYSTEM=="drm", KERNEL=="card[0-9]*", DRIVERS=="amdgpu", SYMLINK+="dri/igpu"
         SUBSYSTEM=="drm", KERNEL=="card[0-9]*", KERNELS=="${config.vfio.dgpuPciAddress}", SYMLINK+="dri/dgpu"
       '';
       environment.sessionVariables = {

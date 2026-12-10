@@ -77,17 +77,16 @@ One-time setup:
    `nixos-rebuild switch` and a reboot, `ls -l /dev/dri/igpu` should exist.
 2. Two Hyprland sessions at the login screen (the greeter remembers the last one). The default
    `Hyprland` renders on the NVIDIA card only (`/dev/dri/dgpu`, LG on DP-5 and Samsung on
-   DP-4). `Hyprland (iGPU, VM)` renders on the Radeon 610M only (`71:00.0`,
-   `vfio.igpuPciAddress`, `/dev/dri/igpu`; Samsung on HDMI-A-1, with GL/EGL/Vulkan/VA-API on Mesa) and
+   DP-4). `Hyprland (iGPU, VM)` renders on the Radeon 610M only
+   (`/dev/dri/igpu`, matched by the `amdgpu` driver because its PCI address moves; Samsung on HDMI-A-1, with GL/EGL/Vulkan/VA-API on Mesa) and
    leaves the NVIDIA card idle. **To play in the VM: log out, pick `Hyprland (iGPU, VM)`, then
    start the VM**; log out and pick `Hyprland` again afterwards. One GPU per session also
    stops the Samsung (cabled to both GPUs) from showing up twice. To run a host program on
    the NVIDIA card in the iGPU session use `nvidia-offload <program>` (CUDA needs nothing);
    close it before starting the VM. A third session, `Hyprland (any GPU)`, sets no GPU
-   list at all (Hyprland picks); it is for running this config inside a test VM that gets
-   only the iGPU at another PCI address (there `/dev/dri/igpu` and `dgpu` don't exist, and
-   the other two sessions crash with "Explicit device /dev/dri/igpu not found"). Setting
-   `vfio.igpuPciAddress` to the guest address makes the iGPU session work there too.
+   list at all (Hyprland picks); it is for running this config inside a test VM, where
+   `/dev/dri/dgpu` (and, without the iGPU passed in, `igpu`) doesn't exist and a session
+   that names it crashes with "Explicit device ... not found".
 3. In virt-manager create the VM named `win11` (UEFI firmware, TPM 2.0 emulated, Windows
    ISO + virtio-win ISO), then **Add Hardware > PCI Host Device** for the GPU and its
    audio function (leave them managed). On this machine: the RTX 4080 SUPER at `01:00.0`
