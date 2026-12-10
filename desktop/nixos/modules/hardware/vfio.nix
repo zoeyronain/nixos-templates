@@ -79,6 +79,7 @@ in {
           package = pkgs.qemu_kvm;
           runAsRoot = true;
           swtpm.enable = true; # TPM 2.0 for Windows 11
+          vhostUserPackages = [pkgs.virtiofsd]; # share host folders with the VM
           # UEFI firmware (OVMF, incl. Secure Boot) ships with libvirt's QEMU.
         };
         hooks.qemu."10-gpu-passthrough" = let
