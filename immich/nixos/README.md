@@ -52,3 +52,8 @@ otherwise. Also run `REINDEX DATABASE immich;` once it's up: during the migratio
 Postgres ran on that data directory for about a minute. The VM's disk was only
 read during the migration; it still has .122 and its own copy of the library and DB
 (anything added on CT 811 after the cutover is not in it).
+
+## authentik Agent
+
+SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+[thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.
