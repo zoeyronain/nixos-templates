@@ -19,7 +19,16 @@ in {
     ];
   };
 
-  flake.modules.homeManager.base = {lib, ...}: {
+  flake.modules.homeManager.base = {lib, ...}: let
+    # `kitten ssh` copies kitty's terminfo to the remote host, so typing doesn't render
+    # garbled there. It only works inside kitty, so other terminals keep plain ssh.
+    kittenSsh = ''
+      if [[ $TERM == xterm-kitty ]]; then alias ssh='kitten ssh'; fi
+    '';
+  in {
+    programs.zsh.initContent = kittenSsh;
+    programs.bash.initExtra = kittenSsh;
+
     programs.git = {
       enable = true;
       # Author from the private site repo, to keep it out of this public one.
