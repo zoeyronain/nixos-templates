@@ -55,6 +55,12 @@ in {
     xdg.dataFile."noctalia/plugins/ram-temps".source = "${noctaliaDir}/plugins/ram-temps";
     xdg.dataFile."noctalia/plugins/openlinkhub-fans".source = "${noctaliaDir}/plugins/openlinkhub-fans";
 
+    # Per-session drop-ins: hyprland.lua (site) links one of these to
+    # ~/.config/noctalia/session.toml before starting Noctalia. The iGPU (VM) session
+    # gets the one without the widgets that read the NVIDIA card.
+    xdg.dataFile."noctalia-sessions/session-default.toml".text = builtins.readFile "${noctaliaDir}/session-default.toml";
+    xdg.dataFile."noctalia-sessions/session-igpu.toml".text = builtins.readFile "${noctaliaDir}/session-igpu.toml";
+
     programs.noctalia = {
       enable = true;
       # Defaults from the private site repo (site.paths.desktop_noctalia); changes
