@@ -3,6 +3,7 @@
     home.packages = with pkgs; [
       prismlauncher
       lutris
+      heroic
       protonup-rs
       moonlight-qt
     ];
