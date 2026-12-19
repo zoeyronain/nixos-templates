@@ -18,7 +18,7 @@
   glib-networking,
   libappindicator-gtk3,
 }: let
-  version = "0.74.0";
+  version = "0.75.2";
   fetchPkg = name: hash:
     fetchurl {
       url = "https://github.com/goauthentik/platform/releases/download/v${version}/${name}-${version}-1-x86_64.pkg.tar.zst";
@@ -30,9 +30,9 @@ in
     inherit version;
 
     srcs = [
-      (fetchPkg "authentik-cli" "sha256-z8rE3eFl8yn4rqI3cCGft4jL5+xGgTjiznbbpL4ZuIA=")
-      (fetchPkg "authentik-sysd" "sha256-AzsrpI+PpQFGH19t7hDdVOM5gsOY5UZefxJIUnvpkd4=")
-      (fetchPkg "authentik-agent-desktop" "sha256-mQGJnnyfv/m8zQsZ7XG1W8EpsC+cC2WraiDypbQGK8Q=")
+      (fetchPkg "authentik-cli" "sha256-AjapMILPrYLG5qUgB5onVZJczWNwtgwkShyE7S5UMlM=")
+      (fetchPkg "authentik-sysd" "sha256-/fx7odILx4J8MlSpkpbpZzjd52KHQGWqq7thXKKvdYQ=")
+      (fetchPkg "authentik-agent-desktop" "sha256-v6VTLafYUWMx2lR/9GLSEh8zIOLEqrNAbH72AXiNGIA=")
     ];
 
     nativeBuildInputs = [autoPatchelfHook wrapGAppsHook3 zstd gnutar];
