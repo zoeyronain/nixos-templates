@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
-# Back up the important folders of the CachyOS home before that disk goes. Run it ON
-# CachyOS, as your user, with Waterfox, Vesktop and Steam closed. Needs rsync.
+# Back up the important folders of the CachyOS home before that disk is wiped for the
+# new NixOS install. Run it on the running NixOS install, as your user, with Waterfox,
+# Vesktop and Steam closed: the CachyOS disk is mounted at /mnt/cachyos, so the home is
+# read from /mnt/cachyos/@home/$USER. (It also works on CachyOS itself: with no
+# /mnt/cachyos it reads $HOME.) Needs rsync.
 #
-#   migration-backup.sh DEST [--dry-run] [--no-excludes]
+#   migration-backup.sh DEST [--from HOME] [--dry-run] [--no-excludes]
 #
-#   DEST            an existing folder on ANOTHER disk (a mounted HDD or the NAS); the copy
-#                   goes to DEST/migration-backup-<date>/<item>/
+#   DEST            an existing folder on ANOTHER disk than the source (the data HDD
+#                   /mnt/hdd or the NAS); the copy goes to DEST/migration-backup-<date>/<item>/
+#   --from HOME     the home folder to read; default /mnt/cachyos/@home/$USER, or $HOME
+#                   when that does not exist
 #   --dry-run       show what would be copied, change nothing
 #   --no-excludes   also copy caches and build folders (node_modules, target, ...)
 #
@@ -30,26 +35,35 @@ excludes=(
 
 die() { echo "error: $*" >&2; exit 1; }
 
-dest="" dry="" use_excludes=1
-for arg in "$@"; do
+dest="" dry="" use_excludes=1 from=""
+while [ $# -gt 0 ]; do
+  arg=$1; shift
   case "$arg" in
+    --from) [ $# -gt 0 ] || die "--from needs a folder"; from=$1; shift ;;
     --dry-run) dry=--dry-run ;;
     --no-excludes) use_excludes=0 ;;
-    -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) die "unknown option: $arg" ;;
     *) [ -z "$dest" ] || die "only one DEST allowed"; dest=$arg ;;
   esac
 done
-[ -n "$dest" ] || die "usage: $0 DEST [--dry-run] [--no-excludes]"
+[ -n "$dest" ] || die "usage: $0 DEST [--from HOME] [--dry-run] [--no-excludes]"
 
 command -v rsync >/dev/null || die "rsync is not installed"
 [ -d "$dest" ] || die "DEST does not exist: $dest"
 dest=$(cd "$dest" && pwd -P)
-home=$(cd "$HOME" && pwd -P)
+if [ -z "$from" ]; then
+  if [ -d "/mnt/cachyos/@home/$USER" ]; then from="/mnt/cachyos/@home/$USER"; else from=$HOME; fi
+fi
+[ -d "$from" ] || die "source home does not exist: $from"
+home=$(cd "$from" && pwd -P)
+echo "reading from $home"
 
-# DEST must be on another disk than the home, or the backup dies with the disk.
-[ "$(stat -c %d "$dest")" != "$(stat -c %d "$home")" ] ||
-  die "DEST is on the same disk as $home; use a mounted HDD or the NAS"
+# DEST must be on another disk than the source, or the backup dies with the disk
+# (subvolumes of one btrfs have different device numbers, so compare the block device).
+disk_of() { findmnt -n -o SOURCE --target "$1" | sed 's/\[.*//'; }
+[ "$(disk_of "$dest")" != "$(disk_of "$home")" ] ||
+  die "DEST is on the same disk as $home; use the data HDD (/mnt/hdd) or the NAS"
 
 # Live profiles copy inconsistent, so refuse while the apps run.
 for app in waterfox vesktop steam; do
