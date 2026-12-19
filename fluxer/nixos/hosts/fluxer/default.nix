@@ -37,8 +37,9 @@
   # sops-nix decrypts with this VM's SSH host key (its age form is a recipient
   # in ../../.sops.yaml). Secrets land in /run/secrets/<name>; the app secrets
   # are declared by modules/apps.nix in their own formats, so gitops.nix only
-  # handles the access token for the private `site` input.
-  gitops.binarySecrets = ["nix-access-tokens"];
+  # handles the access token for the private `site` input and the authentik Agent
+  # enrollment token (modules/authentik-agent.nix reads /var/lib/secrets/...).
+  gitops.binarySecrets = ["nix-access-tokens" "authentik-agent-enroll.env"];
 
   nix.settings = {
     experimental-features = [
