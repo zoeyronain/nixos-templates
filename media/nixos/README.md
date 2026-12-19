@@ -66,3 +66,8 @@ Stop CT 809's services, then on CT 123 `systemctl enable --now plexmediaserver`
 (start the CT and set onboot=1), on CT 129 `systemctl enable --now jellyfin`, point the
 edge vhost back to .38, and restore Sonarr/Radarr's `*.db.bak-2026-12-03` (or edit
 their Jellyfin connection).
+
+## authentik Agent
+
+SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+[thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.

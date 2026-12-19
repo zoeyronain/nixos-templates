@@ -20,3 +20,8 @@ which keeps a fresh "create admin" page from ever being exposed.
 ## Not carried over
 - avahi
 - the Fleet `orbit` agent
+
+## authentik Agent
+
+SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+[thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.

@@ -28,3 +28,8 @@ The PDS unit stays inactive until `/var/lib/secrets/pds.env` exists.
 ## Secrets never enter the Nix store
 `pds.env`, TLS private keys and `/etc/letsencrypt` are copied by the script, not referenced from Nix.
 Keep `../pds/.env`, `../pveproxy-ssl.key`, etc. out of this directory.
+
+## authentik Agent
+
+SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+[thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.

@@ -23,3 +23,8 @@ template, create the CT (unprivileged, nesting=1), then `pct push` this flake in
 
 ## Secrets never enter the Nix store
 `vaultwarden.env` (ADMIN_TOKEN etc.), `rsa_key.pem` and the database are copied by the script only.
+
+## authentik Agent
+
+SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+[thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.

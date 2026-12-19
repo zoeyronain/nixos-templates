@@ -75,3 +75,8 @@ Proxmox). The balloon device is there only so the guest can report its real usag
 without it (`balloon: 0`) Proxmox shows the QEMU process's whole footprint, which sits
 at 100% once the JVM heaps and the page cache have touched all RAM. With `balloon`
 equal to `memory` nothing is ever taken away from the VM.
+
+## authentik Agent
+
+SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+[thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.

@@ -39,3 +39,8 @@ and copy the hashes nix reports. TREK migrates its database on start.
 
 Aliases: `trl` (service logs), `trr` (restart), `trh` (HTTP status of /api/health).
 `trek-cli reset-admin.js` runs a server script as the service user.
+
+## authentik Agent
+
+SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+[thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.

@@ -189,3 +189,8 @@ on VM 117 and point the edge back at .171. Data written on .99 since cutover sta
   edge block at step g if calls use the bundled server (7881/7882).
 - The arcane agent connects with VM 117's token; after the move it reports VM 813's
   (rootless) Docker instead.
+
+## authentik Agent
+
+SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+[thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.

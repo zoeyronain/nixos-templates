@@ -40,3 +40,8 @@ place.
 Aliases: `es <path> [curl args]` (API as admin, e.g. `es '_cat/indices?v'`),
 `esh` (cluster health), `esl` (logs), `esr` (restart).
 From the nextcloud host: `sudo nextcloud-occ fulltextsearch:test` checks the whole chain.
+
+## authentik Agent
+
+SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+[thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.
