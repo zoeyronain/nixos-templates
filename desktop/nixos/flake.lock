@@ -893,6 +893,19 @@
         "type": "github"
       }
     },
+    "nixpkgs_6": {
+      "locked": {
+        "lastModified": 1796840808,
+        "narHash": "sha256-/BtPGTioJrhfoKmAmXocXl74Wx/yhWGm0HCiJ/Fvmmk=",
+        "rev": "a349d4b3ce421fa2a68b233bf13609665ebf0884",
+        "type": "tarball",
+        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1139489.a349d4b3ce42/nixexprs.tar.xz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz"
+      }
+    },
     "noctalia": {
       "inputs": {
         "nixpkgs": "nixpkgs_4"
@@ -1024,6 +1037,7 @@
         "site": "site",
         "sops-nix": "sops-nix",
         "stylix": "stylix",
+        "umbriel": "umbriel",
         "waterfox": "waterfox",
         "zensmu-src": "zensmu-src"
       }
@@ -1111,11 +1125,11 @@
     "site": {
       "flake": false,
       "locked": {
-        "lastModified": 1797213327,
-        "narHash": "sha256-ccYBeC7UDABO0MiYnBooMOG0n2DyB3cJkvtmGGNyvSs=",
+        "lastModified": 1797650163,
+        "narHash": "sha256-0uGuQAsPnxOkryDNz0qgM5ybI9CfxDcxg7NKf9gYCL0=",
         "owner": "zoeyronain",
         "repo": "nixos-site",
-        "rev": "744c2b77e242ffb225f32194b4cd244a1b8914df",
+        "rev": "39d5232f3be855ee35970423b5f75afb1f38bd26",
         "type": "github"
       },
       "original": {
@@ -1380,6 +1394,25 @@
         "type": "github"
       }
     },
+    "umbriel": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_6",
+        "xdg-desktop-portal-umbriel": "xdg-desktop-portal-umbriel"
+      },
+      "locked": {
+        "lastModified": 1797616206,
+        "narHash": "sha256-fWdft0HiGr2FvzZrG7GkqoJuknYy6QPdUNg+AdcbHHc=",
+        "owner": "noctalia-dev",
+        "repo": "umbriel",
+        "rev": "0a69746717ede7ec51e07033605837663a71d29f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "noctalia-dev",
+        "repo": "umbriel",
+        "type": "github"
+      }
+    },
     "waterfox": {
       "inputs": {
         "nixpkgs": [
@@ -1397,6 +1430,27 @@
       "original": {
         "owner": "b1tflyyyy",
         "repo": "waterfox-flake",
+        "type": "github"
+      }
+    },
+    "xdg-desktop-portal-umbriel": {
+      "inputs": {
+        "nixpkgs": [
+          "umbriel",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797266746,
+        "narHash": "sha256-uHg+BCd2ENG/c21TrTZtZ2rXDxYc9OcgH5821XY2Emk=",
+        "owner": "noctalia-dev",
+        "repo": "xdg-desktop-portal-umbriel",
+        "rev": "32e9f220648a35e8571540cbb7e9a54debde71c6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "noctalia-dev",
+        "repo": "xdg-desktop-portal-umbriel",
         "type": "github"
       }
     },
