@@ -16,11 +16,11 @@
 }:
 stdenv.mkDerivation rec {
   pname = "twingate-connector";
-  version = "1.97.0";
+  version = "1.98.0";
 
   src = fetchurl {
-    url = "https://packages.twingate.com/apt/files/ver_FlkGk/twingate-connector-x86_64.deb";
-    sha256 = "97d0d25821e6e7eee62150d3388e9bf1bed76969e91dad1b82b05367d35ae9ec";
+    url = "https://packages.twingate.com/apt/files/ver_reQbG/twingate-connector-x86_64.deb";
+    sha256 = "4a16e51e589f0ce659dd8a04e18256135c7330187216680a0b4e9a5a31d2231f";
   };
 
   nativeBuildInputs = [
