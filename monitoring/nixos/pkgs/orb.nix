@@ -16,11 +16,11 @@
 }:
 stdenv.mkDerivation (finalAttrs: {
   pname = "orb";
-  version = "0.12.5";
+  version = "1.7.2";
 
   src = fetchurl {
     url = "https://pkgs.orb.net/stable/ubuntu/pool/main/o/orb/orb_${finalAttrs.version}_amd64.deb";
-    hash = "sha256-GiawFqsLM3hVrjShVTU3c6TjG8kduT74R0wnx0/rDPI=";
+    hash = "sha256-MOLEpLwj9+exJXAgZkG8kPtqkoIKsPPYMVrIVLEY09U=";
   };
 
   nativeBuildInputs = [
