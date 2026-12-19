@@ -5,7 +5,7 @@
   configurations.nixos.desktop.module = {
     imports = [
       inputs.disko.nixosModules.disko
-      (import ../_btrfs-disk.nix {device = "/dev/disk/by-id/nvme-WD_BLACK_SN770M_1TB_24142D800026";})
+      (import ../_btrfs-disk.nix {device = "/dev/disk/by-id/nvme-Samsung_SSD_990_EVO_Plus_4TB_S7U8NJ0XB24958A";})
     ];
   };
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copy what migration-backup.sh saved (run on CachyOS) into the home of a fresh NixOS
+# Copy what migration-backup.sh saved (from the CachyOS home) into the home of a fresh NixOS
 # install. Run it on the new desktop as your user, with Waterfox, Vesktop and Steam closed.
 # Needs rsync.
 #
