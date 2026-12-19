@@ -16,7 +16,7 @@
   systemd,
   linux-pam,
 }: let
-  version = "0.80.0";
+  version = "0.75.2";
   fetchPkg = name: hash:
     fetchurl {
       url = "https://github.com/goauthentik/platform/releases/download/v${version}/${name}-${version}-1-x86_64.pkg.tar.zst";
@@ -28,10 +28,10 @@ in
     inherit version;
 
     srcs = [
-      (fetchPkg "authentik-cli" "sha256-VFnl4ZLnhhZuRQiBhjG+h32r6mDkWFDmJUuGJDFfW1g=")
-      (fetchPkg "authentik-sysd" "sha256-mGHl2jI2Mr/Z0MRLzqJ6V6SJeA3KN5H5SW1ynOqTtHg=")
-      (fetchPkg "libnss-authentik" "sha256-+ZvDtcJtuqH/axssdTYhIlA0Bs5Rx9JGJ9rlWGQgh6E=")
-      (fetchPkg "libpam-authentik" "sha256-E5cCzdRshEe2dN4ut3yJ1qAvT9v38/Hg16j4qaTbPtw=")
+      (fetchPkg "authentik-cli" "sha256-AjapMILPrYLG5qUgB5onVZJczWNwtgwkShyE7S5UMlM=")
+      (fetchPkg "authentik-sysd" "sha256-/fx7odILx4J8MlSpkpbpZzjd52KHQGWqq7thXKKvdYQ=")
+      (fetchPkg "libnss-authentik" "sha256-Nr7u/yBUJlsB9IFm7lWcH9/87mOi0CJ6GIM7BO3Vp4o=")
+      (fetchPkg "libpam-authentik" "sha256-pt+OEsnntID/mFNinkiq4pBmN2v/q+AHXl+bed2V7ZA=")
     ];
 
     nativeBuildInputs = [autoPatchelfHook zstd gnutar];
