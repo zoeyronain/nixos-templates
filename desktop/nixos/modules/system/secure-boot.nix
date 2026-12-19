@@ -7,7 +7,7 @@
 # Without CachyOS (`standalone`): lanzaboote creates its own keys in /var/lib/sbctl on
 # first use; they still have to be enrolled in the firmware once (README).
 #
-# Only the desktop host imports this (not the qemu-igpu test VM).
+# Only the desktop host imports this.
 {inputs, ...}: {
   flake.modules.nixos.secureboot = {
     config,

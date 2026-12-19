@@ -59,7 +59,6 @@ kernel, NVIDIA open + CUDA, Steam/Lutris). It is **not** a homelab host and work
 - Deployed by hand: `sudo nixos-rebuild switch --flake .#desktop`. Installed from the NixOS
   ISO with disko (see its README). Checks: `nix build .#checks.x86_64-linux.nixos-desktop`,
   `.#checks.x86_64-linux.vm-test` (QEMU boot test).
-- Besides `desktop` it has a `qemu-igpu` host for testing in a VM.
 
 Changes to the homelab templates, scripts or this repo's tooling never touch `desktop/`
 unless explicitly asked. Its README (`desktop/nixos/README.md`) is the reference.
