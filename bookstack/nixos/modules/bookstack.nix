@@ -19,18 +19,18 @@
   ...
 }: let
   # nixpkgs 26.11 has 25.12.3, older than the database (CT 125 ran v26.09.2), so pin
-  # it. v26.09.3 is a security release. To update: bump `version`, set both hashes to
+  # it. v26.12.1 is the current release. To update: bump `version`, set both hashes to
   # pkgs.lib.fakeHash, build, and copy the hashes nix reports.
-  version = "26.09.3";
+  version = "26.12.1";
   bookstack = pkgs.bookstack.overrideAttrs (_old: {
     inherit version;
     src = pkgs.fetchFromGitHub {
       owner = "bookstackapp";
       repo = "bookstack";
       tag = "v${version}";
-      hash = "sha256-0N0OffidXzeo2fFfD+ASkFjNa6zJhOSfbUG48aFmNdo=";
+      hash = "sha256-H/KuZ8wqrvrtdHprCHTj+PP1QhaXJInXBLBeFoTRoPg=";
     };
-    vendorHash = "sha256-3e9vgJVRS6Zjrd+xPIMwz+kvgGaHfcL57M2fz4F7y4U=";
+    vendorHash = "sha256-6e76zkmAlSsk0w8PqUNorFUeXsjCu0Q4XPEDKDrTdTI=";
   });
   hostname = "wiki.${site.domain.lab}";
 in {
