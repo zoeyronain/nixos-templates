@@ -23,7 +23,7 @@
 #   GRAFANA_HOST   ssh name of the monitoring host (default monitoring, see ssh-config.sh)
 set -euo pipefail
 
-host=${GRAFANA_HOST:-monitoring}
+host=${GRAFANA_HOST:-monitoring-emrg}
 
 [ $# -ge 1 ] || {
   echo "usage: grafana-api.sh [curl options] /api/path" >&2

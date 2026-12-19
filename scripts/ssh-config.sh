@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Write ~/.ssh/config.d/nixos: one `Host <name>` per template, so `ssh fluxer` logs in
-# to that host as the admin user (plus `Host pve`, root on the Proxmox host), with your usual keys/agent (your own `Host *`
+# to that host as the admin user (hosts with the authentik Agent get `Host <name>-emrg`
+# instead: `ssh fluxer` is then the authentik login, `ssh fluxer-emrg` the admin key) (plus `Host pve`, root on the Proxmox host), with your usual keys/agent (your own `Host *`
 # settings still apply). Run it again after adding a host or changing an address.
 #
 #   scripts/ssh-config.sh            write the file (and the Include, see below)
@@ -58,7 +59,11 @@ generate() {
       echo "warning: no $var in site-vars.sh; skipping $name" >&2
       continue
     fi
-    echo "Host $name"
+    # Hosts with the authentik Agent: the plain name is the authentik login (hand-kept in
+    # ~/.ssh/config.d/authentik); the admin key is the break-glass entry <name>-emrg.
+    alias=$name
+    [ -e "$d/modules/authentik-agent.nix" ] && alias=$name-emrg
+    echo "Host $alias"
     [ -n "${vmid[$name]:-}" ] && echo "    # ${vmid[$name]} on pve"
     echo "    HostName $ip"
     echo "    User $username"

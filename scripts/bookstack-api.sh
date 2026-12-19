@@ -22,7 +22,7 @@
 #   BOOKSTACK_HOST   ssh name of the host (default bookstack, see ssh-config.sh)
 set -euo pipefail
 
-host=${BOOKSTACK_HOST:-bookstack}
+host=${BOOKSTACK_HOST:-bookstack-emrg}
 
 case ${1:-} in
   GET | DELETE) body=0 ;;
