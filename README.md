@@ -181,6 +181,34 @@ The per-template READMEs describe how each host was migrated, including the old
   systemctl --user daemon-reload; and systemctl --user enable --now flake-update.timer
   ```
   Run now: `systemctl --user start flake-update`; log: `journalctl --user -u flake-update`.
+  **One host at a time** (used 2026-12-18 while the timer was down): `HOSTS=<name> DRY_RUN=1
+  scripts/flake-update.sh` writes the list for that host to `~/.cache/nixos-flake-update/pr-body.md`.
+  Then on a branch `flake-update-<name>`, `nix flake update <every input except site>` in
+  `<name>/nixos`, build the host's `toplevel`, bump its pinned services (below), push, and
+  open the PR with that list; label `automerge` (the leak-check gates it, not nix-checks, so
+  build locally first). Leave `automerge` off while a state-holding service (Elasticsearch,
+  Fluxer) needs a snapshot first; add it after.
+  **Pinned services** are not in nixpkgs or are held back; the flake bump does not move them:
+
+  | Host | Pin | File |
+  |---|---|---|
+  | authentik | server and ldap images, version + digest | `modules/authentik.nix` |
+  | bookstack | BookStack version + `hash`, `vendorHash` | `modules/bookstack.nix` |
+  | dtrack | apiserver and frontend images, tag + digest | `modules/dtrack-containers.nix` |
+  | elasticsearch | version + tarball `hash` | `pkgs/elasticsearch.nix` |
+  | fluxer | image `tag` (arcane agent runs `:latest`) | `modules/fluxer.nix` |
+  | immich, monitoring, nextcloud, nitter, thelounge | authentik agent `version` + four hashes | `pkgs/authentik-agent.nix` |
+  | monitoring | Orb sensor version + `hash` | `pkgs/orb.nix` |
+  | media | Unpackerr (`arr.nix`), Plex (`media.nix`), ffmpeg 9.1 (`ffmpeg.nix`) | `modules/` |
+  | nitter | upstream commit `rev` + `hash` | `pkgs/nitter.nix` |
+  | technitium | netboot.xyz `version` + three boot-file hashes | `modules/tftp.nix` |
+  | trek | TREK version + `hash`, `npmDepsHash` | `pkgs/trek.nix` |
+  | twingate-connector | `.deb` version, URL, `sha256` (Twingate's apt `Packages` index) | `pkgs/twingate-connector.nix` |
+
+  To bump one: change the version, put `lib.fakeHash` in the hashes, build, copy the hashes
+  nix reports (prebuilt pieces: `nix store prefetch-file <url>`; registry images:
+  the `docker-content-digest` header of the manifest). The `desktop` template has its own
+  copy of the authentik agent (`modules/apps/_authentik-agent.nix`).
 - **Change a secret**: `sops <name>/nixos/secrets/<file>` (for whole-file secrets:
   `sops edit --input-type binary --output-type binary <file>`), commit, push. To restart
   a service when its secret changes, list it in `gitops.restartUnits` in the host's config.
