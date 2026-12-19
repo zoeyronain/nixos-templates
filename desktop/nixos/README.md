@@ -26,7 +26,7 @@ Aspects are merged by name, so only these exist:
 | Aspect | What's in it |
 |---|---|
 | `base` | nix settings, boot, CachyOS kernel, locale, networking, user, Home Manager, sops-nix, CLI tools |
-| `desktop` | Hyprland, Noctalia, greetd, Sunshine, PipeWire, fonts, kitty, Nemo, Stylix (duskfox), Firefox, Vesktop (`sync-vesktop`), Telegram, Krita |
+| `desktop` | Hyprland, Noctalia, greetd, Sunshine, PipeWire, fonts, kitty, Nemo, Stylix (duskfox), Firefox, Vesktop (`sync-vesktop`), Telegram, Signal, Krita |
 | `nvidia` | NVIDIA open driver, VA-API, CUDA toolkit + cache |
 | `gaming` | Steam (Proton-GE, Proton-CachyOS, gamescope), gamemode, MangoHud, Prism Launcher, Lutris, protonup-rs, Moonlight |
 | `vfio` | GPU passthrough to a Windows VM: AMD IOMMU, vfio modules, libvirt + virt-manager, OVMF, swtpm |
