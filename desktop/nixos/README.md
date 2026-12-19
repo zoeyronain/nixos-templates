@@ -288,11 +288,81 @@ disko **erases the target disk**; back up `/home` first.
 3. `sudo nixos-generate-config --no-filesystems --show-hardware-config > modules/hosts/desktop/_hardware-configuration.nix`
 4. `git add -A`
 5. `sudo nix --experimental-features "nix-command flakes" run github:nix-community/disko/latest -- --mode destroy,format,mount --flake .#desktop`
-6. `sudo nixos-install --flake .#desktop --option accept-flake-config true`
+6. Put the host age key in place **before** the install finishes. The login password is a
+   sops secret (`zastra-password`, `neededForUsers`), decrypted early at boot with
+   `/var/lib/sops-nix/key.txt`; without that file the first boot fails at activation
+   (nothing generates a key). Either copy it from the running install
+   (`sudo install -D -m 0600 /var/lib/sops-nix/key.txt /mnt/var/lib/sops-nix/key.txt`) or
+   take it from the vault note `nixos-age/desktop` (root-only, mode 600, owned by root):
+   ```bash
+   nix --extra-experimental-features 'nix-command flakes' shell nixpkgs#bitwarden-cli nixpkgs#jq
+   export BITWARDENCLI_APPDATA_DIR=/tmp/bw-nixos          # a throwaway profile
+   bw config server https://vault.<id-domain> && bw login <nixos account email>
+   export BW_SESSION="$(bw unlock --raw)"
+   id=$(bw list items --search nixos-age/desktop | jq -r '.[]|select(.name=="nixos-age/desktop").id')
+   sudo install -d -m 0700 /mnt/var/lib/sops-nix
+   bw get notes "$id" | sudo tee /mnt/var/lib/sops-nix/key.txt >/dev/null
+   sudo chmod 600 /mnt/var/lib/sops-nix/key.txt; bw lock; rm -rf /tmp/bw-nixos
+   ```
+7. `sudo nixos-install --flake .#desktop --option accept-flake-config true`
    then `sudo nixos-enter --root /mnt -c 'passwd zastra'`
-7. Copy the repo to `/mnt/home/zastra/`, reboot, pick **Hyprland** in the greeter.
+8. Copy the repo to `/mnt/home/zastra/`, reboot, pick **Hyprland** in the greeter.
 
 Afterwards: `sudo nixos-rebuild switch --flake .#desktop`; `nix flake update` to upgrade.
+
+### First login on a fresh install
+
+Do these once, in this order. Nothing here is in git on purpose (keys, logins, sessions).
+
+1. **Log in at the greeter by typing the password.** That unlocks gnome-keyring (the first
+   login also creates the login keyring with that password), which the steps below use.
+2. **Secure Boot** (the `standalone` setup): enroll lanzaboote's keys, see "Secure Boot"
+   above. If the firmware lost the keys, `bootctl status` shows it.
+3. **Bitwarden CLI, two accounts** (see `modules/apps/bitwarden.nix`). Each has its own
+   data dir, so their sessions never mix: your own account (`bw`, `~/.config/Bitwarden CLI`)
+   and the dedicated `nixos` account that holds the age and deploy keys (`bw-nixos`,
+   `~/.config/bw-nixos`). Server and login, once per account:
+   ```bash
+   bw config server https://vault.<id-domain>      && bw login <your email>
+   bw-nixos config server https://vault.<id-domain> && bw-nixos login <nixos account email>
+   ```
+4. **Store both master passwords in the keyring** (prompts for the password, once each):
+   ```bash
+   secret-tool store --label="Bitwarden master" service bitwarden username master
+   secret-tool store --label="Bitwarden nixos"  service bitwarden username nixos
+   ```
+5. **Create the session tokens:** run `bwunlock` (no argument = both; `bwunlock master` or
+   `bwunlock nixos` for one). It writes the session keys to
+   `$XDG_RUNTIME_DIR/bw-session` and `bw-session-nixos` (RAM only, mode 600, gone at
+   logout or reboot). Check: `bw status` and `bw-nixos status` both say `unlocked`.
+   From then on Noctalia runs it at start and when the screen unlocks, and `bwlock` when
+   the screen locks. Before step 4 the notification "Auto-unlock failed" is expected. The
+   zsh `bw` / `bw-nixos` functions read the session file on every call; for scripts
+   outside zsh use `bw-session-exec <cmd>`. `scripts/*.sh` find the nixos session
+   themselves.
+6. **Age keys:** with the nixos account unlocked, `scripts/age-keys.sh` restores the admin
+   key to `~/.config/sops/age/keys.txt` and the deploy SSH key to `~/.ssh/nixos-deploy`
+   (only when they are missing; it refuses if an existing one differs from the vault). The
+   host key from the install is already at `/var/lib/sops-nix/key.txt`. Log out and in
+   once so the user-level secrets (`~/.config/sops-nix/secrets/`) decrypt, then check
+   `sops -d secrets/secrets.yaml >/dev/null` in this folder.
+   - **A new key instead of the old one:** delete the vault note `nixos-age/desktop` (or
+     `nixos-age/admin`), run `scripts/age-keys.sh desktop`; it creates the key, rewrites
+     `.sops.yaml` and re-keys `secrets/` (`sops updatekeys`; it needs the old key to
+     decrypt first). Merge that change, then install the new host key at
+     `/var/lib/sops-nix/key.txt` (root, 600) before the next rebuild.
+7. **GitHub:** `gh auth login` (Home Manager already makes `gh` git's credential helper).
+   Nix gets its own read-only token from sops (`secrets/github-token`); if that is not
+   working yet, `NIX_CONFIG="access-tokens = github.com=$(gh auth token)" sudo --preserve-env=NIX_CONFIG nixos-rebuild switch --flake .#desktop`.
+8. **authentik Agent** (SSH to the homelab with the authentik account): `ak config setup`,
+   then restart the desktop app.
+9. **Restore the old data** with `scripts/migration-restore.sh` (Waterfox, Vesktop, Proton
+   prefixes, projects): log in to Steam, Waterfox and Vesktop once first so they create
+   their folders, close them, then run it. The steps and what is not covered are in the
+   GitBooks page "Migrating to a fresh install".
+10. **Per app, when you need it:** `systemctl --user start sunshine` and pair at
+    `https://<host>:47990` (first visit sets the web UI login); the Windows VM `win11` is a
+    libvirt domain whose XML is not in this repo (re-define it from your backup copy).
 
 ## Keybinds
 
