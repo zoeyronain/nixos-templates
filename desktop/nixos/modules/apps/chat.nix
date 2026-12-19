@@ -95,6 +95,7 @@
       [
         pkgs.vesktop
         pkgs.telegram-desktop
+        pkgs.signal-desktop
       ]
       # Only while a CachyOS install exists to copy from (not with `standalone`).
       ++ lib.optional cachyos syncVesktop;
