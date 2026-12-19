@@ -37,7 +37,7 @@ This repository is **public**. Two things keep it safe to publish:
 | `scripts/cache-build.sh` | builds every host once per commit on main into the LAN cache (`cache/nixos`), then moves `built` and starts `sbom-upload.sh`; systemd user timer `scripts/cache-build.{service,timer}` |
 | `scripts/sbom-upload.sh` | one SBOM per host (sbomnix) to Dependency-Track (`dtrack/nixos`); `DRY_RUN=1` only generates |
 | `scripts/flake-update.sh` | weekly PR updating every flake's inputs except `site`, with what changes per host; systemd user timer `scripts/flake-update.{service,timer}` (Sunday 04:00) |
-| `scripts/ssh-config.sh` | `~/.ssh/config.d/nixos`: `Host <name>` for every template (`ssh fluxer`), plus the `Include` in `~/.ssh/config` |
+| `scripts/ssh-config.sh` | `~/.ssh/config.d/nixos`: `Host <name>` for every template (`ssh fluxer`); hosts with the authentik Agent get `Host <name>-emrg` (admin key, break-glass) because the plain name is the authentik login in `~/.ssh/config.d/authentik`; plus the `Include` in `~/.ssh/config` |
 | `scripts/bump-site.sh` | update every flake's lock after a change to nixos-site |
 | `scripts/leak-check.sh` | the leak guard (git hooks + CI) |
 | `flake.nix` (repo root) | dev tooling only: the Nix checks (alejandra, deadnix, statix) via git-hooks.nix; `nix fmt` formats |
