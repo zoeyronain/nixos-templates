@@ -144,6 +144,6 @@ the decision sticks across later uploads of the same project.
 ```bash
 systemctl is-active postgresql dtrack-db-password nginx podman-dtrack-apiserver podman-dtrack-frontend
 curl -s 127.0.0.1:9000/health/ready        # {"status":"UP",...}
-curl -s 127.0.0.1:8080/api/version         # version 5.2.2
+curl -s 127.0.0.1:8080/api/version         # version 5.2.3
 journalctl -u podman-dtrack-apiserver -f   # `dl`
 ```
