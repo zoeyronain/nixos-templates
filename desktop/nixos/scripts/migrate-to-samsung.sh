@@ -249,7 +249,8 @@ if [ "$skip_wipe" = 0 ]; then
 
   say "disko: destroy, format, mount"
   script=$(nix_u build --no-link --print-out-paths "$(flake_attr system.build.destroyFormatMount)")
-  "$script"
+  [ -x "$script/bin/disko-destroy-format-mount" ] || die "no disko-destroy-format-mount in $script"
+  "$script/bin/disko-destroy-format-mount"
 fi
 findmnt -rn /mnt >/dev/null || die "/mnt is not mounted after disko"
 # the new partitions must NOT carry the WD disk's labels
