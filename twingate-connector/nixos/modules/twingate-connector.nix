@@ -1,7 +1,7 @@
 # Twingate Connector for the `zoeyastra` network (replaces the Ubuntu community-script
 # CT 114, which ran the 1.96.0 .deb). Outbound-only: it opens no listening ports.
 #
-# The unit is Twingate's own twingate-connector.service from the 1.97.0 .deb (kept
+# The unit is Twingate's own twingate-connector.service from the 1.98.0 .deb (same as 1.97.0; kept
 # at $pkg/share/twingate-connector/upstream.service): a DynamicUser with no
 # capabilities and the same sandboxing. Compare it again when updating.
 #
