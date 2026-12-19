@@ -48,7 +48,7 @@ With the lists loaded, the CT uses about 550 MB. Its memory was raised to 3 GB w
 Technitium's DHCP scope `Default` (web console → DHCP → Scopes) can boot UEFI machines into the
 [netboot.xyz](https://netboot.xyz) menu:
 - **TFTP** (`modules/tftp.nix`): atftpd serves `netboot.xyz-snp.efi`, `netboot.xyz.efi` and
-  `netboot.xyz.kpxe` from release 2.0.88, pinned by hash (to update: bump `version` and the three
+  `netboot.xyz.kpxe` from release 3.0.3, pinned by hash (to update: bump `version` and the three
   hashes there). Port 69/udp, LAN only. Test it: `curl -o x.efi tftp://<technitium-ip>/netboot.xyz-snp.efi`.
 - **Scope:** range, lease time, DNS and reservations are set in the web console.
   `scripts/configure-pxe.sh` sets only the boot fields (boot file `netboot.xyz-snp.efi`, next

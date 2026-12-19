@@ -16,11 +16,11 @@
   site,
   ...
 }: let
-  version = "2.0.88";
+  version = "3.0.3";
   files = {
-    "netboot.xyz.efi" = "sha256-ipbZJ0mPCuwzb/TDtXXUBTuWOcSsKGAJ1GEGIgB2G7E="; # UEFI, iPXE's own NIC drivers
-    "netboot.xyz-snp.efi" = "sha256-S+e0kcPCldSi1h4XTCY4jIu93W8KHIEfR9hSY2IQ1qI="; # UEFI, the firmware's NIC driver
-    "netboot.xyz.kpxe" = "sha256-eAhpX9u2crNhQXsj3zAYKtYXHUxKAUf0ycqq83FQ3gE="; # legacy BIOS
+    "netboot.xyz.efi" = "sha256-Vrsh6fbXnq25R+cDGgiMmvzEiqHrmbJQLRYfCxxYaoI="; # UEFI, iPXE's own NIC drivers
+    "netboot.xyz-snp.efi" = "sha256-5+d4ipSk3RcONEWQ96l7JnHKOUvoZM6d4gLD30Zcys0="; # UEFI, the firmware's NIC driver
+    "netboot.xyz.kpxe" = "sha256-oauomLiaKdFlCJRw7hWnQuvDlSkjagZghGTVy2yJLZM="; # legacy BIOS
   };
   root = pkgs.linkFarm "netboot-xyz-${version}" (
     lib.mapAttrsToList (name: hash: {
