@@ -62,3 +62,8 @@ Technitium's DHCP scope `Default` (web console → DHCP → Scopes) can boot UEF
   off, then web console → DHCP → Scopes → `Default` → **Enable**. Port 67/udp is already open (to
   every source: a client without an address sends from 0.0.0.0). Going back = disable the scope,
   turn the router's DHCP on again.
+
+## authentik Agent
+
+SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+[thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.

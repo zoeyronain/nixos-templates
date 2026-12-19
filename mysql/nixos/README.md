@@ -32,3 +32,8 @@ Changes deploy through comin (see `../../README.md`). Restoring one database:
 `zcat /var/backup/mysql/<db>.gz | sudo mysql <db>`.
 
 Aliases: `sql` (`sudo mysql`), `sqlc` (connected clients), `sqll` (logs), `sqlr` (restart).
+
+## authentik Agent
+
+SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+[thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.

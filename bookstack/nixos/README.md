@@ -39,3 +39,8 @@ migrate, rebuild caches) without a deploy.
 `../../scripts/bookstack-api.sh` calls the API on this host with the token in
 `secrets/bookstack-api-token`; how to create it is at the top of the script. The
 homelab docs are synced into BookStack through it, from the private docs repo.
+
+## authentik Agent
+
+SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+[thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.

@@ -40,3 +40,8 @@ CORES=2 MEMORY=2048 DISK=256 START=1 scripts/install-lxc.sh cache 821
 The server systems together are about 24 GiB deduplicated (the desktop is not built
 into the cache); 256 GiB leaves plenty of room for 14 days of generations. Check from anywhere on the LAN:
 `curl http://<cache-ip>:5000/nix-cache-info`.
+
+## authentik Agent
+
+SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+[thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.

@@ -60,3 +60,8 @@ ss -tlnup | grep -E ':(8443|8080|6789|3478|10001)\b'
 curl -sk https://127.0.0.1:8443/status     # {"meta":{"rc":"ok","up":true,...}}
 sudo firewall-cmd --list-rich-rules
 ```
+
+## authentik Agent
+
+SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+[thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.

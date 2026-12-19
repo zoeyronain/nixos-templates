@@ -49,3 +49,8 @@ no Docker socket here.
 2. Run `rebuild`.
 
 authentik migrates the database on start. Check the release notes for required intermediate versions.
+
+## authentik Agent
+
+SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+[thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.

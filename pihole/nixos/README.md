@@ -45,3 +45,8 @@ Rollback: `pct stop 814; pct set 814 --onboot 0; pct set 116 --onboot 1; pct sta
 Not carried over: CT 116's unbound (installed but not an upstream), and CT 106 (another Pi-hole at
 .73, idle: 3 queries a day from .39). Hosts that list .162 as a nameserver (VM 117, CT 100 PBS, the
 stopped CTs 111/127/142) keep working unchanged.
+
+## authentik Agent
+
+SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+[thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.
