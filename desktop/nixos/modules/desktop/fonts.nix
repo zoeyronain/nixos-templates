@@ -76,7 +76,11 @@
     # Iosevka, and the variants CachyOS had (aile, etoile, slab, curly, curly slab, ss01-ss18).
     iosevkaVariants = map (variant: pkgs.iosevka-bin.override {inherit variant;}) (
       ["Aile" "Etoile" "Slab" "Curly" "CurlySlab"]
-      ++ map (n: "SS${if n < 10 then "0" else ""}${toString n}") (builtins.genList (i: i + 1) 18)
+      ++ map (n: "SS${
+        if n < 10
+        then "0"
+        else ""
+      }${toString n}") (builtins.genList (i: i + 1) 18)
     );
   in {
     fonts.packages =
