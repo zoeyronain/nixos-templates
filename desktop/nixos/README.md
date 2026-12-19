@@ -283,6 +283,13 @@ extra-trusted-public-keys = noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBR
 
 disko **erases the target disk**; back up `/home` first.
 
+**Moving to the disk in `disko.nix` from a running NixOS on another disk** (the
+CachyOS-to-NixOS migration): `sudo scripts/migrate-to-samsung.sh` does the steps below
+and the first-login carry-over itself (host age key, Secure Boot keys, SSH host keys,
+`standalone`, the login state of Bitwarden CLI / gh / authentik / ssh, the win11 VM). Run
+it with `--dry-run` first; the other install stays untouched as a fallback. The manual
+steps are for the installer ISO.
+
 1. Get this repo onto the installer and `cd` into it.
 2. Set `device` in `modules/hosts/desktop/disko.nix` (`lsblk -o NAME,SIZE,MODEL`).
 3. `sudo nixos-generate-config --no-filesystems --show-hardware-config > modules/hosts/desktop/_hardware-configuration.nix`
