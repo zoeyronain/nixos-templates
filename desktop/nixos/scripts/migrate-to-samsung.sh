@@ -94,6 +94,7 @@ carry=(
   .config/authentik         # authentik agent
   .claude .claude.json
   Nextcloud Wallpapers steamvr
+  .local/share/fonts        # Input (licensed, not in nixpkgs), copied from CachyOS
 )
 shopt -s nullglob
 for f in "$uhome"/win11-vm-backup-*.xml; do carry+=("$(basename "$f")"); done
