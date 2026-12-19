@@ -50,6 +50,13 @@
     };
 
     # Noctalia's own config and palette are set in noctalia.nix; don't let stylix write it too.
-    home-manager.sharedModules = [{stylix.targets.noctalia.enable = false;}];
+    # River is not used; its Stylix target still sets the option Home Manager renamed to
+    # river-classic, which prints an evaluation warning on every build.
+    home-manager.sharedModules = [
+      {
+        stylix.targets.noctalia.enable = false;
+        stylix.targets.river.enable = false;
+      }
+    ];
   };
 }
