@@ -22,13 +22,13 @@
   # nixpkgs (stable and unstable) has 0.16.1; CT 129 already ran 1.0.1, so pin the
   # official static release binary. Updating: change version + hash
   # (nix-prefetch-url --unpack <release tarball url>).
-  unpackerrVersion = "1.0.1";
+  unpackerrVersion = "1.1.1";
   unpackerr = pkgs.stdenvNoCC.mkDerivation {
     pname = "unpackerr";
     version = unpackerrVersion;
     src = pkgs.fetchzip {
       url = "https://github.com/Unpackerr/unpackerr/releases/download/v${unpackerrVersion}/unpackerr_${unpackerrVersion}_linux_amd64.tar.gz";
-      sha256 = "11qrffh789qpv0scgpnw0kpdlmqh66nq8afl6sbn7fcfcidf90si";
+      sha256 = "sha256-U2fXx91D5WRRjuBY+CIQ+0WYGLegxFHPjDvXixybjQw=";
       stripRoot = false;
     };
     installPhase = ''
