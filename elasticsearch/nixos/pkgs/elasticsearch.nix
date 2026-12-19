@@ -22,11 +22,11 @@
 }:
 stdenv.mkDerivation (finalAttrs: {
   pname = "elasticsearch";
-  version = "9.5.5";
+  version = "9.6.0";
 
   src = fetchurl {
     url = "https://artifacts.elastic.co/downloads/elasticsearch/elasticsearch-${finalAttrs.version}-linux-x86_64.tar.gz";
-    hash = "sha256-Gvb4A3dAek1WacNK6fId2jPzZp/XL/5PPlpbSdh4aLY=";
+    hash = "sha256-2HPvp2abbEI+eRwqOKo0OM2ESnqwnekg08VhRrqE2nA=";
   };
 
   nativeBuildInputs = [autoPatchelfHook];
