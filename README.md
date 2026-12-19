@@ -209,6 +209,11 @@ The per-template READMEs describe how each host was migrated, including the old
   nix reports (prebuilt pieces: `nix store prefetch-file <url>`; registry images:
   the `docker-content-digest` header of the manifest). The `desktop` template has its own
   copy of the authentik agent (`modules/apps/_authentik-agent.nix`).
+  **The desktop** is updated the same way when asked (PR #216, 2026-12-19): branch
+  `flake-update-desktop`, `nix flake update <every input except site>` in `desktop/nixos`,
+  build `.#nixosConfigurations.desktop.config.system.build.toplevel`, PR with `automerge`,
+  then `nrs` after the merge. Tools nixpkgs ships cannot update themselves (`agy update`
+  fails: the Nix store is read-only); they move with the flake bump.
 - **Change a secret**: `sops <name>/nixos/secrets/<file>` (for whole-file secrets:
   `sops edit --input-type binary --output-type binary <file>`), commit, push. To restart
   a service when its secret changes, list it in `gitops.restartUnits` in the host's config.
