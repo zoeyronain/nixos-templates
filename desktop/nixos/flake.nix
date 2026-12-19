@@ -38,6 +38,9 @@
 
     # No `follows` on these two: their binary caches only hit with their own nixpkgs.
     noctalia.url = "github:noctalia-dev/noctalia/cachix";
+    # Noctalia's own compositor (second login session next to Hyprland). No `follows`: its
+    # binary cache only hits with its own nixpkgs.
+    umbriel.url = "github:noctalia-dev/umbriel";
     # Secure Boot: signs the boot files with the sbctl keys CachyOS already uses.
     lanzaboote = {
       url = "github:nix-community/lanzaboote/v1.2.0";
