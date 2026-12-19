@@ -32,9 +32,12 @@
 #      gh, authentik, Claude, Nextcloud, ...) into /mnt/home/<user>
 #   7. nixos-enter: ownership and modes, key checks, sbctl verify, EFI entries
 #
-# The repo copy gets `standalone` uncommented (no CachyOS mount or NFS export, own Secure
-# Boot setup) as an uncommitted change. Commit it from the new install (README "Without
-# CachyOS") or the next `nrs` would switch it back.
+# The repo copy (used for disko and for nixos-install) gets two uncommitted changes:
+# `standalone` enabled (no CachyOS mount or NFS export, own Secure Boot setup) and the disk
+# named "samsung" (partition labels disk-samsung-*, so they never clash with the WD disk's
+# disk-main-*). Commit them from the new install, or the next `nrs` would switch them back.
+# Do NOT commit them while the WD install is still in use: it is built from the same
+# files and would then look for disk-samsung-* and fail to boot.
 set -euo pipefail
 
 die() { echo "error: $*" >&2; exit 1; }
@@ -55,7 +58,7 @@ while [ $# -gt 0 ]; do
     --keep-mounted) keep_mounted=1 ;;
     --hdd) [ $# -gt 0 ] || die "--hdd needs a folder"; hdd=$1; shift ;;
     --also) [ $# -gt 0 ] || die "--also needs a path"; extra+=("$1"); shift ;;
-    -h|--help) sed -n '2,37p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,/^set -euo/{/^set -euo/!p}' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) die "unknown option: $arg" ;;
   esac
 done
@@ -77,7 +80,8 @@ host=desktop
 
 as_user() { sudo -u "$user" -H "$@"; }
 nix_u() { as_user nix --extra-experimental-features 'nix-command flakes' --accept-flake-config "$@"; }
-flake_attr() { echo "$nixos_dir#nixosConfigurations.$host.config.$1"; }
+flake_dir=$nixos_dir   # becomes the staged copy below
+flake_attr() { echo "$flake_dir#nixosConfigurations.$host.config.$1"; }
 
 for c in nix rsync lsblk findmnt sops age-keygen nixos-install nixos-enter git; do
   command -v "$c" >/dev/null || die "$c is not installed"
@@ -104,8 +108,41 @@ carry+=("${extra[@]}")
 # --- 1. checks (read-only) -----------------------------------------------------------
 say "Checks"
 
+# The copy of the repo that disko AND nixos-install both use, with the two changes this
+# install needs (kept out of the repo on purpose: the WD install is built from the same
+# files and must keep mounting its own partitions):
+#   - `standalone`: no CachyOS mount or NFS export, own Secure Boot setup;
+#   - disk name "samsung": partitions are labelled disk-samsung-ESP / -root, because the WD
+#     disk already has disk-main-* and fstab mounts by label (two disks with one label can
+#     make the boot mount the wrong one).
+stage=$(as_user mktemp -d /tmp/migrate-stage.XXXXXX)
+trap 'rm -rf "$stage"' EXIT
+as_user rsync -a --exclude result --exclude '.direnv' "$repo/" "$stage/"
+flake_dir="$stage/$rel"
+desk="$flake_dir/modules/hosts/desktop/desktop.nix"
+disko_nix="$flake_dir/modules/hosts/desktop/disko.nix"
+if grep -qE '^[[:space:]]*# standalone$' "$desk"; then
+  as_user sed -i -E 's/^([[:space:]]*)# standalone$/\1standalone/' "$desk"
+  echo "config : standalone enabled in the install copy"
+elif grep -qE '^[[:space:]]*standalone$' "$desk"; then
+  echo "config : standalone is already enabled"
+else
+  die "cannot find the 'standalone' line in $desk"
+fi
+if grep -q '_btrfs-disk.nix {[^}]*name = ' "$disko_nix"; then
+  echo "config : the disk already has a name in disko.nix"
+else
+  as_user sed -i 's|_btrfs-disk.nix {device|_btrfs-disk.nix {name = "samsung"; device|' "$disko_nix"
+  grep -q '_btrfs-disk.nix {name = "samsung"' "$disko_nix" || die "could not set the disk name in $disko_nix"
+  echo "config : disk named 'samsung' in the install copy"
+fi
+grep -q 'name ? "main"' "$flake_dir/modules/hosts/_btrfs-disk.nix" ||
+  die "_btrfs-disk.nix has no 'name' argument: update the repo first"
+[ "$(as_user git -C "$stage" status --porcelain | wc -l)" -gt 0 ] && as_user git -C "$stage" diff --stat
+
 # the disk disko will wipe, from the flake itself
-dev_cfg=$(nix_u eval --raw "$(flake_attr disko.devices.disk.main.device)") || die "cannot read the disk from the flake"
+dev_cfg=$(nix_u eval --raw "$(flake_attr disko.devices.disk)" \
+  --apply 'd: (builtins.head (builtins.attrValues d)).device') || die "cannot read the disk from the flake"
 dev=$(readlink -f "$dev_cfg")
 [ -b "$dev" ] || die "$dev_cfg does not exist (is the Samsung plugged in?)"
 [ "$(lsblk -dno TYPE "$dev")" = disk ] || die "$dev is not a whole disk"
@@ -178,18 +215,6 @@ echo "sops   : host key decrypts secrets/secrets.yaml"
 [ -d /var/lib/sbctl/keys ] || die "/var/lib/sbctl/keys is missing: Secure Boot would need re-enrolling"
 echo "sbctl  : $(find /var/lib/sbctl/keys -type f | wc -l) key files"
 
-# the repo copy that gets installed from
-desk="$nixos_dir/modules/hosts/desktop/desktop.nix"
-if grep -qE '^[[:space:]]*# standalone$' "$desk"; then
-  enable_standalone=1
-  echo "config : standalone is commented out in desktop.nix; the install copy will enable it"
-elif grep -qE '^[[:space:]]*standalone$' "$desk"; then
-  enable_standalone=0
-  echo "config : standalone is already enabled"
-else
-  die "cannot find the 'standalone' line in $desk"
-fi
-
 echo "carry  : ${#carry[@]} home paths$([ "$carry_vm" = 1 ] && echo ', the win11 VM')"
 for p in "${carry[@]}"; do [ -e "$uhome/$p" ] || warn "not found, skipped: ~/$p"; done
 
@@ -228,6 +253,12 @@ if [ "$skip_wipe" = 0 ]; then
   "$script"
 fi
 findmnt -rn /mnt >/dev/null || die "/mnt is not mounted after disko"
+# the new partitions must NOT carry the WD disk's labels
+if lsblk -nro PARTLABEL "$dev" | grep -q '^disk-main-'; then
+  die "$dev has disk-main-* partition labels, the same as the WD disk: fstab could mount the wrong disk"
+fi
+lsblk -nro PARTLABEL "$dev" | grep -q '^disk-samsung-root$' || die "$dev has no disk-samsung-root partition"
+echo "labels : $(lsblk -nro PARTLABEL "$dev" | grep . | tr '\n' ' ')"
 [ -d /mnt/boot ] && [ -d /mnt/home ] || die "/mnt/boot or /mnt/home is missing: the layout did not mount"
 
 # --- 4. state that must be on the disk before the install ----------------------------
@@ -256,11 +287,8 @@ fi
 say "Repo copy to install from"
 inst="/mnt/home/$user/nixos-templates"
 install -d -m 0755 "/mnt/home/$user"
-rsync -aHAX --chown=root:root --exclude result --exclude '.direnv' "$repo/" "$inst/"
-if [ "$enable_standalone" = 1 ]; then
-  sed -i -E 's/^([[:space:]]*)# standalone$/\1standalone/' "$inst/$rel/modules/hosts/desktop/desktop.nix"
-  git -C "$inst" diff --stat
-fi
+rsync -aHAX --chown=root:root "$stage/" "$inst/"
+git -C "$inst" diff --stat || true
 
 # --- 5. install ----------------------------------------------------------------------
 say "nixos-install"
@@ -316,8 +344,9 @@ Done. Next:
   3. Run: bwunlock ; bw status ; bw-nixos status   (both must say unlocked)
   4. Restore the CachyOS data: scripts/migration-restore.sh $hdd   (Steam, Waterfox and
      Vesktop opened and closed once first)
-  5. In ~/nixos-templates: git diff shows the 'standalone' line; commit it on a branch
-     and open the PR, or the next nrs would turn it off again.
+  5. In ~/nixos-templates: git diff shows 'standalone' and the disk name 'samsung'; commit
+     them on a branch and open the PR, or the next nrs would turn them off again (only once
+     the WD install is retired: it is built from the same files).
   6. Not carried, on purpose: projects (restored from the CachyOS backup) and anything
      else under $uhome. This install's home is still on the WD disk.
   On pve: umount /mnt/nvme and remove its fstab line (the /mnt/cachyos export is gone).
