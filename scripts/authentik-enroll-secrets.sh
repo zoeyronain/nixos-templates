@@ -12,7 +12,7 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-all=(amp authentik bookorbit bookstack cache dtrack edge elasticsearch fluxer media mysql pihole technitium trek twingate-connector unifi uptimekuma vaultwarden)
+all=(amp bookorbit bookstack cache dtrack edge elasticsearch fluxer media mysql pihole technitium trek twingate-connector unifi uptimekuma vaultwarden)
 from=
 if [ "${1:-}" = --from ]; then from=${2:?--from <host>}; shift 2; fi
 hosts=("$@")
