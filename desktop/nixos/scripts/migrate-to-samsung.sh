@@ -245,7 +245,6 @@ if [ "$skip_wipe" = 0 ]; then
       sed 's/(.*//' | sort -u |
       while read -r client; do exportfs -u "$client:/mnt/cachyos" || true; done
   fi
-  echo "(the pve /mnt/nvme mount of this export goes stale: umount it and drop its fstab line there)"
   mountpoint -q /mnt/cachyos && umount -R /mnt/cachyos
 
   say "disko: destroy, format, mount"
@@ -349,5 +348,4 @@ Done. Next:
      the WD install is retired: it is built from the same files).
   6. Not carried, on purpose: projects (restored from the CachyOS backup) and anything
      else under $uhome. This install's home is still on the WD disk.
-  On pve: umount /mnt/nvme and remove its fstab line (the /mnt/cachyos export is gone).
 EOF
