@@ -10,7 +10,8 @@
 # fails with "No such file or directory (os error 2)". The links below point them at
 # the system's own tools.
 #
-# `vodka` starts the launcher from ~/Downloads/vodka (VODKA_DIR overrides). On this NVIDIA
+# `vodka` starts the launcher from ~/Downloads/vodka (VODKA_DIR overrides); the app menu
+# entry "VODKA" runs the same command. On this NVIDIA
 # machine its WebKitGTK window only draws with GDK_BACKEND=x11 and
 # WEBKIT_DISABLE_DMABUF_RENDERER=1 (under Wayland it is blank or squeezed into a thin
 # column), and GTK aborts ("No GSettings schemas are installed") when it opens a dialog
@@ -23,6 +24,23 @@
       export XDG_DATA_DIRS="${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}:${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}:''${XDG_DATA_DIRS:-}"
       exec ./vodka-launcher "$@"
     '';
+    # App menu entry for `vodka`, with the launcher's own icon (from the source repo).
+    icon = pkgs.fetchurl {
+      url = "https://raw.githubusercontent.com/skuza-oss/vodka/6919f8fcb9783d8d99671765450b285d9ab471d5/launcher/src-tauri/icons/icon.png";
+      hash = "sha256-J3+ZNryxJQPZFwKmbb5y61kgjLR4NAGwSqKitZpm49o=";
+    };
+    vodkaIcon = pkgs.runCommand "vodka-icon" {} ''
+      install -Dm644 ${icon} $out/share/icons/hicolor/256x256/apps/vodka.png
+    '';
+    vodkaDesktop = pkgs.makeDesktopItem {
+      name = "vodka";
+      desktopName = "VODKA";
+      genericName = "Game Launcher";
+      exec = "vodka";
+      icon = "vodka";
+      categories = ["Game"];
+      startupWMClass = "Vodka-launcher"; # X11 window (GDK_BACKEND=x11)
+    };
   in {
     programs.nix-ld.enable = true;
     programs.nix-ld.libraries = with pkgs; [
@@ -51,6 +69,8 @@
       umu-launcher
       cabextract
       vodka
+      vodkaIcon
+      vodkaDesktop
     ];
 
     systemd.tmpfiles.rules = [
