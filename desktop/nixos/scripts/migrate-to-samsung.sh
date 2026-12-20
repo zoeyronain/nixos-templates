@@ -202,7 +202,7 @@ else
 fi
 
 # unpushed work in the WD home is gone with it only if you do not carry it
-for d in "$uhome"/projects/*/ "$uhome"/nixos-templates/; do
+for d in "$uhome"/projects/*/ "$uhome"/projects/nixOS-templates/; do
   [ -d "$d/.git" ] || continue
   if [ -n "$(as_user git -C "$d" status --porcelain 2>/dev/null)" ]; then warn "uncommitted changes in $d"; fi
   if [ -n "$(as_user git -C "$d" log --oneline '@{u}..' 2>/dev/null)" ]; then warn "unpushed commits in $d"; fi
@@ -290,8 +290,8 @@ if [ "$carry_vm" = 1 ] && [ -d /var/lib/libvirt ]; then
 fi
 
 say "Repo copy to install from"
-inst="/mnt/home/$user/nixos-templates"
-install -d -m 0755 "/mnt/home/$user"
+inst="/mnt/home/$user/projects/nixOS-templates"
+install -d -m 0755 "/mnt/home/$user" "/mnt/home/$user/projects"
 rsync -aHAX --chown=root:root "$stage/" "$inst/"
 git -C "$inst" diff --stat || true
 
@@ -349,7 +349,7 @@ Done. Next:
   3. Run: bwunlock ; bw status ; bw-nixos status   (both must say unlocked)
   4. Restore the CachyOS data: scripts/migration-restore.sh $hdd   (Steam, Waterfox and
      Vesktop opened and closed once first)
-  5. In ~/nixos-templates: git diff shows 'standalone' and the disk name 'samsung'; commit
+  5. In ~/projects/nixOS-templates: git diff shows 'standalone' and the disk name 'samsung'; commit
      them on a branch and open the PR, or the next nrs would turn them off again (only once
      the WD install is retired: it is built from the same files).
   6. Not carried, on purpose: projects (restored from the CachyOS backup) and anything
