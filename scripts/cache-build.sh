@@ -7,6 +7,8 @@
 #   scripts/cache-build.sh            one pass; does nothing if built == main
 #   FORCE=1 scripts/cache-build.sh    rebuild main even if it is built or failed before
 #
+# Runs on the builder CT (builder/nixos/modules/builder.nix defines the units); the steps
+# below are for running it on another machine instead (never on both).
 # Run by the systemd user timer scripts/cache-build.timer (every 2 min), from its own
 # clone, ~/.cache/nixos-cache-build/repo (never your checkout), which each run moves
 # to the commit it builds, so the script and units update themselves. Install once:
