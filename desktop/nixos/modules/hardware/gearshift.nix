@@ -2,7 +2,8 @@
 # ../apps/_gearshift.nix). `gearshiftd` runs as a user service and talks to the devices
 # over /dev/hidraw; the package's udev rule gives the logged-in user access to them and
 # to /dev/uinput. Profiles are in ~/.config/gearshift.
-# Don't run Solaar, Piper or OpenRGB on the same devices (two tools fight each other).
+# Lighting is left to OpenRGB: the service runs with --no-lighting, so the LED settings
+# in Gearshift do nothing. Don't run Solaar or Piper on the same devices either.
 {
   flake.modules.nixos.desktop = {pkgs, ...}: let
     gearshift = pkgs.callPackage ../apps/_gearshift.nix {};
@@ -16,7 +17,7 @@
       wantedBy = ["graphical-session.target"];
       after = ["graphical-session.target"];
       serviceConfig = {
-        ExecStart = "${gearshift}/bin/gearshiftd";
+        ExecStart = "${gearshift}/bin/gearshiftd --no-lighting";
         Restart = "on-failure";
         RestartSec = 2;
       };
