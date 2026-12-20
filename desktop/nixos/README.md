@@ -347,6 +347,41 @@ Do these once, in this order. Nothing here is in git on purpose (keys, logins, s
     `https://<host>:47990` (first visit sets the web UI login); the Windows VM `win11` is a
     libvirt domain whose XML is not in this repo (re-define it from your backup copy).
 
+### Found after the Samsung migration (2026-12-19)
+
+What the first boot did not bring over, or got wrong. The script carries or skips the
+first two now; the rest is manual.
+
+- **OpenLinkHub and OpenRGB settings** (`~/.local/state/OpenLinkHub`, `~/.config/OpenRGB`)
+  started empty: no LED/RGB profiles, "DeviceProfile is not set" in OpenLinkHub's log.
+  Both folders are on the script's carry list now.
+- **libvirtd failed with `243/CREDENTIALS`.** `/var/lib/libvirt/secrets/secrets-encryption-key`
+  is a systemd credential bound to the old install's host key, so it cannot be read on the
+  new one. The script no longer copies `secrets/`. To fix a copy that has it: move that
+  file aside, then `sudo systemctl restart virt-secret-init-encryption libvirtd`.
+- **The login password does not follow sops after the first boot.** `users.mutableUsers` is
+  at its default (true), so `hashedPasswordFile` (the sops secret `zastra-password`) is
+  only applied when the user is created. Changing the secret later reaches
+  `/run/secrets-for-users/zastra-password` but not `/etc/shadow`. Apply it by hand:
+  `sudo usermod -p "$(sudo cat /run/secrets-for-users/zastra-password)" zastra`.
+- **The carried keyring keeps the old password.** `login.keyring` is locked with the
+  password it had on the old install, so if the login password differs, the keyring asks
+  to be unlocked at every login. Seahorse is installed: Login keyring, Change Password
+  (old password, then the login password).
+- **The systemd user timers are local files, not in git:** `cache-build` (moves `built`, so
+  merges reach the hosts) and `flake-update` (the Sunday update PR) live in
+  `~/.config/systemd/user` with clones in `~/.cache/nixos-cache-build/repo` and
+  `~/.cache/nixos-flake-update/repo`, a PATH drop-in each, and
+  `~/.config/nixos-cache-build/dtrack-api-key`. None of it is carried; install them as the
+  headers of `scripts/cache-build.sh` and `scripts/flake-update.sh` say, or merges silently
+  stop deploying.
+- **The checkout lives in `~/projects/nixOS-templates`;** the `nrs`, `nrb` and `nrp`
+  aliases use that path.
+- **NFS to pve:** the desktop exports `/mnt/hdd/proxmox` and `/home/zastra` (pve mounts it
+  at `/mnt/desktop`); the old `/mnt/cachyos` export is gone. The static address (a
+  NetworkManager profile built from the site values) applies at the next reconnect or
+  boot, not at the switch.
+
 ## Keybinds
 
 | Keys | Action |
