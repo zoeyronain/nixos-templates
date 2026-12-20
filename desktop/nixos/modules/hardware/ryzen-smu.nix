@@ -21,11 +21,14 @@
       cargoLock.lockFile = "${inputs.zensmu-src}/Cargo.lock";
 
       # These exercise DKMS packaging and /tmp ownership, which the build sandbox
-      # can't provide. NixOS builds the driver itself, so DKMS is unused.
+      # can't provide. NixOS builds the driver itself, so DKMS is unused. The last one
+      # pins a thread to CPU 0, which the builder container's CPU set does not allow
+      # (sched_setaffinity: Invalid argument).
       checkFlags = [
         "--skip=driver::tests::driver_staging_directory_is_private"
         "--skip=driver::tests::temporary_parent_requires_trusted_ancestors_and_fallback"
         "--skip=driver::tests::thin_packaging_hooks_are_consistent_valid_shell_and_delegate_to_zensmu"
+        "--skip=bench::sweep::tests::per_core_sweep_with_transient_workload_records_recommended_curve"
       ];
 
       nativeBuildInputs = with pkgs; [pkg-config makeWrapper];
