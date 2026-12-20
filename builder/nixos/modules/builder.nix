@@ -237,7 +237,7 @@ in {
   # kept from filling the disk during a long run.
   nix.settings = {
     max-jobs = 2;
-    cores = 8;
+    cores = 4; # per build; with max-jobs = 2 and the 400% quota below, builds leave half the CPUs to pve
     min-free = 20 * 1024 * 1024 * 1024; # start collecting garbage below 20 GiB free...
     max-free = 60 * 1024 * 1024 * 1024; # ...until 60 GiB are free
     accept-flake-config = true;
@@ -247,5 +247,10 @@ in {
   # the other containers' services by nice only.
   nix.daemonCPUSchedPolicy = "batch";
   nix.daemonIOSchedClass = "best-effort";
-  systemd.services.nix-daemon.serviceConfig.Nice = 10;
+  systemd.services.nix-daemon.serviceConfig = {
+    Nice = 10;
+    # Nice alone did not protect pve: a desktop build held all 8 CPUs for 30+ minutes
+    # (2026-12-20). The builds run in the daemon's cgroup, so this caps them at 4 CPUs.
+    CPUQuota = "400%";
+  };
 }
