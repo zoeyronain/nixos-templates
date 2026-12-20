@@ -340,8 +340,9 @@ Do these once, in this order. Nothing here is in git on purpose (keys, logins, s
 8. **authentik Agent** (SSH to the homelab with the authentik account): `ak config setup`,
    then restart the desktop app.
 9. **Restore the old data** with `scripts/migration-restore.sh` (Waterfox, Vesktop, Proton
-   prefixes, projects): log in to Steam, Waterfox and Vesktop once first so they create
-   their folders, close them, then run it. The steps and what is not covered are in the
+   prefixes, projects): close Steam, Waterfox and Vesktop (they autostart with the session
+   and create their own folders, so a plain run skips those items) and run it with
+   `--force`, which merges and keeps replaced files as `*.pre-restore`. The steps and what is not covered are in the
    GitBooks page "Migrating to a fresh install".
 10. **Per app, when you need it:** `systemctl --user start sunshine` and pair at
     `https://<host>:47990` (first visit sets the web UI login); the Windows VM `win11` is a
