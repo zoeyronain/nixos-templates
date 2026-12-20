@@ -41,6 +41,9 @@
     # Noctalia's own compositor (second login session next to Hyprland). No `follows`: its
     # binary cache only hits with its own nixpkgs.
     umbriel.url = "github:noctalia-dev/umbriel";
+    # Noctalia's file manager. The `cachix` branch points at the latest commit in the
+    # noctalia cache above; no `follows`, for the same reason as umbriel.
+    luciole.url = "github:noctalia-dev/luciole/cachix";
     # Secure Boot: signs the boot files with the sbctl keys CachyOS already uses.
     lanzaboote = {
       url = "github:nix-community/lanzaboote/v1.2.0";
