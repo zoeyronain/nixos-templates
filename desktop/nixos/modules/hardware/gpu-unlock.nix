@@ -36,9 +36,12 @@ _: {
       sha256 = "7e118923c7a23edc36114d63273a46e3e04e9af98695a42203e7ac2dfe9fc1dc";
     };
     # Only the GSP firmware inside this Arch package is used (generate_v67.py extracts it).
+    # From the Arch Linux Archive, which keeps every version (the CachyOS archive drops
+    # old ones, which broke the build with a 404 once the driver moved on).
+    nvidiaUtilsSha256 = "c3367ff68632ac7daf6ca50ef7cbdd1cb5d09f7fe0b26125b312c73e52a34cf4";
     nvidiaUtils = pkgs.fetchurl {
-      url = "https://archive.cachyos.org/archive/cachyos-v3/nvidia-utils-${nv}-1-x86_64_v3.pkg.tar.zst";
-      sha256 = "e17e7c92eeffa178b0fe1f40eb17a47095f8fc3ce4a77bf115cf5bd5a4df86e9";
+      url = "https://archive.archlinux.org/packages/n/nvidia-utils/nvidia-utils-${nv}-1-x86_64.pkg.tar.zst";
+      sha256 = nvidiaUtilsSha256;
     };
 
     firmwareFiles = [
@@ -62,6 +65,11 @@ _: {
       buildPhase = ''
         runHook preBuild
         mkdir nvsrc assets
+        # The script pins the SHA-256 of the whole CachyOS package. The Arch package has
+        # another one, so swap only that pin; the pins on the extracted GSP firmware and on
+        # both generated images stay, and fail the build if the firmware is not identical.
+        substituteInPlace firmware/generate_v67.py \
+          --replace-fail e17e7c92eeffa178b0fe1f40eb17a47095f8fc3ce4a77bf115cf5bd5a4df86e9 ${nvidiaUtilsSha256}
         tar -xf ${nvidiaSource} -C nvsrc
         python3 firmware/generate_v67.py ${nvidiaUtils} assets
         python3 firmware/extract_boot_assets.py nvsrc/NVIDIA-kernel-module-source-${nv} assets
