@@ -37,8 +37,13 @@ migrate, rebuild caches) without a deploy.
 
 ## API
 `../../scripts/bookstack-api.sh` calls the API on this host with the token in
-`secrets/bookstack-api-token`; how to create it is at the top of the script. The
-homelab docs are synced into BookStack through it, from the private docs repo.
+`secrets/bookstack-api-token`; how to create it is at the top of the script.
+
+The homelab docs sync themselves: `modules/docs-sync.nix` checks the private docs
+repo's main branch every 10 minutes (read-only deploy key in
+`secrets/gitbooks-deploy-key`) and, when `documentation/` changed, runs the repo's
+`scripts/bookstack_sync.py` here with the same token. `journalctl -u docs-sync` shows
+what it wrote; `systemctl start docs-sync` runs it now.
 
 ## authentik Agent
 
