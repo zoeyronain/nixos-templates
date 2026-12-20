@@ -1,0 +1,24 @@
+groups:
+  - name: builder
+    rules:
+      # `built` is what every host's comin deploys. It trails `main` for the length of a
+      # build (about half an hour); two hours means the builder is failing or stuck.
+      - alert: BuilderBuiltBehindMain
+        expr: builder_commit_timestamp_seconds{branch="main"} - ignoring(branch) builder_commit_timestamp_seconds{branch="built"} > 0
+        for: 2h
+        labels:
+          severity: warning
+        annotations:
+          summary: "builder: built has not caught up with main for 2h"
+          description: "main is ahead of built on builder for more than 2 hours: cache-build is failing, stuck or not running. Check: journalctl _SYSTEMD_USER_UNIT=cache-build.service on builder (token, site pull, a host that does not build)."
+
+      # The builder's own status file (builder/nixos/modules/builder.nix) is refreshed
+      # every 5 minutes. Missing or old: the container is down, or the check is broken.
+      - alert: BuilderStatusStale
+        expr: (time() - builder_last_check_timestamp_seconds > 1800) or absent(builder_last_check_timestamp_seconds)
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "builder: status metrics are stale"
+          description: "builder has not refreshed its status metrics for more than 30 minutes: the container is down or unreachable, or its builder-status timer is failing. Nothing is being built meanwhile."

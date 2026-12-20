@@ -103,6 +103,7 @@ in {
 
       rule_files:
         - ${proxmoxRcloneRules}
+        - ${./builder-alerts.yml}
 
       alerting:
         alertmanagers:

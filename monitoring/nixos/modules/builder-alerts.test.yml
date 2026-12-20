@@ -1,0 +1,72 @@
+# promtool test rules builder-alerts.test.yml
+rule_files:
+  - builder-alerts.yml
+evaluation_interval: 1m
+
+tests:
+  # `built` stays behind `main`: fires once it has been behind for 2 hours
+  - interval: 1m
+    input_series:
+      - series: 'builder_commit_timestamp_seconds{branch="main",instance="builder"}'
+        values: '10000x300'
+      - series: 'builder_commit_timestamp_seconds{branch="built",instance="builder"}'
+        values: '1000x300'
+    alert_rule_test:
+      - eval_time: 100m
+        alertname: BuilderBuiltBehindMain
+        exp_alerts: []
+      - eval_time: 130m
+        alertname: BuilderBuiltBehindMain
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: builder
+            exp_annotations:
+              summary: "builder: built has not caught up with main for 2h"
+              description: "main is ahead of built on builder for more than 2 hours: cache-build is failing, stuck or not running. Check: journalctl _SYSTEMD_USER_UNIT=cache-build.service on builder (token, site pull, a host that does not build)."
+
+  # caught up: no alert
+  - interval: 1m
+    input_series:
+      - series: 'builder_commit_timestamp_seconds{branch="main",instance="builder"}'
+        values: '10000x300'
+      - series: 'builder_commit_timestamp_seconds{branch="built",instance="builder"}'
+        values: '10000x300'
+    alert_rule_test:
+      - eval_time: 250m
+        alertname: BuilderBuiltBehindMain
+        exp_alerts: []
+
+  # the status file stops updating (builder down, timer or fetch broken)
+  - interval: 1m
+    input_series:
+      - series: 'builder_last_check_timestamp_seconds{instance="builder"}'
+        values: '0+60x30 1800x300'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: BuilderStatusStale
+        exp_alerts: []
+      - eval_time: 120m
+        alertname: BuilderStatusStale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: builder
+            exp_annotations:
+              summary: "builder: status metrics are stale"
+              description: "builder has not refreshed its status metrics for more than 30 minutes: the container is down or unreachable, or its builder-status timer is failing. Nothing is being built meanwhile."
+
+  # the metric is gone entirely
+  - interval: 1m
+    input_series:
+      - series: 'up{job="node",instance="monitoring"}'
+        values: '1x300'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: BuilderStatusStale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "builder: status metrics are stale"
+              description: "builder has not refreshed its status metrics for more than 30 minutes: the container is down or unreachable, or its builder-status timer is failing. Nothing is being built meanwhile."
