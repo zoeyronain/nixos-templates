@@ -59,7 +59,7 @@
     nixosConfigurations.amp = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       specialArgs = {
-        inherit username nix-cachyos-kernel;
+        inherit username nix-cachyos-kernel nix-amp;
         site = import "${site}/site.nix";
       };
       modules = [
