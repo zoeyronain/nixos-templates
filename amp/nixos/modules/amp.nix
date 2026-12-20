@@ -48,7 +48,7 @@ in {
     # nix-amp still pins 2.8.0.10; this is upstream's 2.8.0.12 (hash = the SHA256 in
     # CubeCoders' apt Packages index). Drop the override once nix-amp ships 2.8.0.12
     # or newer (a flake-update PR bumps the lock), or it keeps pinning this version.
-    package = nix-amp.packages.${pkgs.stdenv.hostPlatform.system}.ampinstmgr.overrideAttrs (old: rec {
+    package = nix-amp.packages.${pkgs.stdenv.hostPlatform.system}.ampinstmgr.overrideAttrs (_: rec {
       version = "2.8.0.12";
       src = pkgs.fetchurl {
         url = "https://repo.cubecoders.com/ampinstmgr-${version}.x86_64.deb";
