@@ -1,6 +1,8 @@
 # Gearshift (https://github.com/dmahringer/gearshift): Logitech G device control
 # (DPI, lighting, buttons, macros, per-game profiles). Not in nixpkgs, so it is built
-# here from a pinned commit; its install.sh (a pip venv in the home folder) is not used.
+# here from a pinned commit of the zoeyronain fork (upstream plus `gearshiftd
+# --no-lighting`, so OpenRGB can keep the LEDs). Its install.sh (a pip venv in the
+# home folder) is not used.
 {
   lib,
   python3Packages,
@@ -13,15 +15,11 @@ python3Packages.buildPythonApplication {
   pyproject = true;
 
   src = fetchFromGitHub {
-    owner = "dmahringer";
-    repo = "gearshift";
-    rev = "004d5b494e02cf7b89528b1a34d9357f9b7341fe";
-    hash = "sha256-l1q3vqVFibqVGm3mcFIlB0Zia1Kgr9J60BwaFxodbFg=";
+    owner = "zoeyronain";
+    repo = "Gearshift";
+    rev = "41e384dcabde7d90128433db5a555c41400ffc18";
+    hash = "sha256-jiB+KQodJf6OgWNFeKj4+r+WAl6ol2S9UkVPjT1RRv8=";
   };
-
-  # Adds `gearshiftd --no-lighting`, which never touches the LEDs so OpenRGB can keep
-  # them. Not upstream yet; drop it once Gearshift has a switch of its own.
-  patches = [./_gearshift-no-lighting.patch];
 
   build-system = [python3Packages.setuptools];
   dependencies = with python3Packages; [
