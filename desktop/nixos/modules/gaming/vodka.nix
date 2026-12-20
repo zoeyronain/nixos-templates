@@ -10,16 +10,17 @@
 # fails with "No such file or directory (os error 2)". The links below point them at
 # the system's own tools.
 #
-# `vodka` starts the launcher from ~/Downloads/vodka (VODKA_DIR overrides); the app menu
-# entry "VODKA" runs the same command. On this NVIDIA
-# machine its WebKitGTK window only draws with GDK_BACKEND=x11 and
-# WEBKIT_DISABLE_DMABUF_RENDERER=1 (under Wayland it is blank or squeezed into a thin
-# column), and GTK aborts ("No GSettings schemas are installed") when it opens a dialog
-# unless gtk3's and gsettings-desktop-schemas' schemas are on XDG_DATA_DIRS.
+# `vodka` starts the launcher from ~/.local/share/vodka/launcher (VODKA_DIR overrides;
+# VODKA keeps its data and Proton prefix next to it in ~/.local/share/vodka). The app
+# menu entry "VODKA" runs the same command. On this NVIDIA machine its WebKitGTK window
+# only draws with GDK_BACKEND=x11 and WEBKIT_DISABLE_DMABUF_RENDERER=1 (under Wayland it
+# is blank or squeezed into a thin column), and GTK aborts ("No GSettings schemas are
+# installed") when it opens a dialog unless gtk3's and gsettings-desktop-schemas'
+# schemas are on XDG_DATA_DIRS.
 {
   flake.modules.nixos.gaming = {pkgs, ...}: let
     vodka = pkgs.writeShellScriptBin "vodka" ''
-      cd "''${VODKA_DIR:-$HOME/Downloads/vodka}" || exit 1
+      cd "''${VODKA_DIR:-$HOME/.local/share/vodka/launcher}" || exit 1
       export GDK_BACKEND=x11 WEBKIT_DISABLE_DMABUF_RENDERER=1
       export XDG_DATA_DIRS="${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}:${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}:''${XDG_DATA_DIRS:-}"
       exec ./vodka-launcher "$@"
