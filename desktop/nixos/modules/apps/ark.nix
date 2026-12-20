@@ -27,10 +27,11 @@
       "application/x-lz4-compressed-tar"
       "application/x-cpio"
     ];
-    defaults = app: map (t: {
-      name = t;
-      value = app;
-    });
+    defaults = app:
+      map (t: {
+        name = t;
+        value = app;
+      });
   in {
     home.packages = [pkgs.kdePackages.ark];
     xdg.mimeApps = {
