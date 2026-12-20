@@ -9,6 +9,7 @@ in {
       curl
       unzip
       usbutils # lsusb
+      shellcheck # lint the repo's scripts (scripts/*.sh)
       hyfetch
       nix-output-monitor
       mosh
