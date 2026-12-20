@@ -7,6 +7,11 @@
 
     stylix = {
       enable = true;
+      # Stylix master (the newest) still reports release 26.11 while nixos-unstable is
+      # 27.05, so the release check warns on every build (twice: the gpu-unlock
+      # specialisation evaluates the config again). Home Manager gets this through
+      # homeManagerIntegration.followSystem. Re-enable once Stylix catches up.
+      enableReleaseChecks = false;
       polarity = "dark";
       base16Scheme = {
         system = "base16";
