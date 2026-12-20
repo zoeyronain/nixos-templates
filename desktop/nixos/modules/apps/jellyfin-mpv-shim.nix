@@ -7,6 +7,8 @@
 # Trial: the hint is off because the monitor flickered while the NVIDIA driver re-sent the
 # HDR infoframe during playback (kernel log: "Infoframe changed on CRTC"). HDR video then
 # is not signalled to the monitor; set it back to `yes` to restore passthrough.
+# `nvdec-copy` instead of `nvdec`: after seeking, the zero-copy NVDEC to OpenGL path showed
+# corrupt, flickering frames; the copy variant still decodes on the GPU.
 # The shim writes an empty mpv.conf on first run, hence
 # `force`.
 {
@@ -18,7 +20,7 @@
         vo=gpu-next
         gpu-api=opengl
         gpu-context=wayland
-        hwdec=nvdec
+        hwdec=nvdec-copy
         target-colorspace-hint=no
       '';
     };
