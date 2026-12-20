@@ -34,9 +34,9 @@ This repository is **public**. Two things keep it safe to publish:
 | `scripts/install-lxc.sh` | fresh Proxmox LXC from a template |
 | `scripts/install-lxc.fish` | fish front end: runs `bwunlock_nixos` if the vault is locked; `--tmp` (migration address), `--start` |
 | `installer/` | generic installer ISO for `install-vm.sh` (no secrets in it) |
-| `scripts/cache-build.sh` | builds every host once per commit on main into the LAN cache (`cache/nixos`), then moves `built` and starts `sbom-upload.sh`; systemd user timer `scripts/cache-build.{service,timer}` |
+| `scripts/cache-build.sh` | builds every host once per commit on main into the LAN cache (`cache/nixos`), then moves `built` and starts `sbom-upload.sh`; runs on the builder CT (`builder/nixos`, every 2 minutes) as user units made from `scripts/cache-build.{service,timer}` |
 | `scripts/sbom-upload.sh` | one SBOM per host (sbomnix) to Dependency-Track (`dtrack/nixos`); `DRY_RUN=1` only generates |
-| `scripts/flake-update.sh` | weekly PR updating every flake's inputs except `site`, with what changes per host; systemd user timer `scripts/flake-update.{service,timer}` (Sunday 04:00) |
+| `scripts/flake-update.sh` | weekly PR updating every flake's inputs except `site`, with what changes per host; runs on the builder CT (Sunday 04:00), units from `scripts/flake-update.{service,timer}` |
 | `scripts/ssh-config.sh` | `~/.ssh/config.d/nixos`: `Host <name>` for every template (`ssh fluxer`); hosts with the authentik Agent get `Host <name>-emrg` (admin key, break-glass) because the plain name is the authentik login in `~/.ssh/config.d/authentik`; plus the `Include` in `~/.ssh/config` |
 | `scripts/bump-site.sh` | update every flake's lock after a change to nixos-site |
 | `scripts/leak-check.sh` | the leak guard (git hooks + CI) |
@@ -159,21 +159,26 @@ The per-template READMEs describe how each host was migrated, including the old
   once every `leak-check` run on its head commit passes (`.github/workflows/automerge.yml`;
   nixos-site has the same). Leave the label off to review and merge by hand.
 - **Change a host**: edit, commit, push (merge to main). `scripts/cache-build.sh` on
-  the admin machine builds every host's system for the commit into the LAN cache
+  the builder CT (`builder/nixos`) builds every host's system for the commit into the LAN cache
   (`cache/nixos`), then moves the `built` branch to it; comin on each host follows
   `built`, polls every 60 s, downloads the system and switches (`journalctl -u comin -f`
-  to watch). Roughly: build time on the admin machine + a minute. A commit that does
-  not build never reaches `built`; while the admin machine is off nothing deploys
-  (`scripts/deploy.sh <name>` still does). Build log: `journalctl --user -u cache-build`.
+  to watch). Roughly: build time on the builder + a minute. A commit that does
+  not build never reaches `built`; while the builder is down nothing deploys
+  (`scripts/deploy.sh <name>` still does). Build log on the builder: `hl` (the alias for
+  `journalctl _SYSTEMD_USER_UNIT=cache-build.service -f`). Monitoring alerts when `built`
+  stays behind `main` for 2 hours or the builder's status goes stale
+  (`monitoring/nixos/modules/builder-alerts.yml`).
 - **Vulnerabilities**: every host's packages are in Dependency-Track (`dtrack/nixos/README.md`):
-  after each move of `built`, cache-build uploads fresh SBOMs (`journalctl --user -u 'sbom-upload-*'`).
+  after each move of `built`, cache-build uploads fresh SBOMs (on the builder:
+  `journalctl _SYSTEMD_USER_UNIT='sbom-upload-*.service'`).
   One daily summary of new findings comes by e-mail and in Discord; known-exploited (KEV)
   vulnerabilities and failed uploads are posted in Discord right away.
 - **Updates**: on Sunday 04:00 `scripts/flake-update.sh` opens (or refreshes) one PR from
   `flake-update` with every flake's inputs updated except `site`: the NixOS version,
   changed packages and their hosts, closure sizes, full `nvd diff` per host. Draft while a
   host fails to build; never `automerge`. Review, merge, and cache-build deploys it as usual.
-  Install once:
+  On the builder it is defined in `builder/nixos/modules/builder.nix`. On another machine,
+  install once:
   ```fish
   git clone https://github.com/zoeyronain/nixos-templates ~/.cache/nixos-flake-update/repo
   ln -s ~/.cache/nixos-flake-update/repo/scripts/flake-update.{service,timer} ~/.config/systemd/user/

@@ -369,13 +369,10 @@ first two now; the rest is manual.
   password it had on the old install, so if the login password differs, the keyring asks
   to be unlocked at every login. Seahorse is installed: Login keyring, Change Password
   (old password, then the login password).
-- **The systemd user timers are local files, not in git:** `cache-build` (moves `built`, so
-  merges reach the hosts) and `flake-update` (the Sunday update PR) live in
-  `~/.config/systemd/user` with clones in `~/.cache/nixos-cache-build/repo` and
-  `~/.cache/nixos-flake-update/repo`, a PATH drop-in each, and
-  `~/.config/nixos-cache-build/dtrack-api-key`. None of it is carried; install them as the
-  headers of `scripts/cache-build.sh` and `scripts/flake-update.sh` say, or merges silently
-  stop deploying.
+- **`cache-build` and `flake-update` no longer run here:** the builder CT (`builder/nixos`)
+  runs them, so the desktop does not need to be on for merges to deploy. Do not install
+  the desktop timers again (two machines would both move `built`); they were disabled on
+  2026-12-19. For a one-off run here, call the scripts by hand (`FORCE=1` to rebuild).
 - **The checkout lives in `~/projects/nixOS-templates`;** the `nrs`, `nrb` and `nrp`
   aliases use that path.
 - **NFS to pve:** the desktop exports `/mnt/hdd/proxmox` and `/home/zastra` (pve mounts it

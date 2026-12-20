@@ -8,8 +8,7 @@ admin machine) instead of twenty.
 ## How a commit reaches the hosts
 
 1. You merge to `main`.
-2. `scripts/cache-build.sh` on the admin machine (a systemd user timer; install steps
-   at the top of the script) sees the new commit, builds every
+2. `scripts/cache-build.sh` on the builder CT (`builder/nixos`; a systemd user timer) sees the new commit, builds every
    `nixosConfigurations.<name>`, copies the closures here with `nix copy`, and pins each
    as `/nix/var/nix/profiles/cache/<name>` (a profile, so rollbacks stay too).
 3. Only when all of that worked does it move the `built` branch to the commit.
@@ -18,7 +17,7 @@ admin machine) instead of twenty.
    `gitops.nix`).
 
 A commit that does not build never reaches `built`, so no host deploys it. While the
-admin machine is off nothing deploys; `scripts/deploy.sh <name>` still works by hand.
+builder is down nothing deploys; `scripts/deploy.sh <name>` still works by hand.
 If the cache is down, hosts fall back to cache.nixos.org and build the rest themselves.
 
 ## Secrets

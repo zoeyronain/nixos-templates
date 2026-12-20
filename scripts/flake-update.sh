@@ -18,6 +18,8 @@
 # - never labelled automerge: you review and merge it; cache-build then builds main
 #   as usual and `built` moves
 #
+# Runs on the builder CT (builder/nixos/modules/builder.nix defines the units); the steps
+# below are for running it on another machine instead (never on both).
 # Run by the systemd user timer scripts/flake-update.timer (Sunday 04:00, catches up
 # after downtime), from its own clone ~/.cache/nixos-flake-update/repo, reset to
 # origin/main on each run. Install once:
