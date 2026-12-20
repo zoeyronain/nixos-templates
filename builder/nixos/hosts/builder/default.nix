@@ -9,6 +9,7 @@
     ../../modules/vector-agent.nix
     ../../modules/node-exporter.nix
     ../../modules/authentik-agent.nix
+    ../../modules/builder.nix
   ];
 
   networking.hostName = "builder";
