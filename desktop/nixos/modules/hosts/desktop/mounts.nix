@@ -1,6 +1,7 @@
-# Extra disks under /mnt, mounted at boot, all nofail so boot never waits on them. Not
-# automounts: a file manager that sees the placeholder first treats the folder as
-# read-only, and an NFS export needs the real filesystem:
+# Extra disks under /mnt, mounted at boot, all nofail so boot never waits on them. The
+# local ones are not automounts: a file manager that sees the placeholder first treats the
+# folder as read-only, and an NFS export needs the real filesystem. /mnt/10tb is the
+# exception, an automount that attaches on first access:
 #   /mnt/cachyos  the whole CachyOS btrfs (every subvolume, @home etc. as folders). The
 #                 only CachyOS mount: Waterfox and sync-vesktop read the home through it
 #                 as /mnt/cachyos/@home (desktop.cachyos.home, desktop/cachyos.nix).
@@ -34,15 +35,21 @@ in {
     fileSystems."/mnt/10tb" = {
       device = "${site.ip.pve}:/mnt/10tb";
       fsType = "nfs";
-      options =
-        [
-          "_netdev"
-          "noatime"
-          "nconnect=4" # four TCP connections for parallel transfers
-          "timeo=900"
-          "retrans=5"
-        ]
-        ++ optional;
+      # An automount: nothing attaches until something opens the folder (as on CachyOS), and
+      # it detaches after 10 idle minutes. A boot-time mount raced the network and the NFS
+      # client services on the first boot and timed out.
+      options = [
+        "_netdev"
+        "noatime"
+        "nconnect=4" # four TCP connections for parallel transfers
+        "timeo=900"
+        "retrans=5"
+        "nofail"
+        "noauto"
+        "x-systemd.automount"
+        "x-systemd.idle-timeout=10min"
+        "x-systemd.mount-timeout=30s"
+      ];
     };
   };
 }
