@@ -17,7 +17,9 @@
       wantedBy = ["graphical-session.target"];
       after = ["graphical-session.target"];
       serviceConfig = {
-        ExecStart = "${gearshift}/bin/gearshiftd --no-lighting";
+        # The G903 debounce filter (g903-debounce.nix) grabs the mouse and re-emits it as
+        # "G903 Debounced", so button assignments hook that node instead.
+        ExecStart = "${gearshift}/bin/gearshiftd --no-lighting --evdev-proxy \"Logitech G903 LS=G903 Debounced\"";
         Restart = "on-failure";
         RestartSec = 2;
       };
