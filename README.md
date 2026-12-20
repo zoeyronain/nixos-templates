@@ -214,7 +214,7 @@ The per-template READMEs describe how each host was migrated, including the old
   nix reports (prebuilt pieces: `nix store prefetch-file <url>`; registry images:
   the `docker-content-digest` header of the manifest). The `desktop` template has its own
   copy of the authentik agent (`modules/apps/_authentik-agent.nix`).
-  **The desktop** is updated the same way when asked (PR #216, 2026-12-19): branch
+  **The desktop** is not in the builder's weekly flake-update (building it starved pve), so it is updated by hand when asked (PR #216, 2026-12-19): branch
   `flake-update-desktop`, `nix flake update <every input except site>` in `desktop/nixos`,
   build `.#nixosConfigurations.desktop.config.system.build.toplevel`, PR with `automerge`,
   then `nrs` after the merge. Tools nixpkgs ships cannot update themselves (`agy update`

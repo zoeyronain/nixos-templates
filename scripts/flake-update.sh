@@ -6,7 +6,7 @@
 #   HOSTS="unifi dtrack" …                 only these hosts (testing; the timer does all)
 #   UPDATE_INPUTS=none …                   update nothing (testing the no-change path)
 #
-# For every */nixos flake it updates all inputs except `site` (that one moves with
+# For every */nixos flake (except desktop, see README) it updates all inputs except `site` (that one moves with
 # scripts/bump-site.sh), builds each host's new system, and compares it with the one
 # running now: cache-build's out-link ~/.cache/nixos-cache-build/out/<host> (the system
 # `built` deploys), or, if missing, a build of origin/main. The PR body lists failed
@@ -61,6 +61,7 @@ for d in */nixos; do
   [ -f "$d/flake.lock" ] || continue
   [ -e "$d/.retired" ] && continue # no longer a host (see README)
   n=${d%/nixos}
+  [ "$n" = desktop ] && continue # not built here (it starves pve); updated by hand, see README
   if [ -n "${HOSTS:-}" ] && ! grep -qw -- "$n" <<<"$HOSTS"; then continue; fi
   flakes+=("$n")
 done
