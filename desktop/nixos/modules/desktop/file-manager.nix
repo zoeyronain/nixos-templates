@@ -7,7 +7,8 @@
   flake.modules.homeManager.desktop = {
     xdg.mimeApps = {
       enable = true;
-      defaultApplications."inode/directory" = "nemo.desktop";
+      # Folders open in Luciole (modules/apps/luciole.nix); Nemo stays installed.
+      defaultApplications."inode/directory" = "dev.noctalia.luciole.desktop";
     };
   };
 }
