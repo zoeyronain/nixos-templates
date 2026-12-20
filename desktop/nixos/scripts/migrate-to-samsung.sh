@@ -99,6 +99,8 @@ carry=(
   .claude .claude.json
   Nextcloud Wallpapers steamvr
   .local/share/fonts        # Input (licensed, not in nixpkgs), copied from CachyOS
+  .local/state/OpenLinkHub  # Corsair LED/RGB/profile settings per device
+  .config/OpenRGB           # OpenRGB settings and profiles
 )
 shopt -s nullglob
 for f in "$uhome"/win11-vm-backup-*.xml; do carry+=("$(basename "$f")"); done
@@ -277,7 +279,10 @@ fi
 if [ "$carry_vm" = 1 ] && [ -d /var/lib/libvirt ]; then
   say "win11 VM: disk image (sparse), nvram, XML"
   install -d -m 0755 /mnt/var/lib/libvirt
-  rsync -aHAXS --info=progress2 /var/lib/libvirt/ /mnt/var/lib/libvirt/
+  # secrets/ holds a systemd credential encrypted to this install's host key; it cannot
+  # be decrypted on the new one (libvirtd then fails with 243/CREDENTIALS). Leave it
+  # out so libvirt creates a fresh one.
+  rsync -aHAXS --info=progress2 --exclude=/secrets/ /var/lib/libvirt/ /mnt/var/lib/libvirt/
   if [ -d /etc/libvirt/qemu ]; then
     install -d -m 0755 /mnt/etc/libvirt
     rsync -aHAX /etc/libvirt/qemu/ /mnt/etc/libvirt/qemu/
