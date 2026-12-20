@@ -94,6 +94,33 @@
       exec "$HOME/.cache/${name}/repo/scripts/${script}"
     '';
 
+  # What the builder alerts (monitoring/nixos/modules/builder-alerts.yml) are computed
+  # from, written for node-exporter's textfile collector every 5 minutes: the commit
+  # time of `main` and of `built` (fetched anonymously, the repo is public) and the time
+  # of this check. If `built` stays behind `main`, or this stops, monitoring alerts.
+  statusDir = "/var/lib/prometheus-node-exporter-text";
+  status = pkgs.writeShellScript "builder-status" ''
+    set -euo pipefail
+    dir=''${STATUS_DIR:-${statusDir}}
+    repo=''${STATUS_REPO:-${home}/.cache/builder-status/repo.git}
+    [ -d "$repo" ] || git init -q --bare "$repo"
+    git -C "$repo" fetch -q --depth=1 ${repoUrl} '+refs/heads/main:refs/heads/main' '+refs/heads/built:refs/heads/built'
+    main=$(git -C "$repo" log -1 --format=%ct main)
+    built=$(git -C "$repo" log -1 --format=%ct built)
+    tmp=$(mktemp -p "$dir" .builder.XXXXXX)
+    cat >"$tmp" <<EOF
+    # HELP builder_commit_timestamp_seconds Commit time of a branch tip in nixos-templates.
+    # TYPE builder_commit_timestamp_seconds gauge
+    builder_commit_timestamp_seconds{branch="main"} $main
+    builder_commit_timestamp_seconds{branch="built"} $built
+    # HELP builder_last_check_timestamp_seconds When this check last succeeded.
+    # TYPE builder_last_check_timestamp_seconds gauge
+    builder_last_check_timestamp_seconds $(date +%s)
+    EOF
+    chmod 0644 "$tmp"
+    mv "$tmp" "$dir/builder.prom"
+  '';
+
   mkService = {
     description,
     name,
@@ -163,8 +190,28 @@ in {
     };
   };
 
+  systemd.services.builder-status = {
+    description = "Write the builder's status metrics for node-exporter";
+    path = with pkgs; [git coreutils];
+    environment.HOME = home;
+    serviceConfig = {
+      Type = "oneshot";
+      User = user;
+      ExecStart = status;
+    };
+  };
+  systemd.timers.builder-status = {
+    wantedBy = ["timers.target"];
+    timerConfig = {
+      OnBootSec = "1min";
+      OnUnitActiveSec = "5min";
+    };
+  };
+  services.prometheus.exporters.node.extraFlags = ["--collector.textfile.directory=${statusDir}"];
+
   # ~/.config/nixos-cache-build/dtrack-api-key, where sbom-upload.sh looks by default.
   systemd.tmpfiles.rules = [
+    "d ${statusDir} 0755 ${user} users -"
     "d ${secrets} 0755 root root -"
     "d ${home}/.config 0755 ${user} users -"
     "d ${home}/.config/nixos-cache-build 0700 ${user} users -"
