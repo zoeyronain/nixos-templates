@@ -196,6 +196,7 @@ The per-template READMEs describe how each host was migrated, including the old
 
   | Host | Pin | File |
   |---|---|---|
+  | amp | `ampinstmgr` override of nix-amp's pin: version + `.deb` `hash` (CubeCoders' apt `Packages` index); after the deploy run `sudo -u amp -H ampinstmgr --UpgradeAll` (restarts running instances; the panel's update button cannot work) | `modules/amp.nix` |
   | authentik | server and ldap images, version + digest | `modules/authentik.nix` |
   | bookstack | BookStack version + `hash`, `vendorHash` | `modules/bookstack.nix` |
   | dtrack | apiserver and frontend images, tag + digest | `modules/dtrack-containers.nix` |
