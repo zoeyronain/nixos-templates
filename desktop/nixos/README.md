@@ -105,8 +105,8 @@ One-time setup:
    on the host; libvirt moves both). Plug a monitor into the NVIDIA card. Also add
    the chipset USB controller, at `0a:00.0` since 2026-12-10 (`1022:43fc`, group 22; its only other group member is
    a PCI bridge, which vfio ignores) as a PCI host device. Seven of the nine rear USB-A ports
-   are on it (measured with `usb-ports.sh map`, see the table below), plus the Valve Index
-   hub tree, Razer keyboard, USB audio, Bluetooth and dongles, so all of that moves to
+   are on it (measured with `usb-ports.sh map`, see the table below), plus the
+   Razer keyboard, USB audio, Bluetooth and dongles, so all of that moves to
    Windows while the VM runs. **The host keeps the CPU's `…:00.4` controller** (bus number moves with the iGPU, seen at
    `70` and `71`): its two rear ports
    are the *Ultra USB Power bottom* and *orange bottom* ports. The LIGHTSPEED receiver
@@ -124,7 +124,7 @@ One-time setup:
    | blue, under the LAN port | chipset (`0a:00.0`) | 8-4 |
 4. Find the ports (all USB-A on the X870 Steel Legend WiFi, so each connector is one root
    port of one controller): `desktop/nixos/scripts/usb-ports.sh` lists every controller,
-   its IOMMU group, root ports and devices; `usb-ports.sh wizard` has you plug the Index,
+   its IOMMU group, root ports and devices; `usb-ports.sh wizard` has you plug the
    mouse receiver, controller and keyboards in one at a time and says which controller each
    landed on; `usb-ports.sh plan` checks the split above and says what to move (for example
    the receiver from the chipset controller to the host one). `usb-ports.sh map` walks one device (the Corsair Slipstream receiver by default) across

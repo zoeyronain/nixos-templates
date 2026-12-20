@@ -16,7 +16,7 @@
 #   HOST_CTRL=0000:71:00.4   HOST_KEEP=046d:c539   VM_CTRLS="0000:0b:00.0"
 #
 # Why: a whole controller can go to the VM (README, "Windows VM"), so everything the VM
-# needs (Index, mouse cable, controller, keyboard) must sit on ONE controller, alone in its
+# needs (mouse cable, controller, keyboard) must sit on ONE controller, alone in its
 # IOMMU group, with nothing the host needs on it.
 set -u
 
@@ -178,14 +178,14 @@ map_ports() {
 }
 
 wizard() {
-  local labels=("Valve Index (its one USB cable)" "mouse receiver (stays on the host)" "game controller / dongle" "keyboard for the VM" "spare keyboard for the host")
+  local labels=("mouse receiver (stays on the host)" "game controller / dongle" "keyboard for the VM" "spare keyboard for the host")
   declare -A where=() cnt=()
   local before after l n c line
   for l in "${labels[@]}"; do
     before=$(devices | awk '{print $1" "$2}' | sort)
     read -rp "Plug in: $l, in the port you want to use, then press Enter (s = skip): " ans
     [[ $ans == s ]] && continue
-    sleep 3 # let it enumerate (the Index takes a moment)
+    sleep 3 # let it enumerate
     after=$(devices | awk '{print $1" "$2}' | sort)
     local new
     new=$(comm -13 <(echo "$before") <(echo "$after"))
