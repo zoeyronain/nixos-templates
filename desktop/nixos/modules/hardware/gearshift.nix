@@ -1,0 +1,25 @@
+# Gearshift: settings for Logitech G mice, keyboards and headsets (see
+# ../apps/_gearshift.nix). `gearshiftd` runs as a user service and talks to the devices
+# over /dev/hidraw; the package's udev rule gives the logged-in user access to them and
+# to /dev/uinput. Profiles are in ~/.config/gearshift.
+# Don't run Solaar, Piper or OpenRGB on the same devices (two tools fight each other).
+{
+  flake.modules.nixos.desktop = {pkgs, ...}: let
+    gearshift = pkgs.callPackage ../apps/_gearshift.nix {};
+  in {
+    environment.systemPackages = [gearshift];
+    services.udev.packages = [gearshift];
+    hardware.uinput.enable = true;
+
+    systemd.user.services.gearshiftd = {
+      description = "Gearshift - Logitech G device service";
+      wantedBy = ["graphical-session.target"];
+      after = ["graphical-session.target"];
+      serviceConfig = {
+        ExecStart = "${gearshift}/bin/gearshiftd";
+        Restart = "on-failure";
+        RestartSec = 2;
+      };
+    };
+  };
+}
