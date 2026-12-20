@@ -26,8 +26,8 @@
     };
     shellAliases = {
       # the build timers (user units of the builder user)
-      hl = "journalctl --user -u cache-build -f";
-      hf = "journalctl --user -u flake-update -f";
+      hl = "journalctl _SYSTEMD_USER_UNIT=cache-build.service -f";
+      hf = "journalctl _SYSTEMD_USER_UNIT=flake-update.service -f";
     };
   };
 

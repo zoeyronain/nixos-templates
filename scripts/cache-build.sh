@@ -110,7 +110,7 @@ echo "built -> ${main:0:12} (${#hosts[@]} hosts)"
 # SBOMs for Dependency-Track (scripts/sbom-upload.sh), as a unit of its own: this run
 # holds the lock, and an upload must never delay the next build or `built`.
 if systemd-run --user --quiet --collect --unit="sbom-upload-${main:0:12}" \
-    --setenv=PATH="$PATH" ${NIX_CONFIG:+--setenv=NIX_CONFIG="$NIX_CONFIG"} "$work/repo/scripts/sbom-upload.sh" "${hosts[@]}"; then
+    --setenv=PATH="$PATH" ${NIX_CONFIG:+--setenv=NIX_CONFIG} ${GH_TOKEN:+--setenv=GH_TOKEN} "$work/repo/scripts/sbom-upload.sh" "${hosts[@]}"; then
   echo "sbom upload started: journalctl --user -u sbom-upload-${main:0:12}"
 else
   echo "sbom upload not started"

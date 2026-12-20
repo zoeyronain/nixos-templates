@@ -18,6 +18,7 @@
 #   nixos-deploy      private half of the deploy SSH key (logs in to the cache CT)
 #   dtrack-api-key    Dependency-Track team `cache-build` key (SBOM upload)
 {
+  config,
   lib,
   pkgs,
   ...
@@ -33,6 +34,8 @@
   # upload runs as its own transient unit (systemd-run --user) that inherits neither
   # this service's environment nor its token, so the defaults are made to resolve.
   siteDir = "${home}/projects/nixos-site";
+  # gitops.nix links this one secret to sops-nix's default path, not to ${secrets}.
+  nixTokens = config.sops.secrets."nix-access-tokens".path;
 
   runtimePath = with pkgs; [
     bash
@@ -53,18 +56,17 @@
     util-linux
   ];
 
-  # Before each run: the token becomes gh's stored login (the transient SBOM unit has
-  # no GH_TOKEN, it reads this), the script clone exists (the scripts update it
-  # themselves afterwards) and the site clone is current (site-vars.sh).
+  # Before each run: the script clone exists (the scripts update it themselves
+  # afterwards) and the site clone is current (site-vars.sh). gh uses GH_TOKEN from the
+  # environment; nothing is stored in ~/.config/gh.
   prepare = name:
     pkgs.writeShellScript "builder-prepare-${name}" ''
       set -euo pipefail
-      printf '%s' "$GH_TOKEN" | env -u GH_TOKEN gh auth login --hostname github.com --with-token --insecure-storage
       git_() { git -c credential.helper= -c credential.helper='!gh auth git-credential' "$@"; }
       # nixos-site: the read-only token, passed as a header through the environment
       # (not on the command line, not stored in the clone's config)
-      read_token=$(sed -n 's/^access-tokens = github.com=//p' ${secrets}/nix-access-tokens)
-      [ -n "$read_token" ] || { echo "no github.com token in ${secrets}/nix-access-tokens" >&2; exit 1; }
+      read_token=$(sed -n 's/^access-tokens = github.com=//p' ${nixTokens})
+      [ -n "$read_token" ] || { echo "no github.com token in ${nixTokens}" >&2; exit 1; }
       site_git() {
         GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0= \
           GIT_CONFIG_KEY_1=http.extraHeader \
@@ -75,7 +77,8 @@
       mkdir -p "$work" ${home}/projects
       [ -d "$work/repo/.git" ] || git_ clone -q ${repoUrl} "$work/repo"
       if [ -d ${siteDir}/.git ]; then
-        site_git -C ${siteDir} pull -q --ff-only
+        # a failed pull (network, non-fast-forward) must not stop the builds: keep the old copy
+        site_git -C ${siteDir} pull -q --ff-only || echo "warning: site pull failed, using the existing clone" >&2
       else
         site_git clone -q ${siteUrl} ${siteDir}
       fi
@@ -84,7 +87,9 @@
   # Runs the clone's script with the site-read token as NIX_CONFIG (see the header).
   run = name: script:
     pkgs.writeShellScript "builder-run-${script}" ''
-      NIX_CONFIG=$(cat ${secrets}/nix-access-tokens)
+      set -euo pipefail
+      NIX_CONFIG=$(cat ${nixTokens})
+      [ -n "$NIX_CONFIG" ] || { echo "${nixTokens} is empty" >&2; exit 1; }
       export NIX_CONFIG
       exec "$HOME/.cache/${name}/repo/scripts/${script}"
     '';
@@ -160,6 +165,7 @@ in {
 
   # ~/.config/nixos-cache-build/dtrack-api-key, where sbom-upload.sh looks by default.
   systemd.tmpfiles.rules = [
+    "d ${secrets} 0755 root root -"
     "d ${home}/.config 0755 ${user} users -"
     "d ${home}/.config/nixos-cache-build 0700 ${user} users -"
     "L+ ${home}/.config/nixos-cache-build/dtrack-api-key - - - - ${secrets}/dtrack-api-key"
@@ -167,10 +173,18 @@ in {
 
   # These secrets are read by the builder user, not root (gitops.nix links every
   # file in ../secrets to /var/lib/secrets as root-owned by default).
-  gitops.secretOptions = lib.genAttrs ["gh-env" "nixos-deploy" "dtrack-api-key" "nix-access-tokens"] (_: {
-    owner = user;
-    mode = "0400";
-  });
+  gitops.secretOptions =
+    lib.genAttrs ["gh-env" "nixos-deploy" "dtrack-api-key"] (_: {
+      owner = user;
+      mode = "0400";
+    })
+    // {
+      # nix.conf includes it, so every user's nix runs read it (the admin's too)
+      nix-access-tokens = {
+        group = "users";
+        mode = "0440";
+      };
+    };
 
   # Builds here are the point of this host: a few at a time, all cores, and the store
   # kept from filling the disk during a long run.
@@ -181,4 +195,10 @@ in {
     max-free = 60 * 1024 * 1024 * 1024; # ...until 60 GiB are free
     accept-flake-config = true;
   };
+  # gitops.nix runs the daemon (and so every build) at idle CPU/IO priority so builds
+  # yield to the services. Here the builds are the work: normal share (batch), below
+  # the other containers' services by nice only.
+  nix.daemonCPUSchedPolicy = "batch";
+  nix.daemonIOSchedClass = "best-effort";
+  systemd.services.nix-daemon.serviceConfig.Nice = 10;
 }
