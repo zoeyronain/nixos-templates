@@ -7,8 +7,14 @@
 # logged-in `gh`.
 #
 # Secrets (sops, ../secrets/; created by hand, never printed):
-#   gh-env            GH_TOKEN=<fine-grained token>: write on nixos-templates (push
-#                     `built`, open PRs), read on the private nixos-site repo
+#   gh-env            GH_TOKEN=<fine-grained token> for nixos-templates only: Contents
+#                     and Pull requests read/write (push `built`, open PRs). A
+#                     fine-grained token has one level for all its repositories, so the
+#                     read access to the private nixos-site repo comes from the next one.
+#   nix-access-tokens `access-tokens = github.com=<token>`, read on nixos-site: the site
+#                     clone below and Nix's fetch of the private `site` input. The scripts
+#                     put their own `gh auth token` first and append $NIX_CONFIG after
+#                     it, so this one (set by `run` below) is the one Nix uses.
 #   nixos-deploy      private half of the deploy SSH key (logs in to the cache CT)
 #   dtrack-api-key    Dependency-Track team `cache-build` key (SBOM upload)
 {
@@ -56,14 +62,32 @@
       set -euo pipefail
       printf '%s' "$GH_TOKEN" | env -u GH_TOKEN gh auth login --hostname github.com --with-token --insecure-storage
       git_() { git -c credential.helper= -c credential.helper='!gh auth git-credential' "$@"; }
+      # nixos-site: the read-only token, passed as a header through the environment
+      # (not on the command line, not stored in the clone's config)
+      read_token=$(sed -n 's/^access-tokens = github.com=//p' ${secrets}/nix-access-tokens)
+      [ -n "$read_token" ] || { echo "no github.com token in ${secrets}/nix-access-tokens" >&2; exit 1; }
+      site_git() {
+        GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0= \
+          GIT_CONFIG_KEY_1=http.extraHeader \
+          GIT_CONFIG_VALUE_1="Authorization: Basic $(printf 'x-access-token:%s' "$read_token" | base64 -w0)" \
+          git "$@"
+      }
       work=$HOME/.cache/${name}
       mkdir -p "$work" ${home}/projects
       [ -d "$work/repo/.git" ] || git_ clone -q ${repoUrl} "$work/repo"
       if [ -d ${siteDir}/.git ]; then
-        git_ -C ${siteDir} pull -q --ff-only
+        site_git -C ${siteDir} pull -q --ff-only
       else
-        git_ clone -q ${siteUrl} ${siteDir}
+        site_git clone -q ${siteUrl} ${siteDir}
       fi
+    '';
+
+  # Runs the clone's script with the site-read token as NIX_CONFIG (see the header).
+  run = name: script:
+    pkgs.writeShellScript "builder-run-${script}" ''
+      NIX_CONFIG=$(cat ${secrets}/nix-access-tokens)
+      export NIX_CONFIG
+      exec "$HOME/.cache/${name}/repo/scripts/${script}"
     '';
 
   mkService = {
@@ -80,7 +104,7 @@
       EnvironmentFile = "${secrets}/gh-env";
       Environment = ["NIXOS_DEPLOY_KEY=${secrets}/nixos-deploy"];
       ExecStartPre = prepare name;
-      ExecStart = "%h/.cache/${name}/repo/scripts/${script}";
+      ExecStart = run name script;
       Nice = 10;
       IOSchedulingClass = "idle";
       TimeoutStartSec = timeout;
@@ -142,9 +166,9 @@ in {
     "L+ ${home}/.config/nixos-cache-build/dtrack-api-key - - - - ${secrets}/dtrack-api-key"
   ];
 
-  # The three secrets are read by the builder user, not root (gitops.nix links every
+  # These secrets are read by the builder user, not root (gitops.nix links every
   # file in ../secrets to /var/lib/secrets as root-owned by default).
-  gitops.secretOptions = lib.genAttrs ["gh-env" "nixos-deploy" "dtrack-api-key"] (_: {
+  gitops.secretOptions = lib.genAttrs ["gh-env" "nixos-deploy" "dtrack-api-key" "nix-access-tokens"] (_: {
     owner = user;
     mode = "0400";
   });
