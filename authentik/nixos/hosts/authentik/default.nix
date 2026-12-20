@@ -51,6 +51,7 @@
 
   environment.systemPackages = with pkgs; [
     vim
+    kitty.terminfo # the desktop terminal; without it ncurses tools (htop under sudo) fail over SSH
     git
     curl
     rsync
