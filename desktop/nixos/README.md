@@ -203,9 +203,8 @@ SHA-256) and whose command line selects `gpu_unlock.targets=<vfio.dgpuPciAddress
 
 ## Secure Boot
 
-This machine runs the `standalone` setup (CachyOS is gone since 2026-12-19); the `standalone`
-line in `modules/hosts/desktop/desktop.nix` is a local edit that is not committed, so the
-repo default stays dual-boot.
+This host imports `standalone` (CachyOS is gone since 2026-12-19), so the dual-boot steps
+below are only for going back to it.
 
 **With CachyOS still installed** (`desktop.cachyos.present = true`, the dual-boot setup):
 lanzaboote signs NixOS's boot files with the sbctl keys CachyOS already uses, so Secure
@@ -221,7 +220,7 @@ rebuild with this change:
 
 If the firmware ever drops the keys, re-enroll from CachyOS with `sbctl enroll-keys`.
 
-**Without CachyOS** (the `standalone` aspect, which this host does not import by default): lanzaboote creates
+**Without CachyOS** (the `standalone` aspect, which this host imports): lanzaboote creates
 its own keys in `/var/lib/sbctl` on the first rebuild. Enroll them once:
 
 1. Put the firmware in Secure Boot **setup mode** (clear/delete the Platform Key in the
@@ -239,9 +238,8 @@ The `standalone` aspect (`modules/system/standalone.nix`) configures the desktop
 CachyOS install no longer exists: the `/mnt/cachyos` mount is gone, `~/.waterfox` is an
 ordinary directory (the profile lives in this home), `sync-vesktop` is not installed, and
 Secure Boot uses NixOS's own keys (above). It sets `desktop.cachyos.present = false`.
-The host defaults to dual-boot (CachyOS present); to switch, add `standalone` to the imports
-in `modules/hosts/desktop/desktop.nix` (it is there as a commented line), and remove it to
-go back. It deletes
+The host imports it (CachyOS was replaced on 2026-12-19); remove `standalone` from the
+imports in `modules/hosts/desktop/desktop.nix` to go back to dual-boot. It deletes
 nothing, so copy what you want (the Waterfox profile, Vesktop, ...) out of the CachyOS home
 **before** that disk goes; `sync-vesktop` can still do Vesktop while the mounts exist.
 

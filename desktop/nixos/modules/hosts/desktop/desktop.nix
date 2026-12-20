@@ -16,9 +16,9 @@ in {
       gpu-unlock
       gaming
       dev
-      # Dual-boot with CachyOS is the default. Once CachyOS is replaced, add
-      # `standalone` here (see README "Without CachyOS").
-      # standalone
+      # CachyOS is gone (replaced on 2026-12-19). Remove `standalone` only to go back
+      # to the dual-boot setup (see README "Without CachyOS").
+      standalone
     ];
 
     nixpkgs.hostPlatform = "x86_64-linux";
