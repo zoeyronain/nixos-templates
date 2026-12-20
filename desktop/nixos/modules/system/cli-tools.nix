@@ -61,16 +61,16 @@ in {
 
     # Shared by bash and zsh. nom wraps nix with a live build tree (nb/nd/ns).
     # nrs = rebuild and switch now; nrb = rebuild for the next boot (kernel, boot
-    # entries), both through nom, building the flake host named like this machine
-    # (`desktop`); nrp = pull the repo (fast-forward only). Run from anywhere; the
-    # checkout is ~/projects/nixOS-templates.
+    # entries), both through nom, building the flake host `desktop` (the machine's
+    # hostname is PupTop, so not `$(hostname)`); nrp = pull the repo (fast-forward
+    # only). Run from anywhere; the checkout is ~/projects/nixOS-templates.
     programs.bash.enable = true;
     home.shellAliases = {
       nb = "nom build";
       nd = "nom develop";
       ns = "nom shell";
-      nrs = "sudo nixos-rebuild switch --flake ~/projects/nixOS-templates/desktop/nixos#$(hostname) --log-format internal-json -v |& nom --json";
-      nrb = "sudo nixos-rebuild boot --flake ~/projects/nixOS-templates/desktop/nixos#$(hostname) --log-format internal-json -v |& nom --json";
+      nrs = "sudo nixos-rebuild switch --flake ~/projects/nixOS-templates/desktop/nixos#desktop --log-format internal-json -v |& nom --json";
+      nrb = "sudo nixos-rebuild boot --flake ~/projects/nixOS-templates/desktop/nixos#desktop --log-format internal-json -v |& nom --json";
       nrp = "git -C ~/projects/nixOS-templates pull --ff-only";
     };
   };

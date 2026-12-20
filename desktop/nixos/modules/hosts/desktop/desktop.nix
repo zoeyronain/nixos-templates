@@ -22,7 +22,9 @@ in {
     ];
 
     nixpkgs.hostPlatform = "x86_64-linux";
-    networking.hostName = "desktop";
+    # Same name the CachyOS install had. The flake host stays `desktop` (nrs/nrb build
+    # `#desktop`, checks and docs use it).
+    networking.hostName = "PupTop";
 
     # The network has no IPv6, but DNS still returns AAAA records: clients that try them
     # first (the Claude CLI, Steam's bootstrap) fail with "Network is unreachable"
