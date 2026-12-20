@@ -10,6 +10,7 @@
     ../../modules/vector-agent.nix
     ../../modules/node-exporter.nix
     ../../modules/authentik-agent.nix
+    ../../modules/docs-sync.nix
   ];
 
   networking.hostName = "bookstack";
