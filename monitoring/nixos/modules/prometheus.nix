@@ -18,6 +18,7 @@
     "authentik"
     "bookorbit"
     "bookstack"
+    "builder"
     "cache"
     "dtrack"
     "edge"
