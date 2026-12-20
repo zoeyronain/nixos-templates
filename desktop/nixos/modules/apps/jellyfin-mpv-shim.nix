@@ -1,7 +1,10 @@
 # The shim opens its own mpv window, so mpv can pass HDR through to the compositor:
-# gpu-next on the Wayland Vulkan context sends the video's colour space (PQ/BT.2020) to
-# Hyprland, which switches the monitor to HDR (the monitor needs `cm = hdr`). The shim
-# writes an empty mpv.conf on first run, hence `force`.
+# gpu-next with `target-colorspace-hint` sends the video's colour space (PQ/BT.2020) to
+# Hyprland, which switches the monitor to HDR (the monitor needs `cm = hdr`). It has to
+# be the OpenGL/Wayland context: on the Vulkan one (waylandvk) NVIDIA loses the surface
+# (VK_ERROR_SURFACE_LOST_KHR) when the shim's already-open window switches to the HDR
+# swapchain, and nothing plays. The shim writes an empty mpv.conf on first run, hence
+# `force`.
 {
   flake.modules.homeManager.desktop = {pkgs, ...}: {
     home.packages = [pkgs.jellyfin-mpv-shim];
@@ -9,8 +12,8 @@
       force = true;
       text = ''
         vo=gpu-next
-        gpu-api=vulkan
-        gpu-context=waylandvk
+        gpu-api=opengl
+        gpu-context=wayland
         target-colorspace-hint=yes
       '';
     };
