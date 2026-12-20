@@ -1,7 +1,10 @@
 # NixOS desktop (dendritic)
 
 NixOS unstable · flake-parts · import-tree · Home Manager · disko/btrfs · Hyprland (Lua) +
-Noctalia · CachyOS kernel · NVIDIA open + CUDA · Steam/Lutris.
+Noctalia, Umbriel · CachyOS kernel · NVIDIA open + CUDA · Steam/Lutris · lanzaboote.
+
+The day-to-day guide (sessions, monitors, keybinds, login apps, default apps) is the
+GitBooks page "NixOS desktop"; this file covers the repo, the VM, secrets and installs.
 
 ## How it's organised
 
@@ -26,11 +29,16 @@ Aspects are merged by name, so only these exist:
 | Aspect | What's in it |
 |---|---|
 | `base` | nix settings, boot, CachyOS kernel, locale, networking, user, Home Manager, sops-nix, CLI tools |
-| `desktop` | Hyprland, Noctalia, greetd, Sunshine, PipeWire, fonts, kitty, Nemo, Stylix (duskfox), Firefox, Vesktop (`sync-vesktop`), Telegram, Signal, Krita |
+| `desktop` | Hyprland, Umbriel, Noctalia, greetd, Sunshine, PipeWire, fonts, kitty, Stylix (duskfox), writable `mimeapps.list`, and the apps in `modules/apps`: Waterfox, Firefox, ungoogled-chromium, Vesktop (`sync-vesktop` while CachyOS exists), Telegram, Signal, The Lounge (Electron tray app), YouTube Music, Spotify, mpv, VLC, Jellyfin MPV Shim, ONLYOFFICE, Nextcloud, Krita, Luciole (default file manager), Nemo, Ark, 7-Zip, GParted (NTFS/exFAT/FAT tools), Bitwarden, OpenLinkHub, Piper; from `modules/hardware`: OpenRGB, Gearshift (G903, from the fork) and the G903 debounce filter |
 | `nvidia` | NVIDIA open driver, VA-API, CUDA toolkit + cache |
-| `gaming` | Steam (Proton-GE, Proton-CachyOS, gamescope), gamemode, MangoHud, Prism Launcher, Lutris, protonup-rs, Moonlight |
-| `vfio` | GPU passthrough to a Windows VM: AMD IOMMU, vfio modules, libvirt + virt-manager, OVMF, swtpm |
-| `dev` | VS Code, Claude Code, oh-my-pi, Python 3, Amazon Corretto 17/21/25 (25 is `java`; all under `~/.jdks`), Termius, Unity Hub, devenv + direnv, authentik Agent (SSH with the authentik account; run `ak config setup` once) |
+| `amdgpu` | the Radeon 610M iGPU (`/dev/dri/igpu`) |
+| `ryzen-smu`, `uhwmon` | CPU SMU access (`zensmu`), sensor kernel module + `lm_sensors` |
+| `secureboot` | lanzaboote (keys from CachyOS, or its own with `standalone`) |
+| `gpu-unlock` | experimental boot entry, see below |
+| `standalone` | the desktop without CachyOS, see below |
+| `gaming` | Steam (Proton-GE, Proton-CachyOS, gamescope), gamemode, MangoHud, Heroic, Prism Launcher, Lutris, protonup-rs, Moonlight, VODKA launcher deps (`nix-ld`, umu-launcher) |
+| `vfio` | GPU passthrough to a Windows VM: AMD IOMMU, vfio modules, libvirt + virt-manager, OVMF, swtpm; the login sessions per GPU |
+| `dev` | VS Code, Claude Code, oh-my-pi, antigravity-cli, Python 3, Ghidra + UEFI tools, Amazon Corretto 17/21/25 (25 is `java`; all under `~/.jdks`), Termius, Unity Hub, devenv + direnv, authentik Agent (SSH with the authentik account; run `ak config setup` once) |
 
 ### The helpers in `modules/lib/`
 
@@ -43,6 +51,8 @@ Aspects are merged by name, so only these exist:
   number of files may add to it) and you get `nixosConfigurations.<name>`, plus
   `checks.<system>.nixos-<name>` and, if it uses disko, `checks.<system>.disko-<name>`.
 - **`flake-parts.nix`**, **`formatter.nix`** — systems, `flake.modules`, `nix fmt`.
+  `nix fmt` is nixfmt, but the repo is formatted with alejandra and CI checks that: run
+  `nix run nixpkgs#alejandra -- --check <files>` before pushing, never `nix fmt`.
 
 ### Layout
 
@@ -51,9 +61,10 @@ flake.nix                    inputs only; outputs = import-tree ./modules
 modules/
   lib/                       the plumbing above
   system/                    base aspect
-  desktop/                   desktop aspect (+ hypr/ Lua config, noctalia/ settings)
+  desktop/                   desktop aspect (the Hyprland, Umbriel and Noctalia configs
+                             come from the private `site` input)
   apps/                      desktop apps
-  dev/  gaming/  hardware/   dev / gaming / nvidia aspects
+  dev/  gaming/  hardware/   dev / gaming aspects; hardware/ holds nvidia, amdgpu, vfio, ...
   hosts/desktop/             host: aspect list, disko layout, hardware config
   checks/vm-test.nix         QEMU boot test
 ```
@@ -76,9 +87,9 @@ One-time setup:
    function are alone in IOMMU group 13, so nothing else needs to move with them. After
    `nixos-rebuild switch` and a reboot, `ls -l /dev/dri/igpu` should exist.
 2. Two Hyprland sessions at the login screen (the greeter remembers the last one). The default
-   `Hyprland` renders on the NVIDIA card only (`/dev/dri/dgpu`, LG on DP-5 and Samsung on
-   DP-4). `Hyprland (iGPU, VM)` renders on the Radeon 610M only
-   (`/dev/dri/igpu`, matched by the `amdgpu` driver because its PCI address moves; Samsung on HDMI-A-1, with GL/EGL/Vulkan/VA-API on Mesa) and
+   `Hyprland` renders on the NVIDIA card only (`/dev/dri/dgpu`; monitors are matched by
+   description, so connector names do not matter). `Hyprland (iGPU, VM)` renders on the Radeon 610M only
+   (`/dev/dri/igpu`, matched by the `amdgpu` driver because its PCI address moves; the Samsung on its HDMI cable, with GL/EGL/Vulkan/VA-API on Mesa) and
    leaves the NVIDIA card idle. **To play in the VM: log out, pick `Hyprland (iGPU, VM)`, then
    start the VM**; log out and pick `Hyprland` again afterwards. One GPU per session also
    stops the Samsung (cabled to both GPUs) from showing up twice. To run a host program on
@@ -92,30 +103,31 @@ One-time setup:
    audio function (leave them managed). On this machine: the RTX 4080 SUPER at `01:00.0`
    (`10de:2702`) and its HDMI audio at `01:00.1` (`10de:22bb`, bound to `snd_hda_intel`
    on the host; libvirt moves both). Plug a monitor into the NVIDIA card. Also add
-   the chipset USB controller `0b:00.0` (`1022:43fc`, group 22; its only other group member is
+   the chipset USB controller, at `0a:00.0` since 2026-12-10 (`1022:43fc`, group 22; its only other group member is
    a PCI bridge, which vfio ignores) as a PCI host device. Seven of the nine rear USB-A ports
    are on it (measured with `usb-ports.sh map`, see the table below), plus the Valve Index
    hub tree, Razer keyboard, USB audio, Bluetooth and dongles, so all of that moves to
-   Windows while the VM runs. **The host keeps `71:00.4`** (group 33): its two rear ports
+   Windows while the VM runs. **The host keeps the CPU's `…:00.4` controller** (bus number moves with the iGPU, seen at
+   `70` and `71`): its two rear ports
    are the *Ultra USB Power bottom* and *orange bottom* ports. The LIGHTSPEED receiver
    (`046d:c539`) goes in one, the other stays free for a keyboard if you need the host with the VM
    running. The mouse then works on NixOS always; to use it in Windows, plug the mouse's cable
-   (it shows up as `046d:c091`, the G903 itself) into one of the seven `0b:00.0` ports. (`71:00.3` has no rear port.)
+   (it shows up as `046d:c091`, the G903 itself) into one of the seven chipset ports. (`…:00.3` has no rear port.)
 
    | Rear USB-A port | Controller | Bus-port seen |
    |---|---|---|
-   | left column, 1st-4th (top to bottom) | `0b:00.0` | 8-7, 8-6, 8-9, 8-8 |
-   | Ultra USB Power, top | `0b:00.0` | 8-3 |
-   | Ultra USB Power, bottom | `71:00.4` (host) | 5-1 |
-   | orange (Lightning Gaming), top | `0b:00.0` | 8-2 |
-   | orange, bottom | `71:00.4` (host) | 5-2 |
-   | blue, under the LAN port | `0b:00.0` | 8-4 |
+   | left column, 1st-4th (top to bottom) | chipset (`0a:00.0`) | 8-7, 8-6, 8-9, 8-8 |
+   | Ultra USB Power, top | chipset (`0a:00.0`) | 8-3 |
+   | Ultra USB Power, bottom | CPU `…:00.4` (host) | 5-1 |
+   | orange (Lightning Gaming), top | chipset (`0a:00.0`) | 8-2 |
+   | orange, bottom | CPU `…:00.4` (host) | 5-2 |
+   | blue, under the LAN port | chipset (`0a:00.0`) | 8-4 |
 4. Find the ports (all USB-A on the X870 Steel Legend WiFi, so each connector is one root
    port of one controller): `desktop/nixos/scripts/usb-ports.sh` lists every controller,
    its IOMMU group, root ports and devices; `usb-ports.sh wizard` has you plug the Index,
    mouse receiver, controller and keyboards in one at a time and says which controller each
    landed on; `usb-ports.sh plan` checks the split above and says what to move (for example
-   the receiver from `0b:00.0` to `71:00.4`). `usb-ports.sh map` walks one device (the Corsair Slipstream receiver by default) across
+   the receiver from the chipset controller to the host one). `usb-ports.sh map` walks one device (the Corsair Slipstream receiver by default) across
    the back-panel USB-A ports (4 left, 2 Ultra USB Power, 2 orange Lightning Gaming, 1 blue)
    and prints which controller each port is on, so you know where to plug what. Re-run `plan` until it has no `!` lines.
    Single devices can still be passed instead with `vfio.usbDevices` (a list of
@@ -191,6 +203,10 @@ SHA-256) and whose command line selects `gpu_unlock.targets=<vfio.dgpuPciAddress
 
 ## Secure Boot
 
+This machine runs the `standalone` setup (CachyOS is gone since 2026-12-19); the `standalone`
+line in `modules/hosts/desktop/desktop.nix` is a local edit that is not committed, so the
+repo default stays dual-boot.
+
 **With CachyOS still installed** (`desktop.cachyos.present = true`, the dual-boot setup):
 lanzaboote signs NixOS's boot files with the sbctl keys CachyOS already uses, so Secure
 Boot stays on for both systems. The keys are not in this repo. Once, before the first
@@ -247,7 +263,7 @@ login shell with the CLI stack (mosh, nom, starship, zoxide, eza, tmux, tldr, mo
 nix-locate) and its configs; Home Manager activated and linked `hyprland.lua`; every app on
 `zastra`'s PATH. It can't start Hyprland/Noctalia (no NVIDIA GPU in QEMU) or exercise btrfs.
 
-**On the Arch host**, the daemon must trust the extra caches or everything builds from
+**On a machine that is not this NixOS install** (the old CachyOS host), the daemon must trust the extra caches or everything builds from
 source. Add to `/etc/nix/nix.conf`, then `sudo systemctl restart nix-daemon`:
 
 ```
@@ -382,16 +398,19 @@ first two now; the rest is manual.
 
 ## Keybinds
 
+The binds live in the site repo (`desktop/hypr/config/binds.lua`, Umbriel has the same set);
+the full table is on the GitBooks page "NixOS desktop". The main ones:
+
 | Keys | Action |
 |---|---|
-| Super + Space | Noctalia launcher |
-| Super + S / Super + , | Control center / Noctalia settings |
-| Super + Return / E / B | kitty / Nautilus / Firefox |
+| Super + A | Noctalia launcher |
+| Super + T / E / B / C | kitty / Luciole / Waterfox / VS Code |
+| Super + Z / X | Noctalia settings / control center |
 | Super + Q | Close window |
-| Super + V / F / M | Float / fullscreen / maximize |
-| Super + 1–0, Super + Shift + 1–0 | Switch / move to workspace |
-| Super + Shift + M | Exit Hyprland |
-| Print | Region screenshot to clipboard |
+| Super + F / D | Fullscreen / maximize |
+| Super + 1 / 2 | Focus the LG / the Samsung |
+| Super + Ctrl + 1–0 | Workspace on this monitor |
+| Print / Ctrl + Shift + S | Region screenshot (Noctalia / to the clipboard) |
 
 ## Notes
 
