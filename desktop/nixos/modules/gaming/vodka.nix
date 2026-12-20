@@ -26,6 +26,7 @@
       libxrandr
       vulkan-loader
       libGL
+      dbus
     ];
 
     environment.systemPackages = with pkgs; [
