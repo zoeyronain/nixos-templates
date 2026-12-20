@@ -18,7 +18,6 @@
 #   nixos-deploy      private half of the deploy SSH key (logs in to the cache CT)
 #   dtrack-api-key    Dependency-Track team `cache-build` key (SBOM upload)
 {
-  config,
   lib,
   pkgs,
   ...
