@@ -396,6 +396,10 @@ first two now; the rest is manual.
 ## Notes
 
 - Delete any old `~/.config/hypr/hyprland.conf` so Hyprland uses the Lua file.
+- kitty swallows the apps it starts: Hyprland's `enable_swallow` (in the site `misc.lua`) hides
+  the terminal until the app it launched is closed. That includes GUI apps started from a
+  script or by Claude Code in a kitty shell, which makes kitty vanish. Start such apps detached
+  (`hyprctl dispatch exec <command>`), which parents them to Hyprland instead of the terminal.
 - NVIDIA build fails on a fresh CachyOS kernel → `.beta` in `modules/hardware/nvidia.nix`,
   or `linuxPackages-cachyos-lts` in `modules/system/cachyos-kernel.nix`.
 - `nixpkgs.config.cudaSupport = true` (commented in `modules/hardware/cuda.nix`) builds CUDA
