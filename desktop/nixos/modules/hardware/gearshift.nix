@@ -7,6 +7,16 @@
 {
   flake.modules.nixos.desktop = {pkgs, ...}: let
     gearshift = pkgs.callPackage ../apps/_gearshift.nix {};
+    # Wait (at most 20 s) for the debounced mouse node, so the button hook does not
+    # race the debounce filter at login. Without the mouse (unplugged, handed to the
+    # VM) the service starts anyway after the timeout.
+    waitForDebounce = pkgs.writeShellScript "gearshift-wait-debounce" ''
+      for _ in $(${pkgs.coreutils}/bin/seq 40); do
+        ${pkgs.gnugrep}/bin/grep -q 'Name="G903 Debounced"' /proc/bus/input/devices && exit 0
+        ${pkgs.coreutils}/bin/sleep 0.5
+      done
+      exit 0
+    '';
   in {
     environment.systemPackages = [gearshift];
     services.udev.packages = [gearshift];
@@ -17,6 +27,7 @@
       wantedBy = ["graphical-session.target"];
       after = ["graphical-session.target"];
       serviceConfig = {
+        ExecStartPre = "${waitForDebounce}";
         # The G903 debounce filter (g903-debounce.nix) grabs the mouse and re-emits it as
         # "G903 Debounced", so button assignments hook that node instead.
         ExecStart = "${gearshift}/bin/gearshiftd --no-lighting --evdev-proxy \"Logitech G903 LS=G903 Debounced\"";
