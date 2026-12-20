@@ -19,6 +19,10 @@ python3Packages.buildPythonApplication {
     hash = "sha256-l1q3vqVFibqVGm3mcFIlB0Zia1Kgr9J60BwaFxodbFg=";
   };
 
+  # Adds `gearshiftd --no-lighting`, which never touches the LEDs so OpenRGB can keep
+  # them. Not upstream yet; drop it once Gearshift has a switch of its own.
+  patches = [./_gearshift-no-lighting.patch];
+
   build-system = [python3Packages.setuptools];
   dependencies = with python3Packages; [
     pyside6
