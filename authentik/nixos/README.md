@@ -24,7 +24,8 @@ running version, the authentik-nix module can replace the containers on the same
 - Every other app uses the public URL.
 
 ## Ports
-- **Server:** 9000 (HTTP), 9443 (HTTPS), 9300 (metrics).
+- **Server:** 9443 (HTTPS), 9300 (metrics, monitoring only), and 9000 (HTTP, not opened: only the
+  LDAP outpost on this host uses it).
 - **Worker:** 9001, 9444 and 9301, on localhost only.
 - **LDAP outpost:** 389, 636, and 9302 for metrics (localhost only).
 

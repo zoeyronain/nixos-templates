@@ -6,7 +6,7 @@
 #
 # All containers use host networking (no bridges or iptables inside the unprivileged
 # LXC). Ports on this host:
-#   9000  server HTTP     (local: the LDAP outpost talks to the server here)
+#   9000  server HTTP     (local only, not opened: the LDAP outpost talks to the server here)
 #   9443  server HTTPS    (self-signed; edge: auth.<id-domain>.conf -> :9443)
 #   9300  server metrics  (Prometheus on CT 803 scrapes it)
 #   9001/9444/9301  worker http/https/metrics (localhost only; it would otherwise
@@ -182,8 +182,8 @@ in {
     "d ${stateDir}/custom-templates 0755 root root -"
   ];
 
+  # 9000 stays closed: only the LDAP outpost on this host uses it (127.0.0.1).
   networking.firewall.allowedTCPPorts = [
-    9000
     9443
     389
     636
