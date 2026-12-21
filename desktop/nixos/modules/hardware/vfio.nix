@@ -7,10 +7,10 @@
 # vfio-pci, and gives it back when the VM stops. Nothing may be using the card
 # at that moment: run the desktop on the other GPU (see README, "Windows VM").
 #
-# The hook below stops nvidia-persistenced and Sunshine (they keep the card open)
-# while the VM runs, closes OpenRGB (reopened afterwards) and leftover D-Bus
-# monitors, and refuses to start the VM if anything else still has the card
-# open: unbinding a busy card hangs the driver and libvirtd until a reboot.
+# The hook below stops nvidia-persistenced (it keeps the card open) while the VM
+# runs, closes OpenRGB (reopened afterwards) and leftover D-Bus monitors, and
+# refuses to start the VM if anything else still has the card open: unbinding a
+# busy card hangs the driver and libvirtd until a reboot.
 # Define the VM itself in virt-manager (README has the steps).
 {config, ...}: let
   inherit (config.my) username;
@@ -100,7 +100,6 @@ in {
 
             restore() {
               ${systemctl} start nvidia-persistenced.service 2>/dev/null || true
-              ${systemctl} start sunshine-vm-start.service 2>/dev/null || true
               if [ -e "$closed_openrgb" ]; then
                 rm -f "$closed_openrgb"
                 ${systemctl} start --no-block openrgb-reopen.service || true
@@ -148,7 +147,6 @@ in {
                 # The domain XML is on stdin. Without the card in it (e.g. while
                 # installing Windows on a virtual display) there is nothing to hand over.
                 [ "$(xmllint --xpath "count(${gpuHostdev})" - 2>/dev/null)" != 0 ] || exit 0
-                ${systemctl} start sunshine-vm-stop.service || true
                 ${systemctl} stop nvidia-persistenced.service 2>/dev/null || true
                 close_idle_gpu_users
                 busy="$(gpu_users)"
@@ -294,40 +292,6 @@ in {
         script = ''
           export XDG_RUNTIME_DIR="/run/user/$(${pkgs.coreutils}/bin/id -u)"
           ${pkgs.systemd}/bin/systemd-run --user --collect /run/current-system/sw/bin/openrgb --startminimized
-        '';
-      };
-
-      # The hook runs as root outside the user's session, where `systemctl --user -M`
-      # fails ("Transport endpoint is not connected"). These two run as the user and
-      # reach the session through XDG_RUNTIME_DIR, like openrgb-reopen above.
-      systemd.services.sunshine-vm-stop = {
-        description = "Stop Sunshine before the Windows VM takes the NVIDIA card";
-        serviceConfig = {
-          Type = "oneshot";
-          User = username;
-        };
-        script = ''
-          export XDG_RUNTIME_DIR="/run/user/$(${pkgs.coreutils}/bin/id -u)"
-          ctl="${pkgs.systemd}/bin/systemctl --user"
-          if $ctl is-active --quiet sunshine.service; then
-            ${pkgs.coreutils}/bin/touch "$XDG_RUNTIME_DIR/gpu-passthrough-sunshine"
-            $ctl stop sunshine.service
-          fi
-        '';
-      };
-      systemd.services.sunshine-vm-start = {
-        description = "Start Sunshine again after the Windows VM, if the hook stopped it";
-        serviceConfig = {
-          Type = "oneshot";
-          User = username;
-        };
-        script = ''
-          export XDG_RUNTIME_DIR="/run/user/$(${pkgs.coreutils}/bin/id -u)"
-          marker="$XDG_RUNTIME_DIR/gpu-passthrough-sunshine"
-          if [ -e "$marker" ]; then
-            ${pkgs.coreutils}/bin/rm -f "$marker"
-            ${pkgs.systemd}/bin/systemctl --user start sunshine.service
-          fi
         '';
       };
 

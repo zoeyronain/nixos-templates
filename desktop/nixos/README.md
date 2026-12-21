@@ -29,7 +29,7 @@ Aspects are merged by name, so only these exist:
 | Aspect | What's in it |
 |---|---|
 | `base` | nix settings, boot, CachyOS kernel, locale, networking, user, Home Manager, sops-nix, CLI tools |
-| `desktop` | Hyprland, Umbriel, Noctalia, greetd, Sunshine, PipeWire, fonts, kitty, Stylix (duskfox), writable `mimeapps.list`, and the apps in `modules/apps`: Waterfox, Firefox, ungoogled-chromium, Vesktop (`sync-vesktop` while CachyOS exists), Telegram, Signal, The Lounge (Electron tray app), YouTube Music, Spotify, mpv, VLC, Jellyfin MPV Shim, ONLYOFFICE, Nextcloud, Krita, Luciole (default file manager), Nemo, Ark, 7-Zip, GParted (NTFS/exFAT/FAT tools), Bitwarden, OpenLinkHub, Piper; from `modules/hardware`: OpenRGB, Gearshift (G903, from the fork) and the G903 debounce filter |
+| `desktop` | Hyprland, Umbriel, Noctalia, greetd, PipeWire, fonts, kitty, Stylix (duskfox), writable `mimeapps.list`, and the apps in `modules/apps`: Waterfox, Firefox, ungoogled-chromium, Vesktop (`sync-vesktop` while CachyOS exists), Telegram, Signal, The Lounge (Electron tray app), YouTube Music, Spotify, mpv, VLC, Jellyfin MPV Shim, ONLYOFFICE, Nextcloud, Krita, Luciole (default file manager), Nemo, Ark, 7-Zip, GParted (NTFS/exFAT/FAT tools), Bitwarden, OpenLinkHub, Piper; from `modules/hardware`: OpenRGB, Gearshift (G903, from the fork) and the G903 debounce filter |
 | `nvidia` | NVIDIA open driver, VA-API, CUDA toolkit + cache |
 | `amdgpu` | the Radeon 610M iGPU (`/dev/dri/igpu`) |
 | `ryzen-smu`, `uhwmon` | CPU SMU access (`zensmu`), sensor kernel module + `lm_sensors` |
@@ -134,8 +134,8 @@ One-time setup:
    `vendor:product`, empty by default): they attach when the VM starts or the device is
    plugged in (`journalctl -u 'vfio-usb-attach@*'`), hubs are skipped.
 5. Start the VM; stop it and the card returns to the host. If the VM has the card
-   attached, the hook first stops Sunshine and nvidia-persistenced (both come back when
-   the VM stops). If anything else still has the card open, the start is refused and the
+   attached, the hook first stops nvidia-persistenced (it comes back when the VM
+   stops). If anything else still has the card open, the start is refused and the
    error lists each process: close those and start again. Without this check, libvirt
    would try to unbind a busy card, which hangs the NVIDIA driver and libvirtd until a
    reboot. GPU monitoring tools and widgets (`nvtop`, a bar's GPU temperature) count.
@@ -358,9 +358,8 @@ Do these once, in this order. Nothing here is in git on purpose (keys, logins, s
    and create their own folders, so a plain run skips those items) and run it with
    `--force`, which merges and keeps replaced files as `*.pre-restore`. The steps and what is not covered are in the
    GitBooks page "Migrating to a fresh install".
-10. **Per app, when you need it:** `systemctl --user start sunshine` and pair at
-    `https://<host>:47990` (first visit sets the web UI login); the Windows VM `win11` is a
-    libvirt domain whose XML is not in this repo (re-define it from your backup copy).
+10. **Windows VM, when you need it:** `win11` is a libvirt domain whose XML is not in
+    this repo (re-define it from your backup copy).
 
 ### Found after the Samsung migration (2026-12-19)
 

@@ -14,7 +14,7 @@ in {
       passwordlessSyncUsers = [username];
       settings = {
         appearance.scheme = "Synced";
-        auth.allow_empty_password = true;
+        auth.allow_empty_password = false;
         keyboard.numlock = true;
         session.default = "Hyprland";
       };
