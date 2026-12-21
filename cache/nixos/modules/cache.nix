@@ -12,7 +12,7 @@
 #   /nix/var/nix/profiles/cache/<host>   pinned systems; the weekly GC drops
 #                                        generations older than 14 days
 #   /var/lib/secrets/cache-signing-key   signing key (sops); public half in gitops.nix
-_: {
+{site, ...}: {
   services.harmonia.cache = {
     enable = true;
     signKeyPaths = ["/var/lib/secrets/cache-signing-key"];
@@ -25,5 +25,12 @@ _: {
 
   gitops.restartUnits.cache-signing-key = ["harmonia.service"];
 
-  networking.firewall.allowedTCPPorts = [5000];
+  # LAN only: the homelab hosts substitute from here by its LAN address, and the
+  # closures name private site IPs and domains.
+  firewall.allowFrom = [
+    {
+      source = site.lan.cidr;
+      tcp = [5000];
+    }
+  ];
 }
