@@ -24,7 +24,7 @@ This repository is **public**. Two things keep it safe to publish:
 | `<name>/nixos/modules/gitops.nix` | comin + sops-nix wiring, identical in every template |
 | `<name>/nixos/modules/firewall.nix` | firewalld (nftables), identical in every template: `allowedTCPPorts`/`allowedUDPPorts` for everyone, `firewall.allowFrom` for given sources, SSH and mosh (UDP 60000-61000) from the LAN always |
 | `<name>/nixos/modules/vector-agent.nix` | ships journald and log files to the log hub (Loki on `monitoring`, searched in Grafana, kept 14 days), identical in every template that has it: `logs.files` / `logs.dockerFiles` add paths |
-| `<name>/nixos/.retired` | marker for a template that is no longer a host (today: `incus`, its server is gone). The files stay for reference; `deploy.sh`, `cache-build.sh`, `flake-update.sh`, `bump-site.sh`, `ssh-config.sh`, `age-keys.sh` and `pull-secrets.sh` skip it |
+| `<name>/nixos/.retired` | marker for a template that is no longer a host. The files stay for reference; `deploy.sh`, `cache-build.sh`, `flake-update.sh`, `bump-site.sh`, `ssh-config.sh`, `age-keys.sh` and `pull-secrets.sh` skip it |
 | `<name>/nixos/secrets/` | sops-encrypted files, linked to `/var/lib/secrets/<file>` on the host |
 | `scripts/age-keys.sh` | age keys in Vaultwarden + each host's `.sops.yaml` |
 | `scripts/pull-secrets.sh` | collect the hosts' live secrets into sops (you run it) |
@@ -129,7 +129,7 @@ From then on comin follows main, and the host accepts the deploy key (no more
 The host's age key goes in at install time, so its secrets work on the first boot.
 It never enters the Nix store or an image.
 
-- **VM** (amp, fluxer, incus; `modules/disk.nix` holds the disko layout):
+- **VM** (amp, fluxer; `modules/disk.nix` holds the disko layout):
   `nix build ./installer`, boot the VM from `result/iso/*.iso`, then
   `scripts/install-vm.sh <name> <installer-address>`. It lists the disks and erases the
   `/dev/disk/by-id/...` one you confirm, then runs nixos-anywhere with the key as
