@@ -350,5 +350,11 @@ in {
 
   systemd.tmpfiles.rules = ["d /var/lib/secrets 0700 root root -"];
 
-  networking.firewall.allowedTCPPorts = [9090];
+  # LAN only: Grafana is on this host, and the receivers above accept pushed metrics.
+  firewall.allowFrom = [
+    {
+      source = site.lan.cidr;
+      tcp = [9090];
+    }
+  ];
 }
