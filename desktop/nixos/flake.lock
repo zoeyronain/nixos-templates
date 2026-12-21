@@ -1158,11 +1158,11 @@
     "site": {
       "flake": false,
       "locked": {
-        "lastModified": 1797823665,
-        "narHash": "sha256-ifF5Pj9qr5xTNCXyIOrbYKO1DBoNsDn32hTVlc/HRqw=",
+        "lastModified": 1797824383,
+        "narHash": "sha256-dhD53WFz/OUWA2chH/AlkQLZoa8UQGO23fvyYU6kanY=",
         "owner": "zoeyronain",
         "repo": "nixos-site",
-        "rev": "04c373c9c032de3af862c0cf8b012ff18b65a8d1",
+        "rev": "ccc73932b248b53e383c208857d5b999b34705cc",
         "type": "github"
       },
       "original": {
