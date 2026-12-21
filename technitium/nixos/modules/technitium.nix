@@ -11,18 +11,23 @@
 #   /var/lib/secrets/technitium-admin-password   web console `admin` password
 # Generated on the host before the first start; the service won't start without
 # it, so Technitium never comes up with its default admin/admin login.
-_: let
+{site, ...}: let
   adminPasswordFile = "/var/lib/secrets/technitium-admin-password";
 in {
   services.technitium-dns-server = {
     enable = true;
     openFirewall = true;
     firewallUDPPorts = [53];
-    firewallTCPPorts = [
-      53
-      5380 # web console (HTTP, LAN only)
-    ];
+    firewallTCPPorts = [53];
   };
+
+  # Web console (HTTP): LAN only.
+  firewall.allowFrom = [
+    {
+      source = site.lan.cidr;
+      tcp = [5380];
+    }
+  ];
 
   systemd.services.technitium-dns-server = {
     unitConfig.ConditionPathExists = adminPasswordFile;
