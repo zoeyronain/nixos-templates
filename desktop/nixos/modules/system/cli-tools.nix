@@ -9,6 +9,8 @@ in {
       curl
       unzip
       usbutils # lsusb
+      htop
+      psmisc # killall, pstree, fuser
       shellcheck # lint the repo's scripts (scripts/*.sh)
       hyfetch
       nix-output-monitor
