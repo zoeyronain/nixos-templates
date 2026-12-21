@@ -23,7 +23,7 @@
         ExecStart = "${ak}/bin/ak-sysd agent";
         Restart = "always";
         RuntimeDirectory = "authentik";
-        RuntimeDirectoryMode = "0777";
+        RuntimeDirectoryMode = "0755"; # ak-sysd makes sys.sock 0666 itself; nobody else writes here
       };
     };
 

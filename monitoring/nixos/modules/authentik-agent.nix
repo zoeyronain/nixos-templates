@@ -75,7 +75,7 @@ in {
         ExecStart = "${ak}/bin/ak-sysd agent";
         Restart = "always";
         RuntimeDirectory = "authentik";
-        RuntimeDirectoryMode = "0777"; # sshd's AuthorizedKeysCommand runs as nobody
+        RuntimeDirectoryMode = "0755"; # nobody (sshd's AuthorizedKeysCommand) only needs to reach sys.sock, which ak-sysd makes 0666
       };
     };
 
