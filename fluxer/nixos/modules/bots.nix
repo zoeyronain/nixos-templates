@@ -6,7 +6,8 @@
 #   project        dir (/srv/apps/...)    secrets                              ports
 #   fluxy          fluxy                  .env -> fluxy.env                    4000
 #   bifrost        bifrost                .env -> bifrost.env                  9092
-#   pluralkit      PluralKit              config.json -> pluralkit-config.json -
+#   pluralkit      PluralKit              config.json -> pluralkit-config.json 5000, 8090
+#                                         .env -> pluralkit.env                (edge only)
 #   fishingbucket  FishingBucket (+ FishingBucketWebsite as build context)
 #                                         config -> fishingbucket-config.json  5005, 3000
 #   sentinel       sentinel               -                                    8088
@@ -65,6 +66,8 @@ in {
     "fluxy.env" = {};
     "bifrost.env" = {};
     "pluralkit-config.json".format = "json";
+    # Dashboard: compose profile, addresses, ports, OAuth client id and secret.
+    "pluralkit.env" = {};
     # FishingBucket's container runs as uid 1000.
     "fishingbucket-config.json" = {
       format = "json";
@@ -84,7 +87,7 @@ in {
     };
     pluralkit = {
       directory = "${home}/PluralKit";
-      secrets = ["pluralkit-config.json"];
+      secrets = ["pluralkit-config.json" "pluralkit.env"];
     };
     fishingbucket = {
       directory = "${home}/FishingBucket";
@@ -109,6 +112,7 @@ in {
     "${home}/fluxy/.env" = link "/run/secrets/fluxy.env";
     "${home}/bifrost/.env" = link "/run/secrets/bifrost.env";
     "${home}/PluralKit/config.json" = link "/run/secrets/pluralkit-config.json";
+    "${home}/PluralKit/.env" = link "/run/secrets/pluralkit.env";
     "${home}/FishingBucket/.env" = link "${fishingbucketEnv}";
   };
 
@@ -123,6 +127,11 @@ in {
         8088
         9092
       ];
+    }
+    # PluralKit's API and dashboard: only the edge.
+    {
+      source = site.ip.edge;
+      tcp = [5000 8090];
     }
   ];
 }

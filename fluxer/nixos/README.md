@@ -19,7 +19,7 @@ through the compose project (`appc fluxer ...`, unit `compose-fluxer`) and
 | fluxer         | Fluxer `2026.1204.133614`, proxy mode | 8080 (edge .57 only), 7881/tcp + 7882/udp (voice, public) |
 | fluxy          | fluxy bot + web + mongo 8           | 4000 (LAN)                      |
 | bifrost        | bifrost bridge + postgres 16        | 9092 (LAN)                      |
-| pluralkit      | PluralKit bot + postgres 17 + redis | -                               |
+| pluralkit      | PluralKit bot, API, web dashboard + postgres 17 + redis | 5000, 8090 (edge .57 only) |
 | fishingbucket  | FishingBucket (`~/FishingBucket`, the running one) + website (Node, proxies the API) | 3000, 5005 (LAN) |
 | sentinel       | altcha sentinel 1.41.1              | 8088 (LAN)                      |
 | arcane         | Arcane edge agent (rootless socket) | -                               |

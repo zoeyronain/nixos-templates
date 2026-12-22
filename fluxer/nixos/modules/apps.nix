@@ -181,6 +181,31 @@ in {
     systemd.user.services =
       {
         docker.unitConfig.ConditionUser = lib.mkForce "apps";
+
+        # Rootless dockerd has a private /run in which /run/secrets is a copy of the
+        # link as it was when dockerd started. After a deploy with changed secrets it
+        # points at a removed directory and every container that mounts a secret fails
+        # to start. Point it at the host's own link instead, which stays current.
+        docker-secrets-link = {
+          description = "let rootless dockerd follow /run/secrets";
+          wantedBy = ["docker.service"];
+          partOf = ["docker.service"];
+          after = ["docker.service"];
+          before = map (name: "compose-${name}.service") (lib.attrNames cfg.projects);
+          unitConfig.ConditionUser = "apps";
+          path = [pkgs.util-linux pkgs.coreutils];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+          };
+          script = ''
+            pid=$(cat "$XDG_RUNTIME_DIR/dockerd-rootless/child_pid")
+            inside() { nsenter --target "$pid" --user --preserve-credentials --mount -- "$@"; }
+            # .ro<number>/secrets.d: where rootlesskit shows the host's /run
+            host=$(inside readlink /run/secrets.d)
+            inside ln -sfn "''${host%.d}" /run/secrets
+          '';
+        };
       }
       // lib.mapAttrs' (
         name: p:
