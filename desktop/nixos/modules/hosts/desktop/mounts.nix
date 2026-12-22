@@ -32,6 +32,14 @@ in {
       options = ["noatime"] ++ optional;
     };
 
+    # Some VM disks live on /mnt/hdd. Without this libvirt can start first (after an unclean
+    # shutdown the journal recovery took over a minute) and its storage pool and VMs stay off.
+    # `wants` + `after`, not `requires`: if the disk is missing, libvirt still starts.
+    systemd.services.libvirtd = {
+      wants = ["mnt-hdd.mount"];
+      after = ["mnt-hdd.mount"];
+    };
+
     fileSystems."/mnt/10tb" = {
       device = "${site.ip.pve}:/mnt/10tb";
       fsType = "nfs";
