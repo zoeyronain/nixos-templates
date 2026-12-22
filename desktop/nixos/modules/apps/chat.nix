@@ -93,6 +93,7 @@
   in {
     home.packages =
       [
+        pkgs.fluxer-bin
         pkgs.vesktop
         pkgs.telegram-desktop
         pkgs.signal-desktop
