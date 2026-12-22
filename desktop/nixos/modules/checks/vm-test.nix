@@ -72,7 +72,7 @@ in {
         with subtest("apps are on ${username}'s PATH"):
             # "|" separates alternatives where the nixpkgs binary name varies.
             for exe in ["noctalia", "omp", "claude", "code",
-                        "vesktop", "Telegram|telegram-desktop", "krita",
+                        "fluxer-bin", "vesktop", "Telegram|telegram-desktop", "krita",
                         "lutris", "prismlauncher", "protonup-rs", "unityhub",
                         "termius-app|termius", "kitty", "firefox", "steam",
                         "sops", "age", "devenv", "direnv"]:

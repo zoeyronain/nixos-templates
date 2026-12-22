@@ -29,7 +29,7 @@ Aspects are merged by name, so only these exist:
 | Aspect | What's in it |
 |---|---|
 | `base` | nix settings, boot, CachyOS kernel, locale, networking, user, Home Manager, sops-nix, CLI tools |
-| `desktop` | Hyprland, Umbriel, Noctalia, greetd, PipeWire, fonts, kitty, Stylix (duskfox), writable `mimeapps.list`, and the apps in `modules/apps`: Waterfox, Firefox, ungoogled-chromium, Vesktop (`sync-vesktop` while CachyOS exists), Telegram, Signal, The Lounge (Electron tray app), YouTube Music, Spotify, mpv, VLC, Jellyfin MPV Shim, ONLYOFFICE, Nextcloud, Krita, Luciole (default file manager), Nemo, Ark, 7-Zip, GParted (NTFS/exFAT/FAT tools), Bitwarden, OpenLinkHub, Piper; from `modules/hardware`: OpenRGB, Gearshift (G903, from the fork) and the G903 debounce filter |
+| `desktop` | Hyprland, Umbriel, Noctalia, greetd, PipeWire, fonts, kitty, Stylix (duskfox), writable `mimeapps.list`, and the apps in `modules/apps`: Waterfox, Firefox, ungoogled-chromium, Fluxer, Vesktop (`sync-vesktop` while CachyOS exists), Telegram, Signal, The Lounge (Electron tray app), YouTube Music, Spotify, mpv, VLC, Jellyfin MPV Shim, ONLYOFFICE, Nextcloud, Krita, Luciole (default file manager), Nemo, Ark, 7-Zip, GParted (NTFS/exFAT/FAT tools), Bitwarden, OpenLinkHub, Piper; from `modules/hardware`: OpenRGB, Gearshift (G903, from the fork) and the G903 debounce filter |
 | `nvidia` | NVIDIA open driver, VA-API, CUDA toolkit + cache |
 | `amdgpu` | the Radeon 610M iGPU (`/dev/dri/igpu`) |
 | `ryzen-smu`, `uhwmon` | CPU SMU access (`zensmu`), sensor kernel module + `lm_sensors` |
