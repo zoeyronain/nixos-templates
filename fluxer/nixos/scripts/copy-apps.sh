@@ -28,9 +28,13 @@ ND='sudo -u apps env XDG_RUNTIME_DIR=/run/user/2000 DOCKER_HOST=unix:///run/user
 SRC=${SRC:-$HOME/projects}
 # Taken from $SRC; every other dir in DIRS comes from VM 117.
 LOCAL_DIRS=" fluxy bifrost PluralKit FishingBucket FishingBucketWebsite "
+# These run the forks' `remove-discord` branches: taken from $SRC/<dir>-no-discord. The
+# plain checkouts still have the Discord code, never copy those to the VM.
+NO_DISCORD=" PluralKit FishingBucket FishingBucketWebsite "
 DIRS="fluxy bifrost PluralKit FishingBucket FishingBucketWebsite sentinel"
 EXCLUDES=(
   --exclude='./.env' --exclude='./.env.*' --exclude='./config.json'
+  --exclude='./config_public.json' --exclude='./.git'
   --exclude='./config-old.json' --exclude='./config/config.json'
   --exclude='./data' --exclude='./runtime' --exclude='./logs'
   --exclude='./database' --exclude='./database*.sqlite*' --exclude='./database-*'
@@ -41,8 +45,10 @@ EXCLUDES=(
 code() {
   for d in $DIRS; do
     if [[ "$LOCAL_DIRS" == *" $d "* ]]; then
-      echo "== code $d (from $SRC/$d)"
-      tar -C "$SRC/$d" "${EXCLUDES[@]}" -cf - . | new "sudo -u apps tar -C /srv/apps/$d -xf - --no-same-owner"
+      local from="$SRC/$d"
+      [[ "$NO_DISCORD" != *" $d "* ]] || from+=-no-discord
+      echo "== code $d (from $from)"
+      tar -C "$from" "${EXCLUDES[@]}" -cf - . | new "sudo -u apps tar -C /srv/apps/$d -xf - --no-same-owner"
     else
       echo "== code $d (from VM 117)"
       old "tar -C ~/$d ${EXCLUDES[*]} -cf - ." | new "sudo -u apps tar -C /srv/apps/$d -xf - --no-same-owner"

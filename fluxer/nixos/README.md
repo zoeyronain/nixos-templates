@@ -54,7 +54,7 @@ admin Voice Servers check, and a first `bk` (see Open items).
   sops files. FishingBucket's config is owned by uid 200999 (= container uid 1000).
 - `modules/backup.nix`: nightly `apps-backup.service`/`.timer` -> B2.
 - `secrets/` (sops, recipients in `.sops.yaml`: your age key + VM 813's host key):
-  `fluxer.env`, `fluxy.env`, `bifrost.env`, `pluralkit-config.json`,
+  `fluxer.env`, `fluxy.env`, `bifrost.env`, `pluralkit-config.json`, `pluralkit.env`,
   `fishingbucket-config.json`, `arcane.env`, `backup.env`.
 - `scripts/import-secrets.sh`: VM 117 -> sops, plaintext only in a pipe.
 - `scripts/copy-apps.sh`: `code` (from `~/projects/<dir>` here; sentinel from VM 117),
@@ -141,8 +141,25 @@ match). Router forward (end of g) and h are left.
 h. Check messages, uploads, voice. Search keeps its index with the volume copy;
    after a backup restore, use admin "Search Index" -> "Reindex everything".
 
+**Bots since 2026-12-22:** PluralKit, FishingBucket and its website run the
+`remove-discord` branches of the user's forks (checkouts `~/projects/<name>-no-discord`).
+To update one: build on the desktop, `docker save` | `sudo appsdocker load` with the
+compose image names, sync the source to `/srv/apps/<name>` (keep `.git`, `.env`,
+`config.json`, `config_public.json`, `data`, `runtime`), then
+`appc <project> up -d --no-build`. The website has its addresses built in from
+`config_public.json`, which now also needs `"s3": false`.
+- PluralKit's dashboard and API are the compose profile `dashboard`; addresses, ports,
+  client id and secret are in `secrets/pluralkit.env`. The edge sends `/v2` and
+  `/private` to :5000 and the rest to :8090. `DashboardBaseUrl` in
+  `pluralkit-config.json` is the link the bot gives.
+- Rootless dockerd has its own `/run`. The user unit `docker-secrets-link` keeps its
+  `/run/secrets` pointing at the host's, else a container recreated after a deploy
+  with changed secrets fails with `mkdir ...: file exists`.
+- Way back: images tagged `before-2026-12-22`, and folders and dumps in
+  `/srv/bots-before-2026-12-22`. Delete both when no longer needed.
+
 **Bot code updates** (no downtime; do before the bots' data copy). The checkouts
-in `~/projects` have changes VM 117 doesn't run, so re-copy and rebuild:
+in `~/projects` have changes VM 117 doesn't run, so re-copy and rebuild (as done for the 2026-12-04 move):
 `./scripts/copy-apps.sh code && ./scripts/copy-apps.sh build fluxy pluralkit fishingbucket`.
 - fluxy: `mongo` gets `GLIBC_TUNABLES=glibc.pthread.rseq=1` (compose change only).
 - PluralKit: local changes in `Myriad/` (gateway/REST) and `PluralKit.Bot/`.
