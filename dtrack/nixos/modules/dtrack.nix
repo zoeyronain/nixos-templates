@@ -146,13 +146,13 @@ in {
     };
   };
 
-  # Only the edge reaches nginx (TLS ends there).
-  firewall.allowFrom = [
-    {
-      source = site.ip.edge;
+  # Only the edge reaches nginx (TLS ends there). `edge-next`: a second edge during a move.
+  firewall.allowFrom =
+    map (source: {
+      inherit source;
       tcp = [80];
-    }
-  ];
+    })
+    ([site.ip.edge] ++ lib.optional (site.ip ? edge-next) site.ip.edge-next);
   # The podman module opens DNS on podman+ bridges; every container here uses host
   # networking, so there are none, and the firewalld backend has no per-interface rules.
   networking.firewall.interfaces = lib.mkForce {};

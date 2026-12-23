@@ -25,7 +25,7 @@
     matchConfig.Name = "en*";
     address = ["${site.ip.amp}/${toString site.lan.prefixLength}"];
     gateway = [site.lan.gateway];
-    dns = [site.lan.dns];
+    dns = [site.lan.dns "1.1.1.1"]; # the second one answers while the house DNS server is down
   };
 
   nix.settings = {

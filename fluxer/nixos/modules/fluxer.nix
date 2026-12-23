@@ -19,11 +19,12 @@
   ...
 }: let
   tag = "2026.1219.160545";
-  edge = site.ip.edge;
+  # `edge-next`: a second edge during a move. Caddy wants a space between them.
+  edges = [site.ip.edge] ++ lib.optional (site.ip ? edge-next) site.ip.edge-next;
 
   overrides = pkgs.writeText "fluxer-overrides.env" ''
     FLUXER_EDGE_MODE=proxy
-    FLUXER_EDGE_TRUSTED_PROXIES=${edge}
+    FLUXER_EDGE_TRUSTED_PROXIES=${lib.concatStringsSep " " edges}
     FLUXER_UPGRADE_COMMAND=Set tag to {version} in modules/fluxer.nix (fluxer/nixos) and run nixos-rebuild switch
   '';
 
@@ -68,12 +69,12 @@ in {
 
   # 8080 only from the edge: Fluxer trusts the client address a private-network
   # peer sends, so anything else reaching 8080 could pose as any visitor.
-  firewall.allowFrom = [
-    {
-      source = edge;
+  firewall.allowFrom =
+    map (source: {
+      inherit source;
       tcp = [8080];
-    }
-  ];
+    })
+    edges;
   networking.firewall = {
     allowedTCPPorts = [7881];
     allowedUDPPorts = [7882];

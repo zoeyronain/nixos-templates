@@ -27,7 +27,7 @@
     matchConfig.Name = "en*";
     address = ["${site.ip.fluxer}/${toString site.lan.prefixLength}"];
     gateway = [site.lan.gateway];
-    dns = [site.lan.dns];
+    dns = [site.lan.dns "1.1.1.1"]; # the second one answers while the house DNS server is down
   };
 
   # Off until cutover: no container starts on boot, so no bot token or Fluxer

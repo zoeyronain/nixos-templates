@@ -17,6 +17,7 @@
 # files_antivirus/ClamAV was dropped on purpose.
 {
   config,
+  lib,
   pkgs,
   site,
   ...
@@ -82,7 +83,7 @@
       # Only the edge proxy. Trusting the whole LAN (the old config had
       # <lan-cidr>) makes LAN clients look like proxies, so Nextcloud
       # logs and rate-limits them as the edge's IP.
-      trusted_proxies = [site.ip.edge]; # edge (CT 802)
+      trusted_proxies = [site.ip.edge] ++ lib.optional (site.ip ? edge-next) site.ip.edge-next; # edge (CT 802), and a second one during a move
       default_phone_region = "US";
       maintenance_window_start = 1;
       log_type = "file";
