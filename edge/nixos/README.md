@@ -5,6 +5,7 @@ flake.nix                    nixos-26.11 + home-manager release-26.11, host `edg
 hosts/edge/default.nix       base system, admin user, sshd, firewall
 hosts/edge/hardware-configuration.nix   Proxmox LXC module (CT 802 on pve)
 modules/nginx.nix            nginx serving nginx/conf.d/*.conf unchanged, certbot renew timer
+modules/cloudflare-real-ip.nix   real visitor addresses for names behind the Cloudflare proxy
 modules/bluesky-pds.nix      services.bluesky-pds on 127.0.0.1:3002, data in /var/lib/pds
 home/default.nix             Home Manager: fish, starship, git, admin abbreviations
 nginx/conf.d/                copies of the 26 active ../conf.d/*.conf files

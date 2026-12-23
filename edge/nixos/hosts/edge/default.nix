@@ -6,6 +6,7 @@
 }: {
   imports = [
     ./hardware-configuration.nix
+    ../../modules/cloudflare-real-ip.nix
     ../../modules/nginx.nix
     ../../modules/firewall.nix
     ../../modules/vector-agent.nix
