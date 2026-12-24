@@ -49,6 +49,7 @@
         ./hosts/cache
         sops-nix.nixosModules.sops
         comin.nixosModules.comin
+        {nixpkgs.overlays = [comin.overlays.default];} # the module takes pkgs.comin
         ./modules/gitops.nix
         home-manager.nixosModules.home-manager
         {
