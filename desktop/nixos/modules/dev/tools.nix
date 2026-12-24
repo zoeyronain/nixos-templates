@@ -3,6 +3,7 @@
     home.packages = with pkgs; [
       # Firmware reverse engineering; uefitool also provides uefiextract and uefifind.
       ghidra
+      go
       ifrextractor-rs
       uefitool
       python3
