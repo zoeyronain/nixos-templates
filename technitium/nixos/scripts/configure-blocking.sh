@@ -8,12 +8,12 @@
 # Runs on the CT as root; logs in to the local API with the admin password file.
 set -euo pipefail
 
-# Pi-hole CT 116's enabled adlists (same URLs; Technitium reads hosts and
-# Adblock Plus formats).
+# The Pi-hole's adlists (same URLs; Technitium reads hosts and Adblock Plus
+# formats). r0xd4n3t's list was dropped 2026-12-24: it blocked valid sites
+# (ipchicken.com, icanhazip.com, api.ipify.org, ...).
 BLOCK_LISTS=(
   "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
   "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.txt"
-  "https://raw.githubusercontent.com/r0xd4n3t/pihole-adblock-lists/refs/heads/main/pihole_adlists.txt"
   "https://big.oisd.nl"
 )
 
@@ -81,7 +81,7 @@ login
 URLS=$(IFS=,; echo "${BLOCK_LISTS[*]}")
 api settings/set \
   --data-urlencode "enableBlocking=true" \
-  --data-urlencode "blockingType=AnyAddress" \
+  --data-urlencode "blockingType=NxDomain" \
   --data-urlencode "allowTxtBlockingReport=true" \
   --data-urlencode "blockListUrls=$URLS" \
   --data-urlencode "blockListUrlUpdateIntervalHours=24" >/dev/null
