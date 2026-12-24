@@ -22,8 +22,8 @@ scripts/migrate-pihole.sh  create CT 814 / copy gravity.db / cut over from CT 11
 
 ## What is where
 - **Nix (`modules/pihole.nix`)**: upstreams (1.1.1.1, 1.0.0.1, OpenDNS), BIND on eth0, rate limit
-  1500, no DHCP/NTP, web headers and 1-week sessions, `edns-packet-max=1232`, and the four
-  adlists (StevenBlack, hagezi pro, r0xd4n3t, oisd big; the same as Technitium's). `pihole.toml` is
+  1500, no DHCP/NTP, web headers and 1-week sessions, `edns-packet-max=1232`, and the three
+  adlists (StevenBlack, hagezi pro, oisd big; the same as Technitium's). `pihole.toml` is
   read-only: change settings here and rebuild, not in the web UI.
 - **`/var/lib/pihole/gravity.db`** (copied from CT 116, edited in the web UI): the allowlist and deny
   regexes, the groups and their clients. The **Homelab** group has no adlists, so its clients (by MAC)

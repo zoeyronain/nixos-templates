@@ -34,8 +34,9 @@ the record of that setup, and it's safe to re-run:
 ```
 ssh zastra@<technitium-ip> 'sudo bash -s' < scripts/configure-blocking.sh
 ```
-- **Block lists:** the Pi-hole's four (StevenBlack, hagezi pro, r0xd4n3t, oisd big), about 2.36M
-  domains after de-duplication, refreshed every 24 h. Blocked names answer `0.0.0.0` / `::`.
+- **Block lists:** the Pi-hole's three (StevenBlack, hagezi pro, oisd big), refreshed every 24 h.
+  Blocked names answer NXDOMAIN. r0xd4n3t's list was dropped because it blocked valid sites such as
+  `ipchicken.com` and `icanhazip.com`.
 - **Allowed zone:** the Pi-hole's allowlist, plus `mangadex.org`.
 - **Blocked zone:** the Pi-hole's deny regexes as domains (Samsung ads/telemetry, Roku ads/logs).
   Both zones cover subdomains, which is what the `(\.|^)domain$` regexes did.

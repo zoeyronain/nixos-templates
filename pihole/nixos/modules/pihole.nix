@@ -26,8 +26,9 @@ in {
     openFirewallWebserver = true;
     queryLogDeleter.enable = true; # keep 90 days of query history (module default)
 
-    # Same adlists as CT 116 (and as Technitium's, see ../../technitium). Added
-    # through the API at start if missing, then `pihole -g` rebuilds gravity.
+    # Same adlists as Technitium's (see ../../technitium). Added through the API
+    # at start if missing, then `pihole -g` rebuilds gravity. Removing one here
+    # does not delete it from gravity.db: also delete it in the web UI.
     lists = [
       {
         url = "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts";
@@ -36,10 +37,6 @@ in {
       {
         url = "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.txt";
         description = "hagezi pro";
-      }
-      {
-        url = "https://raw.githubusercontent.com/r0xd4n3t/pihole-adblock-lists/refs/heads/main/pihole_adlists.txt";
-        description = "r0xd4n3t";
       }
       {
         url = "https://big.oisd.nl";
