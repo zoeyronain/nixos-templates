@@ -14,6 +14,7 @@
 # here upgrades the database on the next deploy.
 {
   config,
+  lib,
   pkgs,
   site,
   ...
@@ -53,7 +54,7 @@ in {
       APP_URL = "https://${hostname}";
       APP_KEY_FILE = "/var/lib/secrets/bookstack-app-key"; # where gitops.nix puts it
       # Client addresses in logs and audit entries come from the edge's X-Forwarded-For.
-      APP_PROXIES = site.ip.edge;
+      APP_PROXIES = lib.concatStringsSep "," ([site.ip.edge] ++ lib.optional (site.ip ? edge-next) site.ip.edge-next);
       DB_HOST = "localhost";
       DB_SOCKET = "/run/mysqld/mysqld.sock";
       DB_DATABASE = "bookstack";

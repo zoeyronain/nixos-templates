@@ -21,11 +21,13 @@
         listen = "any";
         proto = "IPv4";
         # Only the edge proxy and this host may hit the admin/convert endpoints.
-        post_allow.host = [
-          (lib.escapeRegex site.ip.edge)
-          (lib.escapeRegex site.ip.nextcloud)
-          ''127\.0\.0\.1''
-        ];
+        post_allow.host =
+          [
+            (lib.escapeRegex site.ip.edge)
+            (lib.escapeRegex site.ip.nextcloud)
+            ''127\.0\.0\.1''
+          ]
+          ++ lib.optional (site.ip ? edge-next) (lib.escapeRegex site.ip.edge-next); # a second edge during a move
       };
       # Only open documents served by our Nextcloud.
       storage.wopi = {

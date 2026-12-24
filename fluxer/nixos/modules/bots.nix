@@ -17,6 +17,7 @@
 # "Command 'upload cdn' not found") and ~/PluralKit-old are not carried over.
 {
   config,
+  lib,
   pkgs,
   site,
   ...
@@ -117,21 +118,22 @@ in {
   };
 
   # Bot web/API ports: LAN only (the edge proxies fluxy, bifrost, FishingBucket).
-  firewall.allowFrom = [
-    {
-      source = lan;
-      tcp = [
-        3000
-        4000
-        5005
-        8088
-        9092
-      ];
-    }
-    # PluralKit's API and dashboard: only the edge.
-    {
-      source = site.ip.edge;
+  firewall.allowFrom =
+    [
+      {
+        source = lan;
+        tcp = [
+          3000
+          4000
+          5005
+          8088
+          9092
+        ];
+      }
+    ]
+    # PluralKit's API and dashboard: only the edge (`edge-next`: a second one during a move).
+    ++ map (source: {
+      inherit source;
       tcp = [5000 8090];
-    }
-  ];
+    }) ([site.ip.edge] ++ lib.optional (site.ip ? edge-next) site.ip.edge-next);
 }
