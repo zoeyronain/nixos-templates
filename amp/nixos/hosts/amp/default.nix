@@ -7,6 +7,7 @@
     ./hardware-configuration.nix
     ../../../../common/modules/base.nix
     ../../modules/amp.nix
+    ../../modules/backups.nix
     ../../../../common/modules/authentik-agent.nix
   ];
 
