@@ -23,6 +23,8 @@ were not touched while building it.
   links to nixpkgs' Corretto 21/25, the exact Java paths in the instances' configs.
 - `scripts/copy-backups.sh`: streams each instance's newest backup zip from VM 145
   (idle IO priority, `pv` rate limit, SHA-256 verified) to `/home/amp/migration/<I>/`.
+- `modules/backups.nix`: `/mnt/10tb`, the Proxmox host's HDD over NFS. The Backuper plugin
+  saves Vanilla01 to `/mnt/10tb/minecraftBackups/Vanilla`, so the path must stay the same.
 
 ## Secrets (root-only, never in the Nix store)
 - `/var/lib/secrets/amp-admin-password`: ADS `admin` password, generated on first boot.
