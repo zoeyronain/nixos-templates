@@ -14,15 +14,21 @@
 # VODKA keeps its data and Proton prefix next to it in ~/.local/share/vodka). The app
 # menu entry "VODKA" runs the same command. On this NVIDIA machine its WebKitGTK window
 # only draws with GDK_BACKEND=x11 and WEBKIT_DISABLE_DMABUF_RENDERER=1 (under Wayland it
-# is blank or squeezed into a thin column), and GTK aborts ("No GSettings schemas are
-# installed") when it opens a dialog unless gtk3's and gsettings-desktop-schemas'
-# schemas are on XDG_DATA_DIRS.
+# is blank or squeezed into a thin column).
+#
+# GTK aborts ("No GSettings schemas are installed") when it opens a file dialog unless
+# gtk3's and gsettings-desktop-schemas' schemas are on XDG_DATA_DIRS. Nix packages get
+# them from their wrapper; prebuilt programs run through nix-ld (VODKA, NXPress) do not,
+# so they are set for the whole session.
 {
-  flake.modules.nixos.gaming = {pkgs, ...}: let
+  flake.modules.nixos.gaming = {
+    lib,
+    pkgs,
+    ...
+  }: let
     vodka = pkgs.writeShellScriptBin "vodka" ''
       cd "''${VODKA_DIR:-$HOME/.local/share/vodka/launcher}" || exit 1
       export GDK_BACKEND=x11 WEBKIT_DISABLE_DMABUF_RENDERER=1
-      export XDG_DATA_DIRS="${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}:${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}:''${XDG_DATA_DIRS:-}"
       exec ./vodka-launcher "$@"
     '';
     # App menu entry for `vodka`, with the launcher's own icon (from the source repo).
@@ -65,6 +71,10 @@
       libGL
       dbus
     ];
+
+    environment.sessionVariables.XDG_DATA_DIRS = lib.mkAfter (
+      map (p: "${p}/share/gsettings-schemas/${p.name}") [pkgs.gtk3 pkgs.gsettings-desktop-schemas]
+    );
 
     environment.systemPackages = with pkgs; [
       umu-launcher
