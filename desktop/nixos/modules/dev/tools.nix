@@ -9,7 +9,8 @@
       go
       ifrextractor-rs
       uefitool
-      python3
+      # PyGObject is for the phone-connect plugin (noctalia.nix), which runs plain `python3`.
+      (python3.withPackages (ps: [ps.pygobject3]))
       rust-analyzer
       rustc
       rustfmt
