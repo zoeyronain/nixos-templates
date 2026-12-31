@@ -7,7 +7,7 @@
 # `nix store prefetch-file <url>`), and keep it >= the version that last wrote the profile.
 {inputs, ...}: {
   flake.modules.homeManager.desktop = {pkgs, ...}: let
-    version = "6.7.10";
+    version = "6.7.11";
   in {
     # Default browser: web links, html files and the browser handlers (xdg-open, xdg-settings).
     xdg.mimeApps = {
@@ -38,7 +38,7 @@
           '';
         src = pkgs.fetchurl {
           url = "https://cdn.waterfox.com/waterfox/releases/${version}/Linux_x86_64/waterfox-${version}.tar.bz2";
-          hash = "sha256-4isA7CxStT2NgnkUcqDn02yC7o74j3qmwRJXdFOqrrc=";
+          hash = "sha256-YzTNewM/8NY1Oix1xfESyHlH1PjUCdOmQjPTE0K1j+Y=";
         };
       }))
     ];

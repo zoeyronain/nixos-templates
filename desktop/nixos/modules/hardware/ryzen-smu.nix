@@ -16,7 +16,7 @@
 
     zensmu = pkgs.rustPlatform.buildRustPackage {
       pname = "zensmu";
-      version = "0.12.0";
+      version = "0.13.19";
       src = inputs.zensmu-src;
       cargoLock.lockFile = "${inputs.zensmu-src}/Cargo.lock";
 

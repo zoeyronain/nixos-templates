@@ -45,7 +45,18 @@ in {
       herdr
       linux-wallpaperengine # w-engine
       opencode # opencode-companion
-      pbpctrl # pixel-buds
+      # pixel-buds. Its Bluetooth library (bluer 0.17.3) does not compile with the newer Rust
+      # in nixpkgs: calls that ignore their result must now say its type, `()`. Drop this
+      # once plain `pbpctrl` builds again.
+      (pbpctrl.overrideAttrs (old: {
+        nativeBuildInputs = old.nativeBuildInputs ++ [perl];
+        postPatch =
+          (old.postPatch or "")
+          + ''
+            find "$cargoDepsCopy" -path '*/bluer-0.17.3/src/*.rs' -exec perl -0pi -e \
+              's/(?<!=\n)^(\s+)((?:self|proxy)\s*\.(?:call_method|method_call)\([^;]*?\.await\?;)/$1let () = $2/mg' {} +
+          '';
+      }))
       sshfs # phone-connect
       glib # phone-connect (gdbus)
       tmuxp # tmux-provider

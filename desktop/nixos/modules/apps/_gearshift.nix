@@ -12,14 +12,14 @@
 }:
 python3Packages.buildPythonApplication {
   pname = "gearshift";
-  version = "0.8.2";
+  version = "0.9.0";
   pyproject = true;
 
   src = fetchFromGitHub {
     owner = "zoeyronain";
     repo = "Gearshift";
-    rev = "ed93a54c50b2d26eec77ffd457a0d1e1ef6fedee";
-    hash = "sha256-eSXGB2zaIQAQMIocUk4lK2ILLXeQ0WW3Dc+o2yo7aJg=";
+    rev = "cea9fcad7845a5881b12c8cc5ad90594acde51e6";
+    hash = "sha256-ucanjDxukxWmGTRrbu5m4CGUC9A/nXD4hOIFiHKVbp0=";
   };
 
   build-system = [python3Packages.setuptools];
