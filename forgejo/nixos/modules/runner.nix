@@ -30,7 +30,7 @@
   automerge = pkgs.writeShellApplication {
     name = "automerge";
     excludeShellChecks = ["SC2016"]; # jq programs in single quotes
-    runtimeInputs = with pkgs; [curl jq coreutils];
+    runtimeInputs = with pkgs; [curl git jq coreutils];
     text = ''
       number=$1 checked=$2
       api() {
@@ -47,16 +47,45 @@
       has '.user.login == $owner' || skip "not opened by the owner"
       has '.head.repo_id == .base.repo_id' || skip "from a fork"
       has '.head.sha == $sha' || skip "newer commits, their own run decides"
-      # Forgejo may still be working out whether it merges cleanly
-      for _ in 1 2 3 4 5 6; do
-        if api -X POST "$pr/merge" -d "{\"Do\":\"merge\",\"head_commit_id\":\"$checked\"}"; then
-          echo "#$number: merged"
-          exit 0
+      # Forgejo refuses a merge by a job through its API (17.0: its push check is not told
+      # that the job may write), but accepts a push. So: merge and push here, then mark
+      # the pull request as merged (repository setting "allow manual merge").
+      auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+      here() {
+        GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader \
+          GIT_CONFIG_VALUE_0="Authorization: Basic $auth" git "$@"
+      }
+      repo=${url}/$GITHUB_REPOSITORY.git
+      base=$(jq -r .base.ref <<<"$info")
+      message=$(jq -r '"Merge pull request \"\(.title)\" (#\(.number)) from \(.head.ref) into \(.base.ref)"' <<<"$info")
+      dir=$(mktemp -d)
+      trap 'rm -rf "$dir"' EXIT
+      git init -q -b merge "$dir"
+      cd "$dir"
+      git config user.name "Forgejo Actions"
+      git config user.email noreply@forgejo.org
+      merged=
+      for _ in 1 2 3; do # again if someone pushed in between
+        here fetch -q "$repo" "+refs/heads/$base:refs/remotes/here/base" "+refs/pull/$number/head:refs/remotes/here/head"
+        [ "$(git rev-parse here/head)" = "$checked" ] || skip "newer commits, their own run decides"
+        git checkout -q --detach here/base
+        if git merge-base --is-ancestor "$checked" HEAD; then skip "already in $base"; fi
+        if ! git merge -q --no-ff -m "$message" "$checked"; then
+          echo "#$number: conflicts with $base" >&2
+          exit 1
         fi
-        sleep 5
+        if here push -q "$repo" "HEAD:refs/heads/$base"; then
+          merged=$(git rev-parse HEAD)
+          break
+        fi
       done
-      echo "#$number: could not be merged" >&2
-      exit 1
+      if [ -z "$merged" ]; then
+        echo "#$number: could not push the merge" >&2
+        exit 1
+      fi
+      echo "#$number: merged as ''${merged:0:7}"
+      api -X POST "$pr/merge" -d "{\"Do\":\"manually-merged\",\"MergeCommitID\":\"$merged\"}" ||
+        echo "#$number: merged, but still shown as open: run scripts/actions-setup.sh again" >&2
     '';
   };
 
