@@ -27,7 +27,7 @@ directly on the host, at most 1 GiB). Its token is made and registered by itself
 | `sync-github` | after each push to `main` and every 15 minutes: brings `main` level with GitHub, in both directions, after the leak check. It never overwrites; if both sides have their own commits it fails and says what to do |
 
 Once per setup, or to replace the keys: `scripts/actions-setup.sh` (asks for a Forgejo
-access token). Another repository: add it to the list in that script and copy the workflows.
+access token with "repository" and "issue", both Read and write). Another repository: add it to the list in that script and copy the workflows.
 
 ## First account, or a new password
 
