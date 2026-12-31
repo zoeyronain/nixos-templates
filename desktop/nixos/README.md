@@ -89,10 +89,10 @@ One-time setup:
 2. Two Hyprland sessions at the login screen (the greeter remembers the last one). The default
    `Hyprland` renders on the NVIDIA card only (`/dev/dri/dgpu`; monitors are matched by
    description, so connector names do not matter). `Hyprland (iGPU, VM)` renders on the Radeon 610M only
-   (`/dev/dri/igpu`, matched by the `amdgpu` driver because its PCI address moves; the Samsung on its HDMI cable, with GL/EGL/Vulkan/VA-API on Mesa) and
+   (`/dev/dri/igpu`, matched by the `amdgpu` driver because its PCI address moves; the Alienware on its HDMI cable, with GL/EGL/Vulkan/VA-API on Mesa) and
    leaves the NVIDIA card idle. **To play in the VM: log out, pick `Hyprland (iGPU, VM)`, then
    start the VM**; log out and pick `Hyprland` again afterwards. One GPU per session also
-   stops the Samsung (cabled to both GPUs) from showing up twice. To run a host program on
+   stops the Alienware (cabled to both GPUs) from showing up twice. To run a host program on
    the NVIDIA card in the iGPU session use `nvidia-offload <program>` (CUDA needs nothing);
    close it before starting the VM. A third session, `Hyprland (any GPU)`, sets no GPU
    list at all (Hyprland picks); it is for running this config inside a test VM, where
@@ -405,9 +405,20 @@ the full table is on the GitBooks page "NixOS desktop". The main ones:
 | Super + Z / X | Noctalia settings / control center |
 | Super + Q | Close window |
 | Super + F / D | Fullscreen / maximize |
-| Super + 1 / 2 | Focus the LG / the Samsung |
+| Super + 1 / 2 | Focus the LG / the Alienware |
 | Super + Ctrl + 1–0 | Workspace on this monitor |
 | Print / Ctrl + Shift + S | Region screenshot (Noctalia / to the clipboard) |
+
+## Monitors: HDR, lights, color profiles
+
+- **HDR values:** `hdr-calibrate [AW3426DW|LG]` shows three test screens (peak, black, white of
+  normal apps) and prints the luminance lines for `desktop/hypr/config/monitors.lua` in the
+  `site` repo. Measure again after changing the HDR mode or brightness in the monitor's menu.
+- **Lights of the AW3426DW:** `monitor-light COLOR [logo|number|power|all]`, sent over the video
+  cable (DDC/CI). The monitor's USB controller refuses every message, so OpenRGB cannot set them.
+- **Dell's color profiles** are linked into `~/.local/share/icc`. They are for SDR color work:
+  an `icc` line in `monitors.lua` replaces `cm` and turns HDR off on that monitor.
+- [AWCC](https://github.com/bakamake/AWCC) is not used: that fork only controls the fans of Dell machines.
 
 ## Notes
 

@@ -158,6 +158,10 @@ The per-template READMEs describe how each host was migrated, including the old
 - **Merging**: a PR with the `automerge` label, opened by the repo owner, merges itself
   once every `leak-check` run on its head commit passes (`.github/workflows/automerge.yml`;
   nixos-site has the same). Leave the label off to review and merge by hand.
+- **Two Git servers**: the home Forgejo (`forgejo/nixos/README.md`) holds the same `main`,
+  with its own checks and `automerge`, and is kept level with GitHub in both directions after
+  each push and every 15 minutes. Hosts still deploy from GitHub. Merge on one side at a time:
+  if both sides get their own commits, the sync stops and says what to do.
 - **Change a host**: edit, commit, push (merge to main). `scripts/cache-build.sh` on
   the builder CT (`builder/nixos`) builds every host's system for the commit into the LAN cache
   (`cache/nixos`), then moves the `built` branch to it; comin on each host follows
