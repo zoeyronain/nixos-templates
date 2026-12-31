@@ -53,6 +53,14 @@ in {
     };
   };
 
+  # The fork reads custom emoji from here and logs an error at every start without it.
+  systemd.tmpfiles.rules = map (d: "d ${cfg.customDir}/${d} 0750 ${cfg.user} ${cfg.group} - -") [
+    "public"
+    "public/assets"
+    "public/assets/img"
+    "public/assets/img/emoji"
+  ];
+
   # Forgejo's admin commands with the service's user and paths, e.g.
   #   forgejo-admin user create --admin --username <name> --email <address> --random-password
   environment.systemPackages = [
