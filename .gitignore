@@ -12,6 +12,7 @@
 !/flake.lock
 !/README.md
 !/.githooks/**
+!/.forgejo/**
 !/.github/**
 !/scripts/**
 !/installer/**
