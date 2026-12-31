@@ -34,6 +34,7 @@
     "edge"
     "elasticsearch"
     "fluxer"
+    "forgejo"
     "immich"
     "media"
     "mysql"
