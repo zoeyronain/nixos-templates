@@ -1,0 +1,43 @@
+# The checks on the home Forgejo, the same as in .github/workflows, plus the merge of
+# pull requests labelled `automerge` once BOTH checks passed. Runs on the Forgejo host
+# (forgejo/nixos/modules/runner.nix, where `automerge` and `sync-github` come from).
+# Forgejo reads this folder and then ignores .github/workflows.
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, edited, synchronize, reopened, labeled]
+
+jobs:
+  leak-check:
+    runs-on: nixos
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - env:
+          LEAK_DENYLIST: ${{ secrets.LEAK_DENYLIST }}
+        run: bash scripts/leak-check.sh --all
+
+  nix-checks:
+    runs-on: nixos
+    steps:
+      - uses: actions/checkout@v4
+      - run: nix flake check -L
+
+  automerge:
+    if: github.event_name == 'pull_request'
+    needs: [leak-check, nix-checks]
+    runs-on: nixos
+    steps:
+      - env:
+          TOKEN: ${{ github.token }}
+        run: automerge ${{ github.event.pull_request.number }} ${{ github.event.pull_request.head.sha }}
+      # A merge made by a job starts no workflow of its own, so bring GitHub level here.
+      - env:
+          TOKEN: ${{ github.token }}
+          MIRROR_KEY: ${{ secrets.MIRROR_KEY }}
+          LEAK_DENYLIST: ${{ secrets.LEAK_DENYLIST }}
+        run: sync-github zoeyronain/nixos-templates bash scripts/leak-check.sh --all

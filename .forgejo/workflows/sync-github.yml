@@ -1,0 +1,27 @@
+# Keeps `main` level between the home Forgejo and GitHub, in both directions: after every
+# push here, and every 15 minutes for what was merged on GitHub (the hosts deploy from
+# there, and the builder opens its update pull request there). It only adds commits; when
+# both sides have their own, it fails and says how to merge them. This repository is
+# public on GitHub, so the leak check runs before anything goes out.
+name: sync-github
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: sync-github
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: nixos
+    steps:
+      - env:
+          TOKEN: ${{ github.token }}
+          MIRROR_KEY: ${{ secrets.MIRROR_KEY }}
+          LEAK_DENYLIST: ${{ secrets.LEAK_DENYLIST }}
+        run: sync-github zoeyronain/nixos-templates bash scripts/leak-check.sh --all
