@@ -29,14 +29,14 @@ Aspects are merged by name, so only these exist:
 | Aspect | What's in it |
 |---|---|
 | `base` | nix settings, boot, CachyOS kernel, locale, networking, user, Home Manager, sops-nix, CLI tools |
-| `desktop` | Hyprland, Umbriel, Noctalia, greetd, PipeWire, fonts, kitty, Stylix (duskfox), writable `mimeapps.list`, and the apps in `modules/apps`: Waterfox, Firefox, ungoogled-chromium, Fluxer, Vesktop (`sync-vesktop` while CachyOS exists), Sunbird (Discord's native client with plugins; run `sunbird` once to install), Telegram, Signal, The Lounge (Electron tray app), YouTube Music, Spotify, mpv, VLC, Jellyfin MPV Shim, ONLYOFFICE, Nextcloud, Krita, Luciole (default file manager), Nemo, Ark, 7-Zip (with RAR), rar/unrar, GParted (NTFS/exFAT/FAT tools), Bitwarden, OpenLinkHub, Piper; from `modules/hardware`: OpenRGB, Gearshift (G903, from the fork) and the G903 debounce filter |
+| `desktop` | Hyprland, Umbriel, Noctalia, greetd, PipeWire, fonts, kitty, Stylix (duskfox), writable `mimeapps.list`, and the apps in `modules/apps`: Waterfox, Firefox, ungoogled-chromium, Fluxer, Vesktop (`sync-vesktop` while CachyOS exists), Sunbird (Discord's native client with plugins, starts at login instead of Vesktop; run `sunbird` once to install), Telegram, Signal, The Lounge (Electron tray app), YouTube Music, Spotify, mpv, VLC, yt-dlp with ffmpeg and deno, Jellyfin MPV Shim, ONLYOFFICE, Nextcloud, Krita, Luciole (default file manager), Nemo, Ark, 7-Zip (with RAR), rar/unrar, GParted (NTFS/exFAT/FAT tools), Bitwarden, OpenLinkHub, Piper; from `modules/hardware`: OpenRGB, Gearshift (G903, from the fork) and the G903 debounce filter |
 | `nvidia` | NVIDIA open driver, VA-API, CUDA toolkit + cache |
 | `amdgpu` | the Radeon 610M iGPU (`/dev/dri/igpu`) |
 | `ryzen-smu`, `uhwmon` | CPU SMU access (`zensmu`), sensor kernel module + `lm_sensors` |
 | `secureboot` | lanzaboote (keys from CachyOS, or its own with `standalone`) |
 | `gpu-unlock` | experimental boot entry, see below |
 | `standalone` | the desktop without CachyOS, see below |
-| `gaming` | Steam (Proton-GE, Proton-CachyOS, gamescope), gamemode, MangoHud, Heroic, Prism Launcher, Lutris, protonup-rs, Moonlight, VODKA launcher deps (`nix-ld`, umu-launcher) |
+| `gaming` | Steam (Proton-GE, Proton-CachyOS, gamescope), gamemode, MangoHud, Heroic, Prism Launcher, Lutris, protonup-rs, Moonlight, VODKA launcher deps (`nix-ld`, umu-launcher), Lucid (launcher for the GTA VI compatibility builds) |
 | `vfio` | GPU passthrough to a Windows VM: AMD IOMMU, vfio modules, libvirt + virt-manager, OVMF, swtpm; the login sessions per GPU |
 | `dev` | VS Code, Claude Code, oh-my-pi, antigravity-cli, Python 3, Ghidra + UEFI tools, Amazon Corretto 17/21/25 (25 is `java`; all under `~/.jdks`), Termius, Unity Hub, devenv + direnv, authentik Agent (SSH with the authentik account; run `ak config setup` once) |
 
@@ -354,8 +354,8 @@ Do these once, in this order. Nothing here is in git on purpose (keys, logins, s
 8. **authentik Agent** (SSH to the homelab with the authentik account): `ak config setup`,
    then restart the desktop app.
 9. **Restore the old data** with `scripts/migration-restore.sh` (Waterfox, Vesktop, Proton
-   prefixes, projects): close Steam, Waterfox and Vesktop (they autostart with the session
-   and create their own folders, so a plain run skips those items) and run it with
+   prefixes, projects): close Steam, Waterfox and Vesktop (Steam and Waterfox autostart with the
+   session and create their own folders, so a plain run skips those items) and run it with
    `--force`, which merges and keeps replaced files as `*.pre-restore`. The steps and what is not covered are in the
    GitBooks page "Migrating to a fresh install".
 10. **Windows VM, when you need it:** `win11` is a libvirt domain whose XML is not in
