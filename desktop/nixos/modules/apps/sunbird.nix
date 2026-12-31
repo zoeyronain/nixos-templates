@@ -14,6 +14,10 @@
 # Remove: curl -fsSL https://assets.sunbird.tools/plugins/install-discord.sh | sh -s -- --uninstall
 {
   flake.modules.nixos.desktop = {pkgs, ...}: let
+    # Discord plays videos and AAC sound through the system's GStreamer. Its plugins are
+    # in the nix-ld library folder (list below), which GStreamer does not search by itself.
+    gstPlugins = "/run/current-system/sw/share/nix-ld/lib/gstreamer-1.0";
+
     sunbird = pkgs.writeShellApplication {
       name = "sunbird";
       runtimeInputs = with pkgs; [brotli curl nodejs];
@@ -29,6 +33,7 @@
           rm -f "$script"
           [ -x "$launcher" ] || exit 0 # Sunbird was unticked in the menu
         fi
+        export GST_PLUGIN_SYSTEM_PATH_1_0="''${GST_PLUGIN_SYSTEM_PATH_1_0:-${gstPlugins}}"
         exec "$launcher" "$@"
       '';
     };
@@ -43,6 +48,11 @@
     '';
   in {
     environment.systemPackages = [sunbird pkgs.brotli];
+
+    # For the whole session: the menu entry starts the launcher directly, not `sunbird`.
+    environment.sessionVariables.GST_PLUGIN_SYSTEM_PATH_1_0 = gstPlugins;
+    # TLS for GStreamer's HTTP source, so videos stream instead of downloading first.
+    services.gnome.glib-networking.enable = true;
 
     programs.nix-ld.enable = true;
     programs.nix-ld.libraries = with pkgs; [
@@ -76,6 +86,12 @@
       vulkan-loader
       wayland
       nvidiaLibs
+      # video playback and AAC sound (see gstPlugins)
+      gst_all_1.gstreamer
+      gst_all_1.gst-plugins-base
+      gst_all_1.gst-plugins-good
+      gst_all_1.gst-plugins-bad
+      gst_all_1.gst-libav
     ];
   };
 }
