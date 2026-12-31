@@ -31,14 +31,10 @@
       export GDK_BACKEND=x11 WEBKIT_DISABLE_DMABUF_RENDERER=1
       exec ./vodka-launcher "$@"
     '';
-    # App menu entry for `vodka`, with the launcher's own icon (from the source repo).
-    icon = pkgs.fetchurl {
-      url = "https://raw.githubusercontent.com/skuza-oss/vodka/6919f8fcb9783d8d99671765450b285d9ab471d5/launcher/src-tauri/icons/icon.png";
-      hash = "sha256-J3+ZNryxJQPZFwKmbb5y61kgjLR4NAGwSqKitZpm49o=";
-    };
-    vodkaIcon = pkgs.runCommand "vodka-icon" {} ''
-      install -Dm644 ${icon} $out/share/icons/hicolor/256x256/apps/vodka.png
-    '';
+    # App menu entry for `vodka`. Its icon is not packaged: the source repo is gone from
+    # GitHub (DMCA, 2026-12-22), so the download broke the build. The entry finds it in
+    # ~/.local/share/icons/hicolor/256x256/apps/vodka.png (copied by hand from
+    # ~/projects/vodka/launcher/src-tauri/icons/icon.png).
     vodkaDesktop = pkgs.makeDesktopItem {
       name = "vodka";
       desktopName = "VODKA";
@@ -80,7 +76,6 @@
       umu-launcher
       cabextract
       vodka
-      vodkaIcon
       vodkaDesktop
     ];
 
