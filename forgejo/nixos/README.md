@@ -11,7 +11,7 @@ server for one person. Proxmox LXC 826 on `<forgejo-ip>`.
 | Data | `/var/lib/forgejo` (repositories, LFS, packages, `custom/conf` keys) |
 
 Sign-up is off, new repositories are private unless changed, and visitors see only public
-ones. Git works over HTTPS only (push with an access token: Settings > Applications).
+ones. Git works over HTTPS (push with an access token: Settings > Applications) and, from the LAN only, over SSH (Forgejo's own server on port 2222; the desktop's SSH config maps the name to it, add your public key under Settings > SSH / GPG keys).
 
 Aliases on the host: `fjl` (logs), `fjr` (restart), `fjh` (health check).
 
