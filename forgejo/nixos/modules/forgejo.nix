@@ -15,6 +15,7 @@
 }: let
   cfg = config.services.forgejo;
   host = "git.${site.domain.lab}";
+  sshPort = 2222;
 in {
   services.forgejo = {
     enable = true;
@@ -26,7 +27,15 @@ in {
         DOMAIN = host;
         ROOT_URL = "https://${host}/";
         HTTP_PORT = 3000;
-        DISABLE_SSH = true; # Git over HTTPS only
+        # Git over SSH by Forgejo's own server, apart from the host's sshd, and from the
+        # LAN only. Addresses show port 22: the clients' SSH config maps the name to
+        # this host and port (desktop/nixos/modules/dev/forgejo-ssh.nix).
+        DISABLE_SSH = false;
+        START_SSH_SERVER = true;
+        SSH_USER = "git";
+        BUILTIN_SSH_SERVER_USER = "git";
+        SSH_LISTEN_PORT = sshPort;
+        SSH_PORT = 22;
         OFFLINE_MODE = true; # no avatars or scripts from other sites
       };
       # One person's server: accounts are made with `forgejo-admin`.
@@ -81,11 +90,15 @@ in {
     compression = "zstd";
   };
 
-  # Only the edge talks to it.
+  # The web side is for the edge only, Git over SSH for the LAN only.
   firewall.allowFrom = [
     {
       source = site.ip.edge;
       tcp = [3000];
+    }
+    {
+      source = site.lan.cidr;
+      tcp = [sshPort];
     }
   ];
 }
