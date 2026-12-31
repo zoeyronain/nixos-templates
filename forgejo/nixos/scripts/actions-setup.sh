@@ -7,7 +7,8 @@
 #   forgejo/nixos/scripts/actions-setup.sh
 #
 # Asks for a Forgejo access token (hidden, not stored): Settings > Applications, with
-# "repository: Read and write". It can be deleted there afterwards.
+# "repository" and "issue" (for the label), both Read and write. It can be deleted there
+# afterwards.
 # Needs `gh` logged in. Nothing secret is printed.
 set -euo pipefail
 
