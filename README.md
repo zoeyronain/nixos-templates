@@ -202,7 +202,8 @@ The per-template READMEs describe how each host was migrated, including the old
   | dtrack | apiserver and frontend images, tag + digest | `modules/dtrack-containers.nix` |
   | elasticsearch | version + tarball `hash` | `pkgs/elasticsearch.nix` |
   | fluxer | image `tag` (arcane agent runs `:latest`) | `modules/fluxer.nix` |
-  | immich, monitoring, nextcloud, nitter, thelounge | authentik agent `version` + four hashes | `pkgs/authentik-agent.nix` |
+  | forgejo | git.gay's Forgejo fork: `version`, `rev`, source `hash`, `npmDepsHash` (steps in the file) | `pkgs/forgejo.nix` |
+  | every host except authentik | authentik agent `version` + four hashes: 0.75.2 (0.80.0 breaks joins), nextcloud tests 0.83.0 since 2026-12-31 | `pkgs/authentik-agent.nix` |
   | monitoring | Orb sensor version + `hash` | `pkgs/orb.nix` |
   | media | Unpackerr (`arr.nix`), Plex (`media.nix`), ffmpeg 9.1 (`ffmpeg.nix`) | `modules/` |
   | nitter | upstream commit `rev` + `hash` | `pkgs/nitter.nix` |
@@ -213,7 +214,10 @@ The per-template READMEs describe how each host was migrated, including the old
   To bump one: change the version, put `lib.fakeHash` in the hashes, build, copy the hashes
   nix reports (prebuilt pieces: `nix store prefetch-file <url>`; registry images:
   the `docker-content-digest` header of the manifest). The `desktop` template has its own
-  copy of the authentik agent (`modules/apps/_authentik-agent.nix`).
+  copy of the authentik agent (`modules/apps/_authentik-agent.nix`) and its own pins: Waterfox
+  (`apps/waterfox.nix`), Gearshift (`apps/_gearshift.nix`, our fork), YouTube Music
+  (`apps/_ytmdesktop.nix`), Lucid (`gaming/lucid.nix`), `zensmu` (`hardware/ryzen-smu.nix`) and
+  `uhwmon` (`hardware/uhwmon.nix`), all under `modules/`.
   **The desktop** is not in the builder's weekly flake-update (building it starved pve), so it is updated by hand when asked (PR #216, 2026-12-19): branch
   `flake-update-desktop`, `nix flake update <every input except site>` in `desktop/nixos`,
   build `.#nixosConfigurations.desktop.config.system.build.toplevel`, PR with `automerge`,
