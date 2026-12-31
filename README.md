@@ -1,5 +1,5 @@
 # nixos-templates
- 
+
 NixOS flakes for the homelab: one folder per host, `<name>/nixos`, each with its own
 `flake.nix` exposing `nixosConfigurations.<name>`. Hosts deploy themselves with
 [comin](https://github.com/nlewo/comin) from this repo's `built` branch (`main`, once
