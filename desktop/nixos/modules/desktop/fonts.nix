@@ -52,12 +52,12 @@
       lilex
       martian-mono
       meslo-lg
-      monaspace
+      monaspice
       monofur
       monoid
       mononoki
       noto
-      open-dyslexic
+      opendyslexic
       overpass
       profont
       proggy-clean-tt
