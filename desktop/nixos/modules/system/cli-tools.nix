@@ -29,7 +29,14 @@ in {
       if [[ $TERM == xterm-kitty ]]; then alias ssh='kitten ssh'; fi
     '';
   in {
-    programs.zsh.initContent = kittenSsh;
+    programs.zsh.initContent =
+      kittenSsh
+      + ''
+
+        # mommy at the right of the prompt, by the last command's exit status.
+        set -o PROMPT_SUBST
+        RPS1='$(mommy -1 -s $?)' # the single quotes are required
+      '';
     programs.bash.initExtra = kittenSsh;
 
     programs.git = {
