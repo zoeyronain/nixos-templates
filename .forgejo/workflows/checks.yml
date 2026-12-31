@@ -32,6 +32,12 @@ jobs:
     needs: [leak-check, nix-checks]
     runs-on: nixos
     steps:
+      # First take over what was merged on GitHub, or the two would drift apart.
+      - env:
+          TOKEN: ${{ github.token }}
+          MIRROR_KEY: ${{ secrets.MIRROR_KEY }}
+          LEAK_DENYLIST: ${{ secrets.LEAK_DENYLIST }}
+        run: sync-github zoeyronain/nixos-templates bash scripts/leak-check.sh --all
       - env:
           TOKEN: ${{ github.token }}
         run: automerge ${{ github.event.pull_request.number }} ${{ github.event.pull_request.head.sha }}

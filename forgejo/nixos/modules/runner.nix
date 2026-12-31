@@ -69,7 +69,12 @@
         here fetch -q "$repo" "+refs/heads/$base:refs/remotes/here/base" "+refs/pull/$number/head:refs/remotes/here/head"
         [ "$(git rev-parse here/head)" = "$checked" ] || skip "newer commits, their own run decides"
         git checkout -q --detach here/base
-        if git merge-base --is-ancestor "$checked" HEAD; then skip "already in $base"; fi
+        if git merge-base --is-ancestor "$checked" HEAD; then
+          # An earlier run pushed it but could not mark it: the first merge that has it.
+          merged=$(git rev-list --ancestry-path --merges --first-parent "$checked..HEAD" | tail -1)
+          merged=''${merged:-$checked}
+          break
+        fi
         if ! git merge -q --no-ff -m "$message" "$checked"; then
           echo "#$number: conflicts with $base" >&2
           exit 1
@@ -83,7 +88,7 @@
         echo "#$number: could not push the merge" >&2
         exit 1
       fi
-      echo "#$number: merged as ''${merged:0:7}"
+      echo "#$number: in $base as ''${merged:0:7}"
       api -X POST "$pr/merge" -d "{\"Do\":\"manually-merged\",\"MergeCommitID\":\"$merged\"}" ||
         echo "#$number: merged, but still shown as open: run scripts/actions-setup.sh again" >&2
     '';
