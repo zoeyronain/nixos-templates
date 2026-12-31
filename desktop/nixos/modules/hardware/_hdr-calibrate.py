@@ -1,7 +1,9 @@
 """Find a monitor's HDR limits by eye, like the Windows HDR Calibration app.
 
-Four screens, each a series of pictures with a known brightness. Left/Right change the
+Three screens, each a series of pictures with a known brightness. Left/Right change the
 level, Enter takes it, Esc stops. Prints the values for the monitor in Hyprland's Lua config.
+The full-screen limit (max_avg_luminance) cannot be found this way: the monitor dims the
+whole picture and the square with it. Hyprland takes it from the monitor's own data.
 """
 import json, os, subprocess, sys, tempfile
 
@@ -10,16 +12,13 @@ STEPS = [
     ("peak", "Highlights: raise it until the inner square just disappears",
      "max_luminance", [300, 350, 400, 425, 450, 475, 500, 525, 550, 575, 600, 650, 700, 800, 900,
                        1000, 1100, 1200, 1300, 1400, 1500, 1700, 2000]),
-    ("full", "Whole screen: raise it until the inner square just disappears",
-     "max_avg_luminance", [100, 125, 150, 175, 200, 225, 250, 275, 300, 325, 350, 375, 400, 450,
-                           500, 600, 700, 800, 1000]),
     ("black", "Black (dark room): lower it until the square just disappears",
-     "min_luminance", [0, 0.0005, 0.001, 0.002, 0.003, 0.005, 0.0075, 0.01, 0.015, 0.02, 0.03,
-                       0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5]),
+     "min_luminance sdr_min_luminance", [0, 0.0005, 0.001, 0.002, 0.003, 0.005, 0.0075, 0.01,
+                                         0.015, 0.02, 0.03, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5]),
     ("white", "White of normal apps: pick what is comfortable to read",
      "sdr_max_luminance", [80, 100, 120, 140, 160, 180, 203, 225, 250, 275, 300, 350, 400]),
 ]
-START = {"peak": 300, "full": 100, "black": 0.1, "white": 203}
+START = {"peak": 300, "black": 0.1, "white": 203}
 
 
 def pq(nits):
@@ -37,7 +36,6 @@ def rect(share):
 def picture(kind, nits):
     boxes = {  # background, then boxes on top of it
         "peak": (0, [(rect(0.02), 10000), (rect(0.005), nits)]),
-        "full": (10000, [(rect(0.02), nits)]),
         "black": (0, [(rect(0.04), nits)]),
         "white": (0, [(rect(0.25), nits)]),
     }
@@ -135,8 +133,9 @@ def main():
             sys.exit("Stopped, nothing measured.")
         print(f"-- {monitor['description']}")
         for line in open(out):
-            key, value = line.split()
-            print(f"    {key} = {value},")
+            *keys, value = line.split()
+            for key in keys:
+                print(f"    {key} = {value},")
 
 
 if __name__ == "__main__":
