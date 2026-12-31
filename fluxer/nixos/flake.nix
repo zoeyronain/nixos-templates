@@ -56,6 +56,7 @@
       modules = [
         ./hosts/fluxer
         comin.nixosModules.comin
+        {nixpkgs.overlays = [comin.overlays.default];} # the module takes pkgs.comin
         ./modules/gitops.nix
         disko.nixosModules.disko
         ./modules/disk.nix
