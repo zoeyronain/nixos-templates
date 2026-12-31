@@ -59,7 +59,6 @@ in {
           "git"
           "history"
           "direnv"
-          "per-directory-history"
           "ssh"
           "starship"
           "sudo"
@@ -77,8 +76,24 @@ in {
           "command-not-found"
         ];
       };
-      # Fetch banner on interactive shells.
-      initContent = "command -v hyfetch >/dev/null && hyfetch";
+      # One history for all folders and open terminals, without repeats.
+      history = {
+        size = 100000;
+        save = 100000;
+        extended = true; # with the time of each command (`history -i`)
+        ignoreAllDups = true;
+      };
+      initContent = ''
+        # Type a part of a command, then up/down: only commands containing it. The plugin
+        # binds one of the two codes that terminals send for the arrow keys.
+        bindkey '^[[A' history-substring-search-up
+        bindkey '^[[B' history-substring-search-down
+        bindkey '^[OA' history-substring-search-up
+        bindkey '^[OB' history-substring-search-down
+
+        # Fetch banner on interactive shells.
+        command -v hyfetch >/dev/null && hyfetch
+      '';
     };
   };
 }
