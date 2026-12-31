@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Give the repositories on the home Forgejo what their workflows need. For each one: a
 # new SSH key that may push to its GitHub copy (deploy key there, Actions secret
-# MIRROR_KEY here) and the label `automerge`; for nixos-templates also LEAK_DENYLIST.
+# MIRROR_KEY here), the label `automerge` and the setting it needs; for nixos-templates
+# also LEAK_DENYLIST.
 # Running it again replaces the keys.
 #
 #   forgejo/nixos/scripts/actions-setup.sh
@@ -59,5 +60,7 @@ for pair in "${repos[@]}"; do
     echo '{"name":"automerge","color":"#0e8a16","description":"Merge automatically once the checks pass"}' |
       call POST "repos/$repo/labels"
   fi
+  # The automerge job pushes the merge itself and then marks the pull request as merged.
+  echo '{"allow_manual_merge":true}' | call PATCH "repos/$repo"
   echo "$repo: ready"
 done
