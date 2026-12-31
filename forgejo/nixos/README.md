@@ -29,6 +29,11 @@ directly on the host, at most 1 GiB). Its token is made and registered by itself
 Once per setup, or to replace the keys: `scripts/actions-setup.sh` (asks for a Forgejo
 access token with "repository" and "issue", both Read and write). Another repository: add it to the list in that script and copy the workflows.
 
+Forgejo refuses a merge through its API from a job, so `automerge` pushes the merge commit
+itself and then marks the pull request as "Manually merged". The script switches on the
+repository setting that needs. If a merged pull request still shows as open, run the script
+(from an up-to-date checkout) and add the `automerge` label again.
+
 ## First account, or a new password
 
 On the host:
