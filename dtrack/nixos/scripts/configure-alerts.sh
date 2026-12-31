@@ -143,7 +143,7 @@ template=$(cat <<'EOF'
       "title": "{{ entry.project.name | escape(strategy="json") }}",
       "color": {% if c["CRITICAL"] | default(0) > 0 %}9109504{% elseif c["HIGH"] | default(0) > 0 %}15158332{% elseif c["MEDIUM"] | default(0) > 0 %}15105570{% else %}15844367{% endif %},
       "description": "critical {{ c["CRITICAL"] | default(0) }} · high {{ c["HIGH"] | default(0) }} · medium {{ c["MEDIUM"] | default(0) }} · low {{ c["LOW"] | default(0) }}
-{%- for pf in subject.findingsByProjectList %}{% if pf.project.uuid == entry.project.uuid %}\nCritical: {% for f in pf.findingsList %}{% if loop.index < 40 and ("" ~ f.vulnerability.severity) contains "CRITICAL" %}{{ f.vulnerability.vulnId | escape(strategy="json") }} ({{ f.component.name | escape(strategy="json") }}) {% endif %}{% endfor %}{% endif %}{% endfor %}"{% if baseUrl is not empty %},
+{%- if c["CRITICAL"] | default(0) > 30 %}\nCritical: too many to list, see Dependency-Track{% elseif c["CRITICAL"] | default(0) > 0 %}\nCritical: {% for pf in subject.findingsByProjectList %}{% if pf.project.uuid == entry.project.uuid %}{% for f in pf.findingsList %}{% if not f.suppressed and ("" ~ f.vulnerability.severity) contains "CRITICAL" %}{{ f.vulnerability.vulnId | escape(strategy="json") }} ({{ f.component.name | escape(strategy="json") }}) {% endif %}{% endfor %}{% endif %}{% endfor %}{% endif %}"{% if baseUrl is not empty %},
       "url": "{{ baseUrl }}/projects/{{ entry.project.uuid }}"{% endif %}
     }
 {%- endif %}{% endfor %}

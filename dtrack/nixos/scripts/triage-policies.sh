@@ -127,6 +127,19 @@ policy_json() {
   "operation_mode": "APPLY"
  },
  {
+  "name": "linux-fixed-in-6.18.69",
+  "description": "Kernel CNA records (cve.org) list 6.18.67, 6.18.68 or 6.18.69 as the first fixed 6.18 release for each of these CVEs; matches only 6.18.69 and later 6.18 releases. Checked 2026-12-31.",
+  "condition": "component.name == \"linux\" && component.matches_range(\"vers:generic/>=6.18.69|<6.19\") && vuln.id in [\"CVE-2026-100073\", \"CVE-2026-43042\", \"CVE-2026-46017\", \"CVE-2026-46153\", \"CVE-2026-53091\", \"CVE-2026-98118\"] && !vuln.is_kev",
+  "analysis": {
+   "state": "RESOLVED",
+   "details": "Fixed in the 6.18 stable series at or before 6.18.69 (kernel CNA data).",
+   "suppress": true
+  },
+  "author": "triage-policies.sh",
+  "priority": 20,
+  "operation_mode": "APPLY"
+ },
+ {
   "name": "ffmpeg-9.1-fixed-d5873be",
   "description": "CVE-2025-25468 and CVE-2025-25469 are fixed by FFmpeg commit d5873be583ad (2025-01-13, avformat/iamf_parse); NVD's range is the date 'before 2025-01-13', which DT cannot compare with a version. The commit is an ancestor of tag n9.1 (GitHub compare). Checked 2026-12-06.",
   "condition": "(component.name == \"ffmpeg\" || component.name == \"ffmpeg-headless\") && component.version == \"9.1\" && vuln.id in [\"CVE-2025-25468\", \"CVE-2025-25469\"] && !vuln.is_kev",
