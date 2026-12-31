@@ -1,8 +1,8 @@
 # Forgejo on :3000, behind edge (https://git.<lab-domain>).
 #
 # State:
-#   PostgreSQL database `forgejo`   accounts, issues, settings (nightly dump in
-#                                   /var/backup/postgresql)
+#   PostgreSQL database `forgejo`   accounts, issues, settings (dumped to
+#                                   /var/backup/postgresql by backup.nix)
 #   /var/lib/forgejo                repositories, LFS, packages, avatars, and the keys
 #                                   the module generates in custom/conf (a restore
 #                                   needs those together with the database)
@@ -79,7 +79,6 @@ in {
     databases = [cfg.database.name];
     location = "/var/backup/postgresql";
     compression = "zstd";
-    startAt = "*-*-* 03:15:00";
   };
 
   # Only the edge talks to it.
