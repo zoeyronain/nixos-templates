@@ -5,6 +5,7 @@
 }: {
   imports = [
     ./hardware-configuration.nix
+    ../../modules/backup.nix
     ../../modules/forgejo.nix
     ../../modules/firewall.nix
     ../../modules/vector-agent.nix
