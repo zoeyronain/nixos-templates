@@ -428,8 +428,10 @@ the full table is on the GitBooks page "NixOS desktop". The main ones:
   `modules/hardware/openrgb.nix` hides that part from programs; OpenRGB uses another device node.
 - **ViceLauncher drops a `WINEDLLOVERRIDES`** set in its environment settings. Put the override
   in the port's Wine prefix instead (`user.reg`, `[Software\\Wine\\DllOverrides]`), with the game closed.
-- **iFruit Companion** (phone page of a game mod): `modules/gaming/fruitbridge.nix` opens TCP 8765
-  (HTTP) and 8766 (HTTPS) for `site.lan.cidr` only. Nothing listens there unless the game runs.
+- **Phone companion mods**: `modules/gaming/fruitbridge.nix` opens their ports for `site.lan.cidr`
+  only; nothing listens there unless the game runs. iFruit Companion (`iggut/gta6-ifruit-companion`,
+  Android app and web page) uses TCP 8768 and TCP/UDP 9768. FruitBowl's companion (web page only, and
+  it needs a patched Vodka) uses TCP 8765 and 8766. Both plugins have the same file name: use one.
 
 More on the GitBooks page "NixOS desktop".
 
