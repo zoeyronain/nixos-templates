@@ -24,6 +24,14 @@
     # Fixed path for launchers that only take a folder (Lucid); the store path changes
     # with every update.
     environment.etc."proton-cachyos".source = proton-cachyos.steamcompattool;
+    # ... and both Protons in the folder where launchers (Lucid, ViceLauncher) look for
+    # system-wide ones, so they show up in their lists. Steam gets them from
+    # extraCompatPackages and does not see this folder (it has its own /usr).
+    systemd.tmpfiles.rules = [
+      "d /usr/share/steam/compatibilitytools.d 0755 root root -"
+      "L+ /usr/share/steam/compatibilitytools.d/proton-cachyos - - - - ${proton-cachyos.steamcompattool}"
+      "L+ /usr/share/steam/compatibilitytools.d/proton-ge - - - - ${pkgs.proton-ge-bin.steamcompattool}"
+    ];
 
     programs.gamemode.enable = true;
     programs.gamescope = {
