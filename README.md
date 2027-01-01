@@ -22,6 +22,8 @@ This repository is **public**. Two things keep it safe to publish:
 | --- | --- |
 | `<name>/nixos/` | the host's flake (hosts/, modules/, home/, scripts/) |
 | `common/` | NixOS modules and packages shared by every server template, imported by relative path. An edit here changes all of them at once (`built` only moves if every host still builds) |
+| `common/modules/base.nix` | what every host has: locale, Nix settings, admin user, SSH, basic tools, and the firewall, log and metrics modules below. Host files only add their own |
+| `common/home/base.nix` | the admin user's shell (zsh, starship, git, a few tools); hosts add aliases and packages |
 | `common/modules/gitops.nix` | comin + sops-nix wiring; each flake sets `gitops.secretsDir` |
 | `common/modules/firewall.nix` | firewalld (nftables): `allowedTCPPorts`/`allowedUDPPorts` for everyone, `firewall.allowFrom` for given sources, SSH and mosh (UDP 60000-61000) from the LAN always |
 | `common/modules/vector-agent.nix` | ships journald and log files to the log hub (Loki on `monitoring`, searched in Grafana, kept 14 days): `logs.files` / `logs.dockerFiles` add paths |
