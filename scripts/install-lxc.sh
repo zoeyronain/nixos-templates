@@ -42,7 +42,7 @@ t="${1:?usage: $0 <template> <vmid>}"
 vmid="${2:?usage: $0 <template> <vmid>}"
 cd "$(dirname "$0")/.."
 [ -f "$t/nixos/flake.nix" ] || { echo "error: no template $t" >&2; exit 1; }
-[ -f "$t/nixos/modules/disk.nix" ] && { echo "error: $t is a VM template - use scripts/install-vm.sh" >&2; exit 1; }
+grep -qs common/modules/disk.nix "$t/nixos/flake.nix" && { echo "error: $t is a VM template - use scripts/install-vm.sh" >&2; exit 1; }
 [[ "$vmid" =~ ^8[0-9][0-9]$ ]] || { echo "error: VMID must be in 800-899" >&2; exit 1; }
 
 # shellcheck source=/dev/null

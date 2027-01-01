@@ -52,9 +52,9 @@ if ! ssh -o BatchMode=yes "$target" 'sudo -n test -s /var/lib/sops-nix/key.txt';
 fi
 
 # Inside a git repo a flake only sees tracked files: new secrets must be added.
-if git status --porcelain -- "$t/nixos" | grep -q '^??'; then
-  echo "error: untracked files in $t/nixos (git add them, e.g. new secrets):" >&2
-  git status --porcelain -- "$t/nixos" | grep '^??' >&2
+if git status --porcelain -- "$t/nixos" common | grep -q '^??'; then
+  echo "error: untracked files in $t/nixos or common (git add them, e.g. new secrets):" >&2
+  git status --porcelain -- "$t/nixos" common | grep '^??' >&2
   exit 1
 fi
 

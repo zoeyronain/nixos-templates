@@ -1,6 +1,6 @@
 # authentik Agent: SSH to homelab hosts with the authentik account. Client side only;
 # nobody logs in to this machine through authentik (the server side is in
-# thelounge/nixos/modules/authentik-agent.nix).
+# common/modules/authentik-agent.nix).
 # Set up once with `ak config setup`, then restart the desktop app.
 {
   flake.modules.nixos.dev = {pkgs, ...}: let

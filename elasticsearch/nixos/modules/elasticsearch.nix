@@ -136,7 +136,7 @@ in {
     };
   };
 
-  # Port 9200 only for the nextcloud host (modules/firewall.nix).
+  # Port 9200 only for the nextcloud host (common/modules/firewall.nix).
   firewall.allowFrom = [
     {
       source = site.ip.nextcloud;

@@ -22,7 +22,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Pull-based deployment from the public repo (modules/gitops.nix).
+    # Pull-based deployment from the public repo (../../common/modules/gitops.nix).
     comin = {
       url = "github:nlewo/comin";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -51,7 +51,8 @@
         sops-nix.nixosModules.sops
         comin.nixosModules.comin
         {nixpkgs.overlays = [comin.overlays.default];} # the module takes pkgs.comin
-        ./modules/gitops.nix
+        ../../common/modules/gitops.nix
+        {gitops.secretsDir = ./secrets;}
         home-manager.nixosModules.home-manager
         {
           home-manager.useGlobalPkgs = true;

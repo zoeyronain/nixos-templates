@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install a VM template (amp, fluxer: the ones with modules/disk.nix) with
+# Install a VM template (amp, fluxer: the ones that import common/modules/disk.nix) with
 # nixos-anywhere, with its age key already in place.
 #
 #   scripts/install-vm.sh <template> <installer-address> [/dev/disk/by-id/...]
@@ -9,7 +9,7 @@
 # 2. Run this with that address. It lists the VM's disks and asks you to confirm the
 #    exact /dev/disk/by-id path; THE WHOLE DISK IS ERASED. (Give Proxmox disks a
 #    serial, or use SCSI disks, so they show up under /dev/disk/by-id.)
-# 3. nixos-anywhere partitions with modules/disk.nix, installs
+# 3. nixos-anywhere partitions with common/modules/disk.nix, installs
 #    nixosConfigurations.<template> (built on this machine) and copies the host's age
 #    key from Vaultwarden (nixos-age/<template>) to /var/lib/sops-nix/key.txt, so
 #    sops secrets work on the first boot. The key never enters the Nix store.
@@ -33,7 +33,7 @@ t="${1:?usage: $0 <template> <installer-address> [/dev/disk/by-id/...]}"
 addr="${2:?usage: $0 <template> <installer-address> [/dev/disk/by-id/...]}"
 disk="${3:-}"
 cd "$(dirname "$0")/.."
-[ -f "$t/nixos/modules/disk.nix" ] || { echo "error: $t has no modules/disk.nix (LXC templates: scripts/install-lxc.sh)" >&2; exit 1; }
+grep -qs common/modules/disk.nix "$t/nixos/flake.nix" || { echo "error: $t does not import common/modules/disk.nix (LXC templates: scripts/install-lxc.sh)" >&2; exit 1; }
 
 # shellcheck source=/dev/null
 . "${SITE_VARS:-$HOME/projects/nixos-site/site-vars.sh}"

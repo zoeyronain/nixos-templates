@@ -55,5 +55,5 @@ read during the migration; it still has .122 and its own copy of the library and
 
 ## authentik Agent
 
-SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+SSH login with an authentik account (`common/modules/authentik-agent.nix`; details in
 [thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.

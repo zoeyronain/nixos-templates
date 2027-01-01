@@ -6,9 +6,9 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/authentik.nix
-    ../../modules/firewall.nix
-    ../../modules/vector-agent.nix
-    ../../modules/node-exporter.nix
+    ../../../../common/modules/firewall.nix
+    ../../../../common/modules/vector-agent.nix
+    ../../../../common/modules/node-exporter.nix
   ];
 
   networking.hostName = "authentik";

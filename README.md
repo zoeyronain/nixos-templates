@@ -21,9 +21,12 @@ This repository is **public**. Two things keep it safe to publish:
 | Path | What |
 | --- | --- |
 | `<name>/nixos/` | the host's flake (hosts/, modules/, home/, scripts/) |
-| `<name>/nixos/modules/gitops.nix` | comin + sops-nix wiring, identical in every template |
-| `<name>/nixos/modules/firewall.nix` | firewalld (nftables), identical in every template: `allowedTCPPorts`/`allowedUDPPorts` for everyone, `firewall.allowFrom` for given sources, SSH and mosh (UDP 60000-61000) from the LAN always |
-| `<name>/nixos/modules/vector-agent.nix` | ships journald and log files to the log hub (Loki on `monitoring`, searched in Grafana, kept 14 days), identical in every template that has it: `logs.files` / `logs.dockerFiles` add paths |
+| `common/` | NixOS modules and packages shared by every server template, imported by relative path. An edit here changes all of them at once (`built` only moves if every host still builds) |
+| `common/modules/gitops.nix` | comin + sops-nix wiring; each flake sets `gitops.secretsDir` |
+| `common/modules/firewall.nix` | firewalld (nftables): `allowedTCPPorts`/`allowedUDPPorts` for everyone, `firewall.allowFrom` for given sources, SSH and mosh (UDP 60000-61000) from the LAN always |
+| `common/modules/vector-agent.nix` | ships journald and log files to the log hub (Loki on `monitoring`, searched in Grafana, kept 14 days): `logs.files` / `logs.dockerFiles` add paths |
+| `common/modules/node-exporter.nix` | host metrics on port 9101, for `monitoring` only |
+| `common/modules/authentik-agent.nix` | SSH login with an authentik account, on every host except `authentik`. `authentikAgent.package` tries another version on one host |
 | `<name>/nixos/.retired` | marker for a template that is no longer a host. The files stay for reference; `deploy.sh`, `cache-build.sh`, `flake-update.sh`, `bump-site.sh`, `ssh-config.sh`, `age-keys.sh` and `pull-secrets.sh` skip it |
 | `<name>/nixos/secrets/` | sops-encrypted files, linked to `/var/lib/secrets/<file>` on the host |
 | `scripts/age-keys.sh` | age keys in Vaultwarden + each host's `.sops.yaml` |
@@ -129,7 +132,7 @@ From then on comin follows main, and the host accepts the deploy key (no more
 The host's age key goes in at install time, so its secrets work on the first boot.
 It never enters the Nix store or an image.
 
-- **VM** (amp, fluxer; `modules/disk.nix` holds the disko layout):
+- **VM** (amp, fluxer; `common/modules/disk.nix` holds the disko layout):
   `nix build ./installer`, boot the VM from `result/iso/*.iso`, then
   `scripts/install-vm.sh <name> <installer-address>`. It lists the disks and erases the
   `/dev/disk/by-id/...` one you confirm, then runs nixos-anywhere with the key as
@@ -210,7 +213,7 @@ The per-template READMEs describe how each host was migrated, including the old
   | elasticsearch | version + tarball `hash` | `pkgs/elasticsearch.nix` |
   | fluxer | image `tag` (arcane agent runs `:latest`) | `modules/fluxer.nix` |
   | forgejo | git.gay's Forgejo fork: `version`, `rev`, source `hash`, `npmDepsHash` (steps in the file) | `pkgs/forgejo.nix` |
-  | every host except authentik | authentik agent `version` + four hashes: 0.83.0 (0.80.0 breaks joins; a fresh join was tested with 0.83.0) | `pkgs/authentik-agent.nix` |
+  | every host except authentik | authentik agent `version` + four hashes: 0.83.0 (0.80.0 breaks joins; a fresh join was tested with 0.83.0) | `common/pkgs/authentik-agent.nix` |
   | monitoring | Orb sensor version + `hash` | `pkgs/orb.nix` |
   | media | Unpackerr (`arr.nix`), Plex (`media.nix`), ffmpeg 9.1 (`ffmpeg.nix`) | `modules/` |
   | nitter | upstream commit `rev` + `hash` | `pkgs/nitter.nix` |

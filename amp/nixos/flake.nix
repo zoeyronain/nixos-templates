@@ -29,13 +29,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Disk layout for installs with nixos-anywhere (modules/disk.nix).
+    # Disk layout for installs with nixos-anywhere (../../common/modules/disk.nix).
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Pull-based deployment from the public repo (modules/gitops.nix).
+    # Pull-based deployment from the public repo (../../common/modules/gitops.nix).
     comin = {
       url = "github:nlewo/comin";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -67,10 +67,11 @@
         sops-nix.nixosModules.sops
         comin.nixosModules.comin
         {nixpkgs.overlays = [comin.overlays.default];} # the module takes pkgs.comin
-        ./modules/gitops.nix
+        ../../common/modules/gitops.nix
+        {gitops.secretsDir = ./secrets;}
         ./modules/kernel.nix
         disko.nixosModules.disko
-        ./modules/disk.nix
+        ../../common/modules/disk.nix
         nix-amp.nixosModules.default
         home-manager.nixosModules.home-manager
         {

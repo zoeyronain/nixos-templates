@@ -47,7 +47,7 @@ admin Voice Servers check, and a first `bk` (see Open items).
   `apps.secrets` (sops -> `/run/secrets/<name>`, only declared once the file
   exists) and `apps.projects` (compose project -> user unit `compose-<name>`,
   skipped while its secrets are missing). Helpers: `appc <project> <compose args>`,
-  `appsdocker <docker args>`. firewalld on nftables (`modules/firewall.nix`).
+  `appsdocker <docker args>`. firewalld on nftables (`common/modules/firewall.nix`).
 - `modules/fluxer.nix`: the Fluxer compose file (generated), non-secret overrides
   (`FLUXER_EDGE_MODE=proxy`, upgrade hint).
 - `modules/bots.nix`: the bots' projects; their `.env`/`config.json` are links to
@@ -209,5 +209,5 @@ on VM 117 and point the edge back at .171. Data written on .99 since cutover sta
 
 ## authentik Agent
 
-SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+SSH login with an authentik account (`common/modules/authentik-agent.nix`; details in
 [thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.

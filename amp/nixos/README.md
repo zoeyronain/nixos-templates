@@ -55,7 +55,7 @@ Open item: the instances' web UIs are bound to `0.0.0.0` (VM 145: `127.0.0.1`).
 `ampinstmgr RebindInstance` would not take arguments here; change it in ADS (instance
 settings) if it matters. They are not opened in the firewall: ADS reaches them over localhost.
 
-Firewall: firewalld (`modules/firewall.nix`). AMP's own firewall sync is off (nix-amp
+Firewall: firewalld (`common/modules/firewall.nix`). AMP's own firewall sync is off (nix-amp
 supports it only with iptables), so the instances' ports are listed in `modules/amp.nix`;
 a new instance or changed port has to be added there.
 
@@ -78,5 +78,5 @@ equal to `memory` nothing is ever taken away from the VM.
 
 ## authentik Agent
 
-SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+SSH login with an authentik account (`common/modules/authentik-agent.nix`; details in
 [thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.
