@@ -7,6 +7,7 @@
       # Firmware reverse engineering; uefitool also provides uefiextract and uefifind.
       ghidra
       go
+      fd
       ifrextractor-rs
       uefitool
       # PyGObject is for the phone-connect plugin (noctalia.nix), which runs plain `python3`.
