@@ -4,7 +4,7 @@
 #   ak-sysd        system daemon (socket /var/run/authentik/sys.sock); it checks the
 #                  certificate the client's agent got from authentik.
 #   sshd           AuthorizedKeysCommand = ak-sysd ssh-verify. The admin's own key in
-#                  hosts/<name>/default.nix keeps working as the break-glass login.
+#                  common/modules/base.nix keeps working as the break-glass login.
 #   NSS            libnss_authentik makes authentik users/groups exist on this host
 #                  (uid/gid = the Agent connector's offsets + authentik id, home
 #                  /home/<user>, shell /bin/bash).

@@ -1,5 +1,5 @@
 # Deny by default. This repo is PUBLIC: only the template flakes (<name>/nixos),
-# the shared scripts and the repo tooling are tracked. Everything else in this
+# common/, the shared scripts and the repo tooling are tracked. Everything else in this
 # folder (edge's old-server copies, notes, build links) stays local.
 /*
 !/*/
@@ -16,6 +16,7 @@
 !/.github/**
 !/scripts/**
 !/installer/**
+!/common/**
 
 # Build outputs and local state inside the flakes
 result
