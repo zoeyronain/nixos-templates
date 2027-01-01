@@ -166,7 +166,9 @@ The per-template READMEs describe how each host was migrated, including the old
 - **Two Git servers**: the home Forgejo (`forgejo/nixos/README.md`) holds the same `main`,
   with its own checks and `automerge`, and is kept level with GitHub in both directions after
   each push and every 15 minutes. Hosts still deploy from GitHub. Merge on one side at a time:
-  if both sides get their own commits, the sync stops and says what to do.
+  if both sides get their own commits, the sync stops and says what to do. In a fresh clone,
+  make `git push` reach both with `git remote set-url --add --push origin <address>`, once for
+  each server's address.
 - **Change a host**: edit, commit, push (merge to main). `scripts/cache-build.sh` on
   the builder CT (`builder/nixos`) builds every host's system for the commit into the LAN cache
   (`cache/nixos`), then moves the `built` branch to it; comin on each host follows
@@ -211,6 +213,7 @@ The per-template READMEs describe how each host was migrated, including the old
   | amp | none since 2026-12-24: `ampinstmgr` comes from the `nix-amp` input. If that lags, override its version + `.deb` `hash` (CubeCoders' apt `Packages` index); after a version change run `sudo -u amp -H ampinstmgr --UpgradeAll` (restarts running instances; the panel's update button cannot work) | `modules/amp.nix` |
   | authentik | server and ldap images, version + digest | `modules/authentik.nix` |
   | bookstack | BookStack version + `hash`, `vendorHash` | `modules/bookstack.nix` |
+  | desktop | Betterbird `version` + `hash` (mail, so check it for security fixes), Waterfox `version` + `hash` | `modules/apps/{betterbird,waterfox}.nix` |
   | dtrack | apiserver and frontend images, tag + digest | `modules/dtrack-containers.nix` |
   | elasticsearch | version + tarball `hash` | `pkgs/elasticsearch.nix` |
   | fluxer | image `tag` (arcane agent runs `:latest`) | `modules/fluxer.nix` |

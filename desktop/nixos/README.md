@@ -435,6 +435,18 @@ the full table is on the GitBooks page "NixOS desktop". The main ones:
 
 More on the GitBooks page "NixOS desktop".
 
+## Mail: Betterbird
+
+`modules/apps/betterbird.nix` packages Betterbird, a Thunderbird fork that can close to the tray
+on Linux. It starts at login (nixos-site: `desktop/hypr/hyprland.lua` and the `autostart` list in
+`desktop/umbriel/config.toml`, keep both in step).
+
+- **Update:** bump `version` and `hash` by hand; it is not in nixpkgs. The published checksums are
+  linked in the file.
+- **Profile:** the wrapper always passes `--profile ~/.config/betterbird/profile`. Without it,
+  Betterbird would open Thunderbird's profile in `~/.config/thunderbird`, which a newer version
+  wrote last. A fresh install starts with an empty profile; restore that folder to keep the mail.
+
 ## Notes
 
 - Delete any old `~/.config/hypr/hyprland.conf` so Hyprland uses the Lua file.
