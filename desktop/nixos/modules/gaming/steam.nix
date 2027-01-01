@@ -3,7 +3,10 @@
   inputs,
   ...
 }: {
-  flake.modules.nixos.gaming = {pkgs, ...}: {
+  flake.modules.nixos.gaming = {pkgs, ...}: let
+    # x86-64-v3 build of Proton-CachyOS.
+    proton-cachyos = inputs.proton-cachyos.packages.${pkgs.stdenv.hostPlatform.system}.proton-cachyos-v3;
+  in {
     programs.steam = {
       enable = true;
       remotePlay.openFirewall = true;
@@ -11,13 +14,16 @@
       gamescopeSession.enable = true;
       extraCompatPackages = [
         pkgs.proton-ge-bin
-        # x86-64-v3 build of Proton-CachyOS.
-        inputs.proton-cachyos.packages.${pkgs.stdenv.hostPlatform.system}.proton-cachyos-v3
+        proton-cachyos
       ];
       # The Steam bootstrap script shells out to xterm for its setup/repair messages;
       # without it a first-run failure shows only "missing xterm".
       extraPackages = [pkgs.xterm];
     };
+
+    # Fixed path for launchers that only take a folder (Lucid); the store path changes
+    # with every update.
+    environment.etc."proton-cachyos".source = proton-cachyos.steamcompattool;
 
     programs.gamemode.enable = true;
     programs.gamescope = {
