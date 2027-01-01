@@ -33,6 +33,10 @@
     users.users.${config.my.username}.extraGroups = ["gamemode"];
 
     environment.systemPackages = [pkgs.mangohud];
+    # Same Vulkan layer files in /etc: launchers such as ViceLauncher look for MangoHud only
+    # in /usr/share, /etc and ~/.local/share, never in /run/current-system.
+    environment.etc."vulkan/implicit_layer.d/MangoHud.x86_64.json".source = "${pkgs.mangohud}/share/vulkan/implicit_layer.d/MangoHud.x86_64.json";
+    environment.etc."vulkan/implicit_layer.d/MangoHud.x86.json".source = "${pkgs.mangohud}/share/vulkan/implicit_layer.d/MangoHud.x86.json";
 
     # 32-bit GL for Proton / older games
     hardware.graphics.enable32Bit = true;
