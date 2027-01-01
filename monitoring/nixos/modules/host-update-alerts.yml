@@ -1,0 +1,54 @@
+groups:
+  - name: host-updates
+    rules:
+      # From comin's own metrics (job "comin"). comin keeps the old commit in
+      # comin_deployment_info when a new commit does not change a host, so comparing
+      # commits with `built` would report healthy hosts: these rules look at failures.
+      - alert: HostUpdateFailing
+        expr: comin_last_eval_failed == 1 or comin_last_build_failed == 1
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }}: cannot install updates"
+          description: "comin on {{ $labels.instance }} could not evaluate or build the newest commit, so the host stays on its old system. Often a full disk or no free inodes (df -h /, df -i /). Check: journalctl -u comin on {{ $labels.instance }}."
+
+      - alert: HostUpdateFetchFailing
+        expr: max by (instance) (comin_last_fetch_failed) == 1
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }}: cannot fetch updates"
+          description: "comin on {{ $labels.instance }} has not been able to fetch the repository for an hour. Check: journalctl -u comin on {{ $labels.instance }} (DNS, GitHub)."
+
+      # The host itself is up (node-exporter answers), only comin is not.
+      - alert: HostUpdaterDown
+        expr: up{job="comin"} == 0 and on (instance) up{job="node"} == 1
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }}: comin is not running"
+          description: "{{ $labels.instance }} is up but its comin metrics do not answer, so it gets no updates. Check: systemctl status comin on {{ $labels.instance }}."
+
+      - alert: HostUpdaterSuspended
+        expr: comin_is_suspended == 1
+        for: 1d
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }}: updates are suspended"
+          description: "comin on {{ $labels.instance }} has been suspended for a day. Resume it with: comin resume."
+
+      # A switch also counts as failed when a service only stumbled and recovered (status
+      # 4), so this needs a service that is still failed. user@<uid> is left out: it fails
+      # after every authentik login and says nothing about the deployment.
+      - alert: HostDeployLeftFailedService
+        expr: comin_last_deployment_failed == 1 and on (instance) (count by (instance) (node_systemd_unit_state{state="failed",name!~"user@.*"} == 1) > 0)
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }}: last deployment left a failed service"
+          description: "The last switch on {{ $labels.instance }} ended with errors and a service is still failed. Check: systemctl --failed and journalctl -u comin on {{ $labels.instance }}."

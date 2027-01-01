@@ -172,6 +172,9 @@ The per-template READMEs describe how each host was migrated, including the old
   `journalctl _SYSTEMD_USER_UNIT=cache-build.service -f`). Monitoring alerts when `built`
   stays behind `main` for 2 hours or the builder's status goes stale
   (`monitoring/nixos/modules/builder-alerts.yml`).
+  They also report a host that stays behind: comin could not evaluate, build or fetch, is down
+  or suspended, or a switch left a failed service
+  (`monitoring/nixos/modules/host-update-alerts.yml`).
 - **Vulnerabilities**: every host's packages are in Dependency-Track (`dtrack/nixos/README.md`):
   after each move of `built`, cache-build uploads fresh SBOMs (on the builder:
   `journalctl _SYSTEMD_USER_UNIT='sbom-upload-*.service'`).

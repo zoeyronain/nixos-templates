@@ -1,0 +1,118 @@
+# promtool test rules host-update-alerts.test.yml
+rule_files:
+  - host-update-alerts.yml
+evaluation_interval: 1m
+
+tests:
+  # Evaluation fails (vaultwarden, 2026-12-31: out of inodes): fires after 30 minutes
+  - interval: 1m
+    input_series:
+      - series: 'comin_last_eval_failed{instance="a",job="comin"}'
+        values: '1x120'
+      - series: 'comin_last_build_failed{instance="a",job="comin"}'
+        values: '0x120'
+      - series: 'comin_last_eval_failed{instance="b",job="comin"}'
+        values: '0x120'
+      - series: 'comin_last_build_failed{instance="b",job="comin"}'
+        values: '0x120'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: HostUpdateFailing
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: HostUpdateFailing
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: a, job: comin}
+            exp_annotations:
+              summary: "a: cannot install updates"
+              description: "comin on a could not evaluate or build the newest commit, so the host stays on its old system. Often a full disk or no free inodes (df -h /, df -i /). Check: journalctl -u comin on a."
+
+  # Build and evaluation both failed: still one alert, and it clears after a good run
+  - interval: 1m
+    input_series:
+      - series: 'comin_last_eval_failed{instance="a",job="comin"}'
+        values: '1x60 0x60'
+      - series: 'comin_last_build_failed{instance="a",job="comin"}'
+        values: '1x60 0x60'
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: HostUpdateFailing
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: a, job: comin}
+            exp_annotations:
+              summary: "a: cannot install updates"
+              description: "comin on a could not evaluate or build the newest commit, so the host stays on its old system. Often a full disk or no free inodes (df -h /, df -i /). Check: journalctl -u comin on a."
+      - eval_time: 70m
+        alertname: HostUpdateFailing
+        exp_alerts: []
+
+  # Fetch fails on a; comin is down on b (host up); c is down as a whole (not our alert)
+  - interval: 1m
+    input_series:
+      - series: 'comin_last_fetch_failed{instance="a",job="comin",remote_name="origin"}'
+        values: '1x120'
+      - series: 'up{instance="b",job="comin"}'
+        values: '0x120'
+      - series: 'up{instance="b",job="node"}'
+        values: '1x120'
+      - series: 'up{instance="c",job="comin"}'
+        values: '0x120'
+      - series: 'up{instance="c",job="node"}'
+        values: '0x120'
+    alert_rule_test:
+      - eval_time: 70m
+        alertname: HostUpdateFetchFailing
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: a}
+            exp_annotations:
+              summary: "a: cannot fetch updates"
+              description: "comin on a has not been able to fetch the repository for an hour. Check: journalctl -u comin on a (DNS, GitHub)."
+      - eval_time: 70m
+        alertname: HostUpdaterDown
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: b, job: comin}
+            exp_annotations:
+              summary: "b: comin is not running"
+              description: "b is up but its comin metrics do not answer, so it gets no updates. Check: systemctl status comin on b."
+
+  # Suspended for more than a day
+  - interval: 1m
+    input_series:
+      - series: 'comin_is_suspended{instance="a",job="comin"}'
+        values: '1x1600'
+    alert_rule_test:
+      - eval_time: 12h
+        alertname: HostUpdaterSuspended
+        exp_alerts: []
+      - eval_time: 25h
+        alertname: HostUpdaterSuspended
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: a, job: comin}
+            exp_annotations:
+              summary: "a: updates are suspended"
+              description: "comin on a has been suspended for a day. Resume it with: comin resume."
+
+  # Failed switch: a still has a failed service; b recovered (edge, ddclient); c only has the
+  # user manager that fails after an authentik login
+  - interval: 1m
+    input_series:
+      - series: 'comin_last_deployment_failed{instance="a",job="comin"}'
+        values: '1x120'
+      - series: 'node_systemd_unit_state{instance="a",job="node",name="x.service",state="failed",type="simple"}'
+        values: '1x120'
+      - series: 'comin_last_deployment_failed{instance="b",job="comin"}'
+        values: '1x120'
+      - series: 'node_systemd_unit_state{instance="b",job="node",name="ddclient.service",state="failed",type="oneshot"}'
+        values: '1x5 0x115'
+      - series: 'comin_last_deployment_failed{instance="c",job="comin"}'
+        values: '1x120'
+      - series: 'node_systemd_unit_state{instance="c",job="node",name="user@2007",state="failed",type="notify"}'
+        values: '1x120'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: HostDeployLeftFailedService
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: a, job: comin}
+            exp_annotations:
+              summary: "a: last deployment left a failed service"
+              description: "The last switch on a ended with errors and a service is still failed. Check: systemctl --failed and journalctl -u comin on a."
