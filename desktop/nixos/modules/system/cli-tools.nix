@@ -33,9 +33,10 @@ in {
       kittenSsh
       + ''
 
-        # mommy at the right of the prompt, by the last command's exit status.
+        # mommy at the right of the prompt, by the last command's exit status. TERM=dumb keeps its
+        # raw color codes out: zsh counts them as text and then types over the prompt. %F colors it.
         set -o PROMPT_SUBST
-        RPS1='$(mommy -1 -s $?)' # the single quotes are required
+        RPS1='%F{5}$(TERM=dumb mommy -1 -s $?)%f' # the single quotes are required
       '';
     programs.bash.initExtra = kittenSsh;
 
