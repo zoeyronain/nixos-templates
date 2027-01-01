@@ -104,6 +104,15 @@ in {
       repositorySubdir = "${config.networking.hostName}/nixos";
     };
 
+    # comin's metrics (did the last evaluation, build and switch work?), for the alerts in
+    # ../../monitoring/nixos/modules/host-update-alerts.yml.
+    firewall.allowFrom = [
+      {
+        source = site.ip.monitoring;
+        tcp = [config.services.comin.exporter.port];
+      }
+    ];
+
     sops = {
       # The host's own age key (Vaultwarden: nixos-age/<hostName>), put there by
       # scripts/install-vm.sh / install-lxc.sh / deploy.sh. sops-nix fails every

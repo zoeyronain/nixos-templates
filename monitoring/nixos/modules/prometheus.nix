@@ -39,21 +39,24 @@
     "uptimekuma"
     "vaultwarden"
   ];
-  nodeJob = {
-    job_name = "node";
+  # One target per host on the given port.
+  hostJob = job_name: port: {
+    inherit job_name;
     static_configs =
       [
         {
-          targets = ["127.0.0.1:9101"];
+          targets = ["127.0.0.1:${port}"];
           labels.instance = "monitoring";
         }
       ]
       ++ map (n: {
-        targets = ["${site.ip.${n}}:9101"];
+        targets = ["${site.ip.${n}}:${port}"];
         labels.instance = n;
       })
       nodeHosts;
   };
+  nodeJob = hostJob "node" "9101";
+  cominJob = hostJob "comin" "4243";
   pveConfig = "/var/lib/secrets/pve.yml";
   uptimePassword = "/var/lib/secrets/prometheus-uptime-password";
   nextcloudToken = "/var/lib/secrets/nextcloud-serverinfo-token";
@@ -105,6 +108,7 @@ in {
       rule_files:
         - ${proxmoxRcloneRules}
         - ${./builder-alerts.yml}
+        - ${./host-update-alerts.yml}
 
       alerting:
         alertmanagers:
@@ -167,6 +171,9 @@ in {
 
         # Host metrics from node-exporter.nix (one-line JSON, which is also YAML)
         - ${builtins.toJSON nodeJob}
+
+        # Deployment state from comin (gitops.nix), for host-update-alerts.yml
+        - ${builtins.toJSON cominJob}
 
         - job_name: "Vanilla"
           static_configs:
