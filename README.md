@@ -207,7 +207,7 @@ The per-template READMEs describe how each host was migrated, including the old
   | elasticsearch | version + tarball `hash` | `pkgs/elasticsearch.nix` |
   | fluxer | image `tag` (arcane agent runs `:latest`) | `modules/fluxer.nix` |
   | forgejo | git.gay's Forgejo fork: `version`, `rev`, source `hash`, `npmDepsHash` (steps in the file) | `pkgs/forgejo.nix` |
-  | every host except authentik | authentik agent `version` + four hashes: 0.75.2 (0.80.0 breaks joins), nextcloud tests 0.83.0 since 2026-12-31 | `pkgs/authentik-agent.nix` |
+  | every host except authentik | authentik agent `version` + four hashes: 0.83.0 (0.80.0 breaks joins; a fresh join was tested with 0.83.0) | `pkgs/authentik-agent.nix` |
   | monitoring | Orb sensor version + `hash` | `pkgs/orb.nix` |
   | media | Unpackerr (`arr.nix`), Plex (`media.nix`), ffmpeg 9.1 (`ffmpeg.nix`) | `modules/` |
   | nitter | upstream commit `rev` + `hash` | `pkgs/nitter.nix` |
