@@ -59,7 +59,7 @@ in {
       autoStartInstances = true;
     };
     # nix-amp's sync only works with the iptables backend; firewalld is used here
-    # (modules/firewall.nix), so the instances' ports are declared below instead.
+    # (common/modules/firewall.nix), so the instances' ports are declared below instead.
     firewallSync.enable = false;
   };
 

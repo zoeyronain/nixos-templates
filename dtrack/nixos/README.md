@@ -11,8 +11,8 @@ compose/docker-compose.yml      the containers, as upstream ships them (images p
 compose/frontend-default.conf.template   frontend nginx on 127.0.0.1:8081 (see below)
 modules/dtrack-containers.nix   GENERATED from the compose file by compose2nix: never edit
 modules/dtrack.nix              site values, PostgreSQL, secrets, backups, nginx, firewall
-modules/gitops.nix              comin (follows `built`), sops-nix
-modules/firewall.nix            firewalld, same in every template
+common/modules/gitops.nix    comin (follows `built`), sops-nix
+common/modules/firewall.nix  firewalld, shared by every template
 scripts/configure-alerts.sh     e-mail + Discord alert setup (run from the admin machine)
 home/default.nix                Home Manager: zsh, starship, git, d* aliases
 ```
@@ -150,5 +150,5 @@ journalctl -u podman-dtrack-apiserver -f   # `dl`
 
 ## authentik Agent
 
-SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+SSH login with an authentik account (`common/modules/authentik-agent.nix`; details in
 [thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.

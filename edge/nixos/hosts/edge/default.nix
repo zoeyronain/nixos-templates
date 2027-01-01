@@ -8,10 +8,10 @@
     ./hardware-configuration.nix
     ../../modules/cloudflare-real-ip.nix
     ../../modules/nginx.nix
-    ../../modules/firewall.nix
-    ../../modules/vector-agent.nix
-    ../../modules/node-exporter.nix
-    ../../modules/authentik-agent.nix
+    ../../../../common/modules/firewall.nix
+    ../../../../common/modules/vector-agent.nix
+    ../../../../common/modules/node-exporter.nix
+    ../../../../common/modules/authentik-agent.nix
     ../../modules/bluesky-pds.nix
     ../../modules/ddclient-cloudflare.nix
   ];

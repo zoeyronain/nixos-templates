@@ -188,7 +188,7 @@ in {
     389
     636
   ];
-  # Metrics: only monitoring scrapes them (modules/firewall.nix).
+  # Metrics: only monitoring scrapes them (common/modules/firewall.nix).
   firewall.allowFrom = [
     {
       source = site.ip.monitoring;

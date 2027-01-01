@@ -51,7 +51,7 @@ in {
     maxUploadSize = "100M";
     settings = {
       APP_URL = "https://${hostname}";
-      APP_KEY_FILE = "/var/lib/secrets/bookstack-app-key"; # where gitops.nix puts it
+      APP_KEY_FILE = "/var/lib/secrets/bookstack-app-key"; # where common/modules/gitops.nix puts it
       # Client addresses in logs and audit entries come from the edge's X-Forwarded-For.
       APP_PROXIES = site.ip.edge;
       DB_HOST = "localhost";

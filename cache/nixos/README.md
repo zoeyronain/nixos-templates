@@ -28,7 +28,7 @@ If the cache is down, hosts fall back to cache.nixos.org and build the rest them
 | `secrets/nix-access-tokens` | GitHub token for the private `site` input (comin's own builds) |
 
 To rotate the key: generate a new one into `secrets/cache-signing-key` with sops,
-update `gitops.cachePublicKey` in every `gitops.nix` in the same commit.
+update `gitops.cachePublicKey` in `common/modules/gitops.nix` in the same commit.
 
 ## Install
 
@@ -42,5 +42,5 @@ into the cache); 256 GiB leaves plenty of room for 14 days of generations. Check
 
 ## authentik Agent
 
-SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+SSH login with an authentik account (`common/modules/authentik-agent.nix`; details in
 [thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.

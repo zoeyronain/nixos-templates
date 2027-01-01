@@ -60,7 +60,7 @@ in {
     singleTransaction = true;
   };
 
-  # 3306 for the LAN only (modules/firewall.nix).
+  # 3306 for the LAN only (common/modules/firewall.nix).
   firewall.allowFrom = [
     {
       source = site.lan.cidr;

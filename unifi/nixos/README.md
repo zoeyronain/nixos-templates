@@ -7,8 +7,8 @@ UniFi Network Application (the controller) in a Proxmox LXC. It replaces CT 104
 flake.nix               nixos-26.11 + home-manager release-26.11, host `unifi`
 hosts/unifi/            base system, admin user, sshd; Proxmox LXC (CT 822, <unifi-ip>)
 modules/unifi.nix       services.unifi (unifi 10.6.111, mongodb-ce 8.3.17), LAN-only ports
-modules/gitops.nix      comin (follows `built`), sops-nix
-modules/firewall.nix    firewalld, same in every template
+common/modules/gitops.nix    comin (follows `built`), sops-nix
+common/modules/firewall.nix  firewalld, shared by every template
 home/default.nix        Home Manager: zsh, starship, git, u* aliases
 ```
 
@@ -63,5 +63,5 @@ sudo firewall-cmd --list-rich-rules
 
 ## authentik Agent
 
-SSH login with an authentik account (`modules/authentik-agent.nix`, copied from thelounge; details in
+SSH login with an authentik account (`common/modules/authentik-agent.nix`; details in
 [thelounge's README](../../thelounge/nixos/README.md)). The host joins once `secrets/authentik-agent-enroll.env` exists.

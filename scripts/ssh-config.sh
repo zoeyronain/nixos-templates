@@ -62,7 +62,7 @@ generate() {
     # Hosts with the authentik Agent: the plain name is the authentik login (hand-kept in
     # ~/.ssh/config.d/authentik); the admin key is the break-glass entry <name>-emrg.
     alias=$name
-    [ -e "$d/modules/authentik-agent.nix" ] && alias=$name-emrg
+    grep -qs common/modules/authentik-agent.nix "$d"/hosts/*/default.nix && alias=$name-emrg
     echo "Host $alias"
     [ -n "${vmid[$name]:-}" ] && echo "    # ${vmid[$name]} on pve"
     echo "    HostName $ip"
