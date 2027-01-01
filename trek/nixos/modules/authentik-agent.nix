@@ -164,6 +164,16 @@ in {
       args = ["quiet" "uid" ">=" (toString cfg.uidMin)];
     };
 
+    # And for the per-user service manager (user@<uid>.service), which otherwise fails at
+    # every login of an authentik user. Starting it grants nothing: it only runs for a
+    # session that sshd has already accepted.
+    security.pam.services.systemd-user.rules.account.authentik-skip = {
+      order = 10900;
+      control = "sufficient";
+      modulePath = "${pkgs.linux-pam}/lib/security/pam_succeed_if.so";
+      args = ["quiet" "uid" ">=" (toString cfg.uidMin)];
+    };
+
     security.sudo.extraRules = lib.mkIf (cfg.adminGroup != null) [
       {
         groups = [cfg.adminGroup];
