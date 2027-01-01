@@ -36,7 +36,7 @@ Aspects are merged by name, so only these exist:
 | `secureboot` | lanzaboote (keys from CachyOS, or its own with `standalone`) |
 | `gpu-unlock` | experimental boot entry, see below |
 | `standalone` | the desktop without CachyOS, see below |
-| `gaming` | Steam (Proton-GE, Proton-CachyOS, gamescope), gamemode, MangoHud, Heroic, Prism Launcher, Lutris, protonup-rs, Moonlight, VODKA launcher deps (`nix-ld`, umu-launcher), ViceLauncher start command (`steam-run`), Lucid (launcher for the GTA VI compatibility builds) |
+| `gaming` | Steam (Proton-GE, Proton-CachyOS, gamescope), gamemode, MangoHud, Heroic, Prism Launcher, Lutris, protonup-rs, Moonlight, VODKA launcher deps (`nix-ld`, umu-launcher), ViceLauncher start command (`steam-run`), the iFruit Companion's ports (TCP 8765 and 8766, home network only), Lucid (launcher for the GTA VI compatibility builds) |
 | `vfio` | GPU passthrough to a Windows VM: AMD IOMMU, vfio modules, libvirt + virt-manager, OVMF, swtpm; the login sessions per GPU |
 | `dev` | VS Code, Claude Code, oh-my-pi, antigravity-cli, Python 3, Ghidra + UEFI tools, Amazon Corretto 17/21/25 (25 is `java`; all under `~/.jdks`), Termius, Unity Hub, Android Studio + `adb`/`fastboot`, Flutter, devenv + direnv, authentik Agent (SSH with the authentik account; run `ak config setup` once) |
 
@@ -419,6 +419,19 @@ the full table is on the GitBooks page "NixOS desktop". The main ones:
 - **Dell's color profiles** are linked into `~/.local/share/icc`. They are for SDR color work:
   an `icc` line in `monitors.lua` replaces `cm` and turns HDR off on that monitor.
 - [AWCC](https://github.com/bakamake/AWCC) is not used: that fork only controls the fans of Dell machines.
+
+## Games: HDR, controllers, mods
+
+- **HDR under Proton** needs `PROTON_ENABLE_WAYLAND=1` in the game's environment: over X11 the
+  NVIDIA driver offers no HDR color space and games fall back to SDR.
+- **The motherboard's RGB chip** ("ASRock LED Controller") also registers as a joystick.
+  `modules/hardware/openrgb.nix` hides that part from programs; OpenRGB uses another device node.
+- **ViceLauncher drops a `WINEDLLOVERRIDES`** set in its environment settings. Put the override
+  in the port's Wine prefix instead (`user.reg`, `[Software\\Wine\\DllOverrides]`), with the game closed.
+- **iFruit Companion** (phone page of a game mod): `modules/gaming/fruitbridge.nix` opens TCP 8765
+  (HTTP) and 8766 (HTTPS) for `site.lan.cidr` only. Nothing listens there unless the game runs.
+
+More on the GitBooks page "NixOS desktop".
 
 ## Notes
 
