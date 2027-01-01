@@ -17,8 +17,9 @@
   libsoup_3,
   glib-networking,
   libappindicator-gtk3,
+  tpm2-tss,
 }: let
-  version = "0.75.2";
+  version = "0.83.0";
   fetchPkg = name: hash:
     fetchurl {
       url = "https://github.com/goauthentik/platform/releases/download/v${version}/${name}-${version}-1-x86_64.pkg.tar.zst";
@@ -30,13 +31,13 @@ in
     inherit version;
 
     srcs = [
-      (fetchPkg "authentik-cli" "sha256-AjapMILPrYLG5qUgB5onVZJczWNwtgwkShyE7S5UMlM=")
-      (fetchPkg "authentik-sysd" "sha256-/fx7odILx4J8MlSpkpbpZzjd52KHQGWqq7thXKKvdYQ=")
-      (fetchPkg "authentik-agent-desktop" "sha256-v6VTLafYUWMx2lR/9GLSEh8zIOLEqrNAbH72AXiNGIA=")
+      (fetchPkg "authentik-cli" "sha256-x1t4WkN/j8F/VqEmxdEWsiglknndiRLLq6Z+2gw1yUo=")
+      (fetchPkg "authentik-sysd" "sha256-pHOlBD7A3jx/r2M40+Ngj42WIyFjr+cZUENnUoXViQI=")
+      (fetchPkg "authentik-agent-desktop" "sha256-PC7MVjJ45Wr/lCMSRpWtICIXBIIcSBduRHfuJkynzV8=")
     ];
 
     nativeBuildInputs = [autoPatchelfHook wrapGAppsHook3 zstd gnutar];
-    buildInputs = [stdenv.cc.cc.lib openssl dbus systemd gtk3 webkitgtk_4_1 libsoup_3 glib-networking];
+    buildInputs = [stdenv.cc.cc.lib openssl dbus systemd gtk3 webkitgtk_4_1 libsoup_3 glib-networking tpm2-tss];
     # The tray icon library is loaded at run time.
     runtimeDependencies = [libappindicator-gtk3];
 
