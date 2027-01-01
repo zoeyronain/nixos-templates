@@ -9,6 +9,9 @@ hosts/monitoring/                base system, admin user, sshd; Proxmox LXC (CT 
 modules/prometheus.nix           Prometheus :9090 (OTLP + remote-write receivers), scrape config,
                                  prometheus-pve-exporter on 127.0.0.1:9221 (nixpkgs)
                                  alertmanager on 127.0.0.1:9093, e-mail and telegram alerts setup for sudden swap usage and rclone errors detected.
+modules/*-alerts.yml             more alert rules: the builder falling behind, and hosts that stop taking
+                                 updates (from comin, port 4243). Tests next to them:
+                                 promtool test rules <file>.test.yml
 modules/grafana.nix              Grafana :3000, recording rules on
 modules/orb.nix                  Orb sensor (orb.net), user orb, state in /var/lib/orb;
                                  7443/tcp+udp + mDNS 5353/udp from the LAN
