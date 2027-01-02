@@ -32,6 +32,8 @@ CHOICES = STATE / "choices.json"
 LOCAL_LLM = "http://127.0.0.1:8090/v1/chat/completions"
 CLOSE = 5  # scores this close count as equal; speed decides then
 TOOLS = {"claude": "Claude Code", "codex": "Codex", "agy": "Antigravity"}
+# What a bare tool name means. agy has the effort in the model's name.
+DEFAULTS = {"claude": "claude-opus-5-6@medium", "codex": "gpt-6.3-astra@medium", "agy": "gemini-4-carbon-medium"}
 SUFFIX = "\n\nWork only in the current folder. Finish the task completely without asking questions."
 
 
@@ -42,17 +44,24 @@ def say(text=""):
 # ── tools ───────────────────────────────────────────────────────────────────
 
 
-def split(contestant):
+def full(contestant):
+    """TOOL[:MODEL[@EFFORT]] with the default model filled in."""
     tool, _, model = contestant.partition(":")
     if tool not in TOOLS:
         sys.exit(f"unknown tool {tool!r}; use one of: {', '.join(TOOLS)}")
-    return tool, model
+    return f"{tool}:{model or DEFAULTS[tool]}"
+
+
+def split(contestant):
+    """(tool, model with effort, the options that select them)"""
+    tool, _, name = full(contestant).partition(":")
+    model, _, effort = name.partition("@")
+    return tool, name, ["--model", model, *(["--effort", effort] if effort else [])]
 
 
 def batch_command(contestant, prompt):
     """The command for one task. Permission prompts are off because bubblewrap is the fence."""
-    tool, model = split(contestant)
-    pick = ["--model", model] if model else []
+    tool, _, pick = split(contestant)
     if tool == "claude":
         return ["claude", "-p", "--safe-mode", "--no-session-persistence", "--output-format", "json",
                 "--dangerously-skip-permissions", *pick, prompt]
@@ -65,9 +74,10 @@ def batch_command(contestant, prompt):
 
 def open_command(contestant, prompt, once):
     """The normal command, with the tool's own settings and permission prompts."""
-    tool, model = split(contestant)
-    pick = ["--model", model] if model else []
+    tool, _, pick = split(contestant)
     if tool == "codex":
+        if "--effort" in pick and not once:  # only `codex exec` has --effort
+            pick = [*pick[:2], "--config", f"model_reasoning_effort={pick[3]}"]
         return ["codex", *(["exec"] if once else []), *pick, *([prompt] if prompt else [])]
     if not prompt:
         return [tool, *pick]
@@ -248,7 +258,7 @@ def models_used(out):
 
 
 def run_one(contestant, task, timeout, keep):
-    tool, _ = split(contestant)
+    tool = split(contestant)[0]
     folder = Path(tempfile.mkdtemp(prefix=f"ai-bench-{tool}-{task.id}-"))
     try:
         write(folder, task.files)
@@ -286,7 +296,7 @@ def read_results():
                 r = json.loads(line)
             except ValueError:
                 continue
-            if "score" in r and current.get(r["task"]) == r["suite"]:
+            if "score" in r and ":" in r["contestant"] and current.get(r["task"]) == r["suite"]:
                 found.append(r)
     return found
 
@@ -306,10 +316,10 @@ def run_contestant(contestant, tasks, args):
             with RESULTS.open("a") as f:
                 f.write(json.dumps(r) + "\n")
             if "error" in r:
-                say(f"  {contestant:<16} {task.id:<16} could not run: {r['error']}")
+                say(f"  {split(contestant)[1]:<24} {task.id:<16} could not run: {r['error']}")
             else:
                 notes = f"  ({'; '.join(r['notes'][:3])})" if r["notes"] else ""
-                say(f"  {contestant:<16} {task.id:<16} {r['score']:>3}  {r['seconds']:>4}s{notes}")
+                say(f"  {split(contestant)[1]:<24} {task.id:<16} {r['score']:>3}  {r['seconds']:>4}s{notes}")
         errors = errors + 1 if "error" in r else 0
         if errors == 2:
             # Likely a limit or a login problem: more attempts would only make it worse.
@@ -335,7 +345,7 @@ def choose_tasks(args):
 
 
 def cmd_run(args):
-    contestants = args.use or list(TOOLS)
+    contestants = list(dict.fromkeys(map(full, args.use or TOOLS)))
     for c in contestants:
         if not shutil.which(split(c)[0]):
             sys.exit(f"{split(c)[0]} is not installed")
@@ -347,7 +357,7 @@ def cmd_run(args):
         say("Everything has a result already. Use --again to run it once more.\n")
         return cmd_report(args)
     STATE.mkdir(parents=True, exist_ok=True)
-    say(f"{count} runs: " + ", ".join(f"{c} {len(t)}" for c, t in plan.items()) + ". They count towards your plans' limits.")
+    say(f"{count} runs: " + ", ".join(f"{split(c)[1]} {len(t)}" for c, t in plan.items()) + ". They count towards your plans' limits.")
     if not args.yes:
         if not sys.stdin.isatty():
             sys.exit("add --yes to run without this question")
@@ -415,15 +425,16 @@ def cmd_report(args):
         say("No results yet. Start with: ai-bench run --quick")
         return
     contestants = sorted({c for cs in data.values() for c in cs})
-    width = max([len(c) for c in contestants] + [11]) + 2
-    say(f"{'':<10}" + "".join(f"{c:<{width}}" for c in contestants) + "use")
+    names = {c: split(c)[1] for c in contestants}
+    width = max([len(n) for n in names.values()] + [11]) + 2
+    say(f"{'':<10}" + "".join(f"{names[c]:<{width}}" for c in contestants) + "use")
     for cat in CATEGORIES:
         cs = data.get(cat, {})
         pick, why = winner(cs)
         if cat in own:
             pick, why = own[cat], "your choice"
         cells = "".join(f"{(f'{cs[c][0]:>3}  {cs[c][1]:>3}s' if c in cs else '  -'):<{width}}" for c in contestants)
-        say(f"{cat:<10}{cells}{pick or '-'} ({why})")
+        say(f"{cat:<10}{cells}{split(pick)[0] if pick else '-'} ({why})")
     fewest = min((s[2] for cs in data.values() for s in cs.values()), default=0)
     say("\nScore out of 100, then the average time per task.")
     if fewest < 4:
@@ -516,7 +527,7 @@ def main_ai():
         epilog="Kinds: " + ", ".join(CATEGORIES) + ". Without one, the local language model decides, or a menu asks.")
     parser.add_argument("-p", "--print", action="store_true", dest="once", help="answer once instead of opening the tool")
     parser.add_argument("-n", "--dry-run", action="store_true", help="only show which tool it would be")
-    parser.add_argument("-u", "--use", metavar="TOOL[:MODEL]", help="use this tool instead")
+    parser.add_argument("-u", "--use", metavar="TOOL[:MODEL[@EFFORT]]", help="use this tool instead")
     parser.add_argument("words", nargs="*", metavar="[KIND] PROMPT")
     args = parser.parse_args()
     words = args.words
@@ -536,7 +547,7 @@ def main_ai():
         pick, why = (own, "your choice") if own else winner(table().get(category, {}))
         if not pick:
             sys.exit(f"No results for {category} yet. Run: ai-bench run {category}\nOr pick one: ai-bench prefer {category} claude")
-    print(f"{category + ' → ' if category else ''}{TOOLS[split(pick)[0]]}{' ' + split(pick)[1] if split(pick)[1] else ''} ({why})", file=sys.stderr, flush=True)
+    print(f"{category + ' → ' if category else ''}{TOOLS[split(pick)[0]]} {split(pick)[1]} ({why})", file=sys.stderr, flush=True)
     if args.dry_run:
         return
     command = open_command(pick, prompt, args.once)
@@ -551,7 +562,7 @@ def main():
     sub = parser.add_subparsers(required=True, metavar="COMMAND")
     run = sub.add_parser("run", help="run the tasks that have no result yet")
     run.add_argument("task", nargs="*", help="task or category names (default: all)")
-    run.add_argument("-u", "--use", action="append", metavar="TOOL[:MODEL]", help="claude, codex or agy, with a model if you like; repeatable")
+    run.add_argument("-u", "--use", action="append", metavar="TOOL[:MODEL[@EFFORT]]", help="claude, codex or agy, with a model if you like; repeatable")
     run.add_argument("-q", "--quick", action="store_true", help="one task per category")
     run.add_argument("-a", "--again", action="store_true", help="also repeat tasks that have a result")
     run.add_argument("-y", "--yes", action="store_true", help="start without asking")
@@ -565,7 +576,7 @@ def main():
     sub.add_parser("check", help="test the grading, without using any plan").set_defaults(fn=cmd_check)
     prefer = sub.add_parser("prefer", help="always use one tool for a category")
     prefer.add_argument("category", choices=CATEGORIES)
-    prefer.add_argument("contestant", metavar="TOOL[:MODEL]|auto")
+    prefer.add_argument("contestant", metavar="TOOL[:MODEL[@EFFORT]]|auto")
     prefer.set_defaults(fn=cmd_prefer)
     args = parser.parse_args()
     args.fn(args)
