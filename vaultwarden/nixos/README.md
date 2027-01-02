@@ -46,6 +46,15 @@ systemctl start vaultwarden
 rm -r /var/restore
 ```
 
+## While the vault runs on the standby server
+`modules/standby.nix` turns on `common/modules/app-lock.nix`. It keeps Vaultwarden and both backups off here,
+through updates and restarts, so that two copies never take changes at once. `app-lock status` tells,
+`sudo app-lock on` stops and locks, `sudo app-lock off` starts again and also ends the waiting below.
+
+- After every boot the host asks public DNS for the app's name before the app starts. A Cloudflare address means
+  "switched while we were down", so it locks itself. Without an answer it waits.
+- **Never turn on Cloudflare's proxy for the app's name while it runs here**: the next restart would lock it.
+
 ## Secrets never enter the Nix store
 `vaultwarden.env` (ADMIN_TOKEN etc.), `rsa_key.pem` and the database are copied by the script only.
 
