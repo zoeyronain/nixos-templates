@@ -6,7 +6,7 @@
 #
 #   postgres/nixos/scripts/secrets.sh
 #
-# Needs the nixos Vaultwarden account unlocked (`bwunlock_nixos` in fish) and the admin age
+# Needs the nixos Vaultwarden account unlocked (`bwunlock nixos`) and the admin age
 # key in ~/.config/sops/age/keys.txt. Nothing secret is printed.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."

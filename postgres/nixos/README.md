@@ -31,7 +31,7 @@ then load it into `postgres`:
 ## First installation
 1. `postgres/nixos/scripts/secrets.sh` makes the host's key and its two secrets.
 2. Commit `.sops.yaml` and `secrets/`, then
-   `MEMORY=2048 DISK=32 scripts/install-lxc.fish --start postgres 827`.
+   `START=1 DISK=32 scripts/install-lxc.sh postgres 827` (vault unlocked, `NIXOS_BW_SESSION` set).
 
 ## Day to day
 Changes deploy through comin (see `../../README.md`).
