@@ -7,6 +7,7 @@ modules/vaultwarden.nix          services.vaultwarden on 0.0.0.0:8000 (HTTP), sq
 modules/ddclient-cloudflare.nix  same module as edge; no records (edge owns vault.<id-domain>)
 home/default.nix                 Home Manager: zsh, starship, git, vw* aliases
 scripts/migrate-vaultwarden.sh   streams /opt/vaultwarden/{data,.env} from CT 103 into CT 801
+scripts/backup-secret.sh         asks for the Backblaze key of the off-site backup, writes secrets/backup.env
 ```
 
 TLS terminates on edge: `edge/nixos/nginx/conf.d/vault.<id-domain>.conf` proxies to
