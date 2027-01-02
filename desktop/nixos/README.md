@@ -447,6 +447,33 @@ on Linux. It starts at login (nixos-site: `desktop/hypr/hyprland.lua` and the `a
   Betterbird would open Thunderbird's profile in `~/.config/thunderbird`, which a newer version
   wrote last. A fresh install starts with an empty profile; restore that folder to keep the mail.
 
+## Backup
+
+Every day at 18:00 (or after the next start) `restic-backups-desktop` uploads what exists only
+on this machine to its own Backblaze bucket, encrypted (`modules/hosts/desktop/backup.nix`; the
+list of folders is at its top). It reads a frozen snapshot of `/home`, runs at idle priority
+and uploads at most 20 Mbit/s. Kept: 5 daily, 3 weekly, 2 monthly. If it fails, a desktop
+notification says so. Not in it: games, `~/Downloads`, `~/Nextcloud`, the data HDD.
+
+Turn on, or replace the key: `scripts/backup-secret.sh desktop`, commit `secrets/backup.env`.
+Without that file there is no backup.
+
+```bash
+sudo systemctl start restic-backups-desktop      # now
+journalctl -u restic-backups-desktop -e
+sudo restic-desktop snapshots
+# One folder back, into ~/restore:
+sudo restic-desktop restore latest:/var/lib/desktop-backup/home/$USER/projects/NAME --target ~/restore
+```
+
+On another PC: this repo, the admin age key in `~/.config/sops/age/keys.txt` (keep a copy of it
+away from this machine), then:
+
+```bash
+set -a; . <(sops decrypt --input-type json --output-type binary desktop/nixos/secrets/backup.env)
+restic -r s3:https://s3.us-east-005.backblazeb2.com/BUCKET/desktop snapshots
+```
+
 ## Key server for the standby server
 
 The rented standby server has encrypted disks and asks for its key after every restart. This
