@@ -19,7 +19,7 @@ through the compose project (`appc fluxer ...`, unit `compose-fluxer`) and
 | fluxer         | Fluxer `2026.1204.133614`, proxy mode | 8080 (edge .57 only), 7881/tcp + 7882/udp (voice, public) |
 | fluxy          | fluxy bot + web + mongo 8           | 4000 (LAN)                      |
 | bifrost        | bifrost bridge + postgres 16        | 9092 (LAN)                      |
-| pluralkit      | PluralKit bot, API, web dashboard + postgres 17 + redis | 5000, 8090 (edge .57 only) |
+| pluralkit      | PluralKit bot, API, web dashboard + redis | 5000, 8090 (edge .57 only) |
 | fishingbucket  | FishingBucket (`~/FishingBucket`, the running one) + website (Node, proxies the API) | 3000, 5005 (LAN) |
 | sentinel       | altcha sentinel 1.41.1              | 8088 (LAN)                      |
 | arcane         | Arcane edge agent (rootless socket) | -                               |
@@ -92,16 +92,16 @@ copy to `/var/lib/vz/dump/vzdump-qemu-813-<date>.vma.zst`, `qmrestore ... 813
 has a zero MAC), add efidisk0, `--boot order=virtio0`, resize virtio0, tag.
 
 ## Database
-Fluxer's PostgreSQL 17 is the container `fluxer-db` (`modules/fluxer-db.nix`, volume `fluxer-db`), not the one built into
-Fluxer. Query it: `appsdocker exec -it fluxer-db psql -U fluxer -d fluxer`.
-- Fluxer also starts on an empty database, looks healthy and is a new instance without users. `compose-fluxer`
-  therefore refuses to start while `fluxer_kv` has fewer than 1000 rows.
-- `fluxerd backup`, `restore` and `postgres-upgrade` leave this database out. Dump it before every Fluxer upgrade:
-  `sudo systemctl start apps-backup`.
-- Planned: this database and PluralKit's move to the shared server (`../../postgres/nixos`). `secrets/postgres-home.env`
-  holds the connection settings, `modules/postgres-home.nix` the tools: `sudo pg-home fluxer psql` and
-  `sudo postgres-move check|trial|move|back` (explained at the top of `scripts/postgres-move.sh`). Nothing uses them by itself.
-- New password: change both values in `secrets/fluxer-db.env` and `alter role fluxer password ...` in the database.
+Fluxer and PluralKit use the shared PostgreSQL server (`../../postgres/nixos`), connected by `modules/postgres-home.nix`
+with the addresses in `secrets/postgres-home.env`. Query them: `sudo pg-home fluxer psql`, `sudo pg-home pluralkit psql`.
+- Both apps also start on an empty database and look healthy, but are new and without users. Their units therefore wait
+  for the server (up to 15 minutes) and refuse to start when `fluxer_kv` has fewer than 1000 rows or `systems` none.
+- `fluxerd backup`, `restore` and `postgres-upgrade` leave the database out. Dump it before every Fluxer upgrade:
+  `sudo systemctl start apps-backup`. That also pauses Fluxer for a moment.
+- Moved with `sudo postgres-move move`. The old databases are stopped and kept (containers `fluxer-db` and
+  `pluralkit-db-1`, volumes `fluxer-db` and `pluralkit_db_data`). `sudo postgres-move back` uses them again and LOSES
+  everything written since; revert the commit of the switch as well, or a reboot goes forward again.
+- A new server makes a new certificate authority: copy its `ca.crt` to `files/postgres-ca.crt`.
 
 ## Backups (apps-backup.timer, 03:30 daily)
 age-encrypted to your admin key (`age165rx…scvd9ae`), streamed with rclone to
@@ -117,8 +117,9 @@ last version") so deleted copies don't linger as hidden versions.
 Run now: `sudo systemctl start apps-backup; journalctl -u apps-backup` (alias `bk`).
 Restore Fluxer: `age -d -i ~/.config/sops/age/keys.txt fluxer.tar.zst.age > f.tar.zst`,
 `appc fluxer stop`, `appc fluxer run --rm -T fluxer restore - < f.tar.zst`. Then the database, `fluxer-db.pgdump.age` of the
-same folder decrypted to `db.pgdump`: `appsdocker exec -i fluxer-db pg_restore --clean --if-exists --no-owner --no-acl
---exit-on-error --single-transaction -U fluxer -d fluxer < db.pgdump`, and `appc fluxer up -d`. Backups from before
+same folder decrypted to `db.pgdump`: empty it with
+`sudo pg-home fluxer psql -c 'drop owned by current_user cascade'` (not `--clean`, which fails on an extension), then
+`sudo pg-home fluxer pg_restore --no-owner --no-acl --no-comments --exit-on-error --single-transaction -d fluxer db.pgdump`, and `appc fluxer up -d`. Backups from before
 fluxer-db existed have the dump inside the archive, `postgres/fluxer.dump`; `restore` refuses those while
 `FLUXER_POSTGRES_URL` is set, so start from a volume restored without it.
 

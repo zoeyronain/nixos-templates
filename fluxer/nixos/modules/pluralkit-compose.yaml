@@ -1,0 +1,19 @@
+# On top of PluralKit's own docker-compose.yml: its database is on the shared PostgreSQL
+# server. Values: /run/secrets/postgres-home.env.
+services:
+  migrate:
+    environment:
+      pluralkit__db__data_db_uri: ${PLURALKIT_URI:?}
+    depends_on: !reset []
+  api:
+    environment:
+      pluralkit__db__data_db_uri: ${PLURALKIT_URI:?}
+  bot:
+    environment:
+      PluralKit__Database: ${PLURALKIT_DOTNET:?}
+  dotnet-api:
+    environment:
+      PluralKit__Database: ${PLURALKIT_DOTNET:?}
+  # The old database, kept as the way back: not started any more.
+  db:
+    profiles: [old-database]
