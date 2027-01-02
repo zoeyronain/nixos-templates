@@ -1,5 +1,6 @@
 # Docker for development (images, compose stacks, kind/k3d clusters).
-# The daemon is socket-activated: it starts on the first `docker` command, not at boot.
+# The daemon is socket-activated: it starts on first use. On this desktop that is at boot, because
+# of the key server container (modules/hosts/desktop/standby-unlock.nix).
 # Membership in the `docker` group is root-equivalent on this machine.
 {config, ...}: let
   inherit (config.my) username;
