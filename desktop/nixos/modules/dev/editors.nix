@@ -2,6 +2,9 @@
   flake.modules.homeManager.dev = {pkgs, ...}: {
     programs.vscode = {
       enable = true;
+      # settings.json stays a normal file, so VS Code can save changes made in its settings.
+      # Every rebuild puts the values declared here back (fonts and colours from Stylix).
+      profiles.default.mutableUserSettings = true;
       # nixpkgs' `code` wrapper adds Chromium flags (--ozone-platform-hint, --enable-features,
       # --enable-wayland-ime, --wayland-text-input-version) when NIXOS_OZONE_WL is set. The
       # `code` CLI does not know them and prints a warning for each one. Electron 43 picks
