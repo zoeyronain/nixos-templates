@@ -87,7 +87,7 @@ in {
     enable = true;
     databases = [cfg.database.name];
     location = "/var/backup/postgresql";
-    compression = "zstd";
+    compression = "gzip"; # the standby server's images have no zstd
   };
 
   # The web side is for the edge only, Git over SSH for the LAN only.
