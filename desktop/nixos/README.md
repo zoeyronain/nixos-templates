@@ -447,6 +447,18 @@ on Linux. It starts at login (nixos-site: `desktop/hypr/hyprland.lua` and the `a
   Betterbird would open Thunderbird's profile in `~/.config/thunderbird`, which a newer version
   wrote last. A fresh install starts with an empty profile; restore that folder to keep the mail.
 
+## Key server for the standby server
+
+The rented standby server has encrypted disks and asks for its key after every restart. This
+desktop answers, from boot on, with one Docker container (`modules/hosts/desktop/standby-unlock.nix`).
+It dials the server over WireGuard, so no port is open here. Address and encrypted keys are in the
+private site repo (`standby/`), opened with the machine key.
+
+- State and log: `systemctl status docker-standby-unlock`, `journalctl -u docker-standby-unlock`
+- While this desktop is off, the server stays locked after a restart. Any other PC can unlock it
+  with the script in the site repo; stop this container first if it still runs
+  (`sudo systemctl stop docker-standby-unlock`), only one can be connected.
+
 ## Notes
 
 - Delete any old `~/.config/hypr/hyprland.conf` so Hyprland uses the Lua file.
