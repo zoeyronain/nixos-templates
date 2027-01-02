@@ -2,6 +2,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../../../common/modules/base.nix
+    ../../modules/backup.nix
     ../../modules/vaultwarden.nix
     ../../../../common/modules/authentik-agent.nix
   ];
