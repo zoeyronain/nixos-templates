@@ -33,6 +33,11 @@
         p.directory
       ]
       ++ lib.concatMap (f: [
+        "--env-file"
+        f
+      ])
+      p.envFiles
+      ++ lib.concatMap (f: [
         "--file"
         "${f}"
       ])
@@ -98,6 +103,11 @@ in {
                 type = types.listOf (types.either types.path types.str);
                 default = [];
                 description = "Compose files; empty = the directory's own compose file.";
+              };
+              envFiles = mkOption {
+                type = types.listOf types.str;
+                default = [];
+                description = "Files with values for \${NAME} in the compose files; empty = the directory's own .env.";
               };
               secrets = mkOption {
                 type = types.listOf types.str;
