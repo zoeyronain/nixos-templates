@@ -91,8 +91,9 @@ in {
         bindkey '^[OA' history-substring-search-up
         bindkey '^[OB' history-substring-search-down
 
-        # Fetch banner on interactive shells.
-        command -v hyfetch >/dev/null && hyfetch
+        # Fetch banner on interactive shells. Not in the terminal VS Code's OpenCode extension
+        # opens: it types `opencode` right away, and hyfetch throws away what was typed.
+        [[ -z $OPENCODE_CALLER ]] && command -v hyfetch >/dev/null && hyfetch
       '';
     };
   };
