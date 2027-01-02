@@ -1,4 +1,4 @@
-"""Compare Claude Code, Codex and Antigravity on small tasks, and pick the best one.
+"""Compare Claude Code, Codex, Antigravity and the local model on small tasks, and pick the best one.
 
 ai-bench run      run the tasks (uses your plans' limits)
 ai-bench report   show the scores
@@ -29,11 +29,13 @@ HOME = Path.home()
 STATE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "ai-bench"
 RESULTS = STATE / "results.jsonl"
 CHOICES = STATE / "choices.json"
-LOCAL_LLM = "http://127.0.0.1:8090/v1/chat/completions"
+LOCAL_LLM = "http://127.0.0.1:8090"
+LOCAL_MODEL = "qwen4-35b-a3b"
 CLOSE = 5  # scores this close count as equal; speed decides then
-TOOLS = {"claude": "Claude Code", "codex": "Codex", "agy": "Antigravity"}
+TOOLS = {"claude": "Claude Code", "codex": "Codex", "agy": "Antigravity", "opencode": "OpenCode"}
 # What a bare tool name means. agy has the effort in the model's name.
-DEFAULTS = {"claude": "claude-opus-5-6@medium", "codex": "gpt-6.3-astra@medium", "agy": "gemini-4-carbon-medium"}
+DEFAULTS = {"claude": "claude-opus-5-6@medium", "codex": "gpt-6.3-astra@medium", "agy": "gemini-4-carbon-medium",
+            "opencode": f"local/{LOCAL_MODEL}"}
 SUFFIX = "\n\nWork only in the current folder. Finish the task completely without asking questions."
 
 
@@ -68,6 +70,9 @@ def batch_command(contestant, prompt):
     if tool == "codex":
         return ["codex", "exec", "--json", "--ephemeral", "--ignore-user-config", "--skip-git-repo-check",
                 "--dangerously-bypass-approvals-and-sandbox", *pick, prompt]
+    if tool == "opencode":
+        # --standalone: the shared OpenCode server would do the work outside the sandbox.
+        return ["opencode", "run", "--standalone", "--auto", "--format", "json", *pick, prompt]
     # --no-server: a shared agy server would do the work outside the sandbox.
     return ["agy", "--no-server", "--output-format", "json", "--dangerously-skip-permissions", *pick, "-p", prompt]
 
@@ -79,6 +84,8 @@ def open_command(contestant, prompt, once):
         if "--effort" in pick and not once:  # only `codex exec` has --effort
             pick = [*pick[:2], "--config", f"model_reasoning_effort={pick[3]}"]
         return ["codex", *(["exec"] if once else []), *pick, *([prompt] if prompt else [])]
+    if tool == "opencode":
+        return [tool, *(["run", *pick, prompt] if once else [*pick, *(["--prompt", prompt] if prompt else [])])]
     if not prompt:
         return [tool, *pick]
     flag = ["-p"] if once else {"claude": [], "agy": ["-i"]}[tool]
@@ -104,12 +111,15 @@ def sandbox(task_dir, command, tool=None, check_dir=None):
         args += ["--ro-bind", str(check_dir), "/check", "--unshare-net"]
     if tool:
         args += ["--ro-bind-try", "/run/systemd/resolve", "/run/systemd/resolve", "--ro-bind-try", "/run/nscd", "/run/nscd"]
-        homes = {"claude": [".claude", ".claude.json"], "codex": [".codex"], "agy": [".gemini"]}[tool]
+        homes = {"claude": [".claude", ".claude.json"], "codex": [".codex"], "agy": [".gemini"], "opencode": []}[tool]
         for name in homes:
             args += ["--bind-try", str(HOME / name), str(HOME / name)]
         if tool == "claude":
             for name in ("settings.json", "settings.local.json", "CLAUDE.md", "projects", "plugins", "hooks", "skills"):
                 args += ["--ro-bind-try", str(HOME / ".claude" / name), str(HOME / ".claude" / name)]
+        if tool == "opencode":  # only the list of models; its logins stay outside
+            config = str(HOME / ".config/opencode/opencode.json")
+            args += ["--ro-bind-try", config, config]
         if tool == "codex":
             args += ["--ro-bind-try", str(HOME / ".codex/config.toml"), str(HOME / ".codex/config.toml")]
     for key, value in env.items():
@@ -270,7 +280,9 @@ def run_one(contestant, task, timeout, keep):
         result = {"contestant": contestant, "task": task.id, "suite": suite_id(task), "seconds": seconds,
                   "time": int(time.time()), "models": models_used(out)}
         failed = None if code is None else problem(code, out, err)
-        if failed:
+        # Thinking past the answer limit is the model's own doing, like running out of time.
+        endless = bool(failed) and "output-limit" in failed
+        if failed and not endless:
             return result | {"error": failed}
         # The questions must not be answered by changing the files they are about.
         changed = [n for n, t in task.files.items() if (task.answer or task.bugs) and
@@ -278,6 +290,8 @@ def run_one(contestant, task, timeout, keep):
         score, notes = (0, ["changed " + changed[0]]) if changed else grade(task, folder)
         if code is None:
             notes = ["ran out of time", *notes]
+        if endless:
+            notes = ["answer got too long", *notes]
         return result | {"score": score, "notes": notes}
     finally:
         if keep:
@@ -302,6 +316,24 @@ def read_results():
 
 
 LOCK = threading.Lock()
+
+
+def is_local(contestant):
+    return split(contestant)[1].startswith("local/")
+
+
+def local_up():
+    """The local models only run in the normal Hyprland session."""
+    try:
+        with urllib.request.urlopen(f"{LOCAL_LLM}/health", timeout=5) as answer:
+            return answer.status == 200
+    except OSError:
+        return False
+
+
+def run_group(group, plan, args):
+    for c in group:
+        run_contestant(c, plan[c], args)
 
 
 def run_contestant(contestant, tasks, args):
@@ -351,6 +383,11 @@ def cmd_run(args):
     for c in contestants:
         if not shutil.which(split(c)[0]):
             sys.exit(f"{split(c)[0]} is not installed")
+    if any(map(is_local, contestants)) and not local_up():
+        if args.use:
+            sys.exit("the local model is not running: systemctl --user start llama")
+        say("The local model is not running, so it is left out.")
+        contestants = [c for c in contestants if not is_local(c)]
     tasks = choose_tasks(args)
     done = {(r["contestant"], r["task"]) for r in read_results()} if not args.again else set()
     plan = {c: [t for t in tasks if (c, t.id) not in done] for c in contestants}
@@ -359,16 +396,19 @@ def cmd_run(args):
         say("Everything has a result already. Use --again to run it once more.\n")
         return cmd_report(args)
     STATE.mkdir(parents=True, exist_ok=True)
-    say(f"{count} runs: " + ", ".join(f"{split(c)[1]} {len(t)}" for c, t in plan.items()) + ". They count towards your plans' limits.")
+    say(f"{count} runs: " + ", ".join(f"{split(c)[1]} {len(t)}" for c, t in plan.items()) + ". All but the local model count towards your plans' limits.")
     say(f"A task can take up to {args.timeout} minutes. Ctrl+C stops; the same command continues later.")
     if not args.yes:
         if not sys.stdin.isatty():
             sys.exit("add --yes to run without this question")
         if input("Start? [y/N] ").strip().lower() not in ("y", "yes"):
             return None
-    # The tools run side by side; each does one task at a time.
-    with concurrent.futures.ThreadPoolExecutor(len(contestants)) as pool:
-        jobs = [pool.submit(run_contestant, c, t, args) for c, t in plan.items() if t]
+    # The tools run side by side; each does one task at a time. Local models take turns: the
+    # graphics card fits one.
+    todo = [c for c in contestants if plan[c]]
+    groups = [[c] for c in todo if not is_local(c)] + [[c for c in todo if is_local(c)]]
+    with concurrent.futures.ThreadPoolExecutor(len(groups)) as pool:
+        jobs = [pool.submit(run_group, g, plan, args) for g in groups if g]
         try:
             for job in concurrent.futures.as_completed(jobs):
                 job.result()
@@ -385,31 +425,33 @@ def cmd_run(args):
 
 
 def table():
-    """{category: {contestant: (score, seconds, number of results, tasks covered)}}"""
+    """{category: {contestant: (score, seconds, number of results, {task: (score, seconds)})}}"""
     category = {t.id: t.category for t in TASKS}
     groups = {}
     for r in read_results():
         groups.setdefault(category[r["task"]], {}).setdefault(r["contestant"], {}).setdefault(r["task"], []).append(r)
-    return {
-        cat: {
-            c: (
-                round(statistics.mean(statistics.mean(r["score"] for r in rs) for rs in by_task.values())),
-                round(statistics.mean(statistics.mean(r["seconds"] for r in rs) for rs in by_task.values())),
-                sum(map(len, by_task.values())),
-                frozenset(by_task),
-            )
-            for c, by_task in cs.items()
-        }
-        for cat, cs in groups.items()
-    }
+    data = {}
+    for cat, cs in groups.items():
+        for c, by_task in cs.items():
+            tasks = {t: (statistics.mean(r["score"] for r in rs), statistics.mean(r["seconds"] for r in rs)) for t, rs in by_task.items()}
+            data.setdefault(cat, {})[c] = (*average(tasks.values()), sum(map(len, by_task.values())), tasks)
+    return data
+
+
+def average(pairs):
+    scores, seconds = zip(*pairs)
+    return round(statistics.mean(scores)), round(statistics.mean(seconds))
 
 
 def winner(scores):
-    """(contestant, reason). Only contestants that did the same, largest set of tasks compete."""
-    most = max((len(s[3]) for s in scores.values()), default=0)
-    full = {c: s for c, s in scores.items() if len(s[3]) == most}
-    if not full:
+    """(contestant, reason). Compared on the tasks they all did, so an extra task is no advantage."""
+    if not scores:
         return None, "no results"
+    shared = set.intersection(*(set(s[3]) for s in scores.values()))
+    if not shared:  # nothing in common: only those with the most tasks compete
+        most = max(len(s[3]) for s in scores.values())
+        scores = {c: s for c, s in scores.items() if len(s[3]) == most}
+    full = {c: average([v for t, v in s[3].items() if t in shared or not shared]) for c, s in scores.items()}
     best = max(s[0] for s in full.values())
     close = {c: s for c, s in full.items() if s[0] >= best - CLOSE}
     pick = min(close, key=lambda c: (close[c][1], -close[c][0], c))
@@ -497,11 +539,12 @@ def ask_local(prompt):
     """Let the language model on this computer name the category; None if it can't."""
     listing = "\n".join(f"{k}: {v}" for k, v in CATEGORIES.items())
     body = {
+        "model": LOCAL_MODEL,
         "messages": [{"role": "user", "content": f"Pick the category that fits the request best.\n{listing}\n\n"
                       f"Request: {prompt[:2000]}\n\nAnswer with the category name only."}],
         "max_tokens": 10, "temperature": 0, "chat_template_kwargs": {"enable_thinking": False},
     }
-    request = urllib.request.Request(LOCAL_LLM, json.dumps(body).encode(), {"Content-Type": "application/json"})
+    request = urllib.request.Request(f"{LOCAL_LLM}/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(request, timeout=20) as answer:
             text = json.load(answer)["choices"][0]["message"]["content"].lower()
@@ -547,7 +590,10 @@ def main_ai():
         if not category:
             category = (prompt and ask_local(prompt)) or (menu() if sys.stdin.isatty() else sys.exit("name a kind: " + ", ".join(CATEGORIES)))
         own = choices().get(category)
-        pick, why = (own, "your choice") if own else winner(table().get(category, {}))
+        scores = table().get(category, {})
+        if any(map(is_local, scores)) and not local_up():
+            scores = {c: s for c, s in scores.items() if not is_local(c)}
+        pick, why = (own, "your choice") if own else winner(scores)
         if not pick:
             sys.exit(f"No results for {category} yet. Run: ai-bench run {category}\nOr pick one: ai-bench prefer {category} claude")
     print(f"{category + ' → ' if category else ''}{TOOLS[split(pick)[0]]} {split(pick)[1]} ({why})", file=sys.stderr, flush=True)
@@ -565,7 +611,7 @@ def main():
     sub = parser.add_subparsers(required=True, metavar="COMMAND")
     run = sub.add_parser("run", help="run the tasks that have no result yet")
     run.add_argument("task", nargs="*", help="task or category names (default: all)")
-    run.add_argument("-u", "--use", action="append", metavar="TOOL[:MODEL[@EFFORT]]", help="claude, codex or agy, with a model if you like; repeatable")
+    run.add_argument("-u", "--use", action="append", metavar="TOOL[:MODEL[@EFFORT]]", help="claude, codex, agy or opencode (the local model), with a model if you like; repeatable")
     run.add_argument("-q", "--quick", action="store_true", help="one task per category")
     run.add_argument("-a", "--again", action="store_true", help="also repeat tasks that have a result")
     run.add_argument("-y", "--yes", action="store_true", help="start without asking")
