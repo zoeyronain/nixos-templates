@@ -52,7 +52,6 @@ in {
       lib.nameValuePair "standby/${key}" {
         sopsFile = "${dir}/unlock.sops.yaml";
         inherit key;
-        restartUnits = ["docker-standby-unlock.service"];
       });
 
     virtualisation.oci-containers = {
@@ -72,6 +71,7 @@ in {
       serviceConfig = {
         Restart = lib.mkForce "always";
         RestartSec = 10;
+        SuccessExitStatus = 143; # a normal stop
       };
     };
   };
