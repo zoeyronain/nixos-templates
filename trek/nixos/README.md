@@ -11,7 +11,10 @@ edge's `trek.<lab-domain>` vhost (proxy to `<trek-ip>:3000`) does not change.
   is no nixpkgs package), the way upstream's Dockerfile does it. better-sqlite3 is
   compiled from source; its bundled prebuilt binaries are removed.
 - `modules/trek.nix`: `trek.service` as user `trek` on :3000 (no TLS), the
-  settings CT 120 used.
+  settings CT 120 used. It also points TREK at KDE's KItinerary extractor
+  (`KITINERARY_EXTRACTOR_PATH`), which reads bookings from tickets and confirmation
+  mails. TREK logs `extractor found` at start when it works. The extractor is a Qt program,
+  so the service sets `QT_QPA_PLATFORM=offscreen` and a cache folder in `/tmp`.
 
 ## State
 Everything is in `/var/lib/trek`; the package links `server/data` and
@@ -32,6 +35,8 @@ TREK's own backups (Admin → Backups) go to `data/` too.
 or `pct set <vmid> --memory 6144`; no swap: pve's pin-ccd1.sh hook sets `swap: 0`). comin builds on the host, and a TREK
 update compiles the client and server (upstream gives Node a 4 GB heap). At 2 GB the
 5.2.2 update starved the CT until TREK stopped answering. TREK itself uses ~400 MB.
+
+**Disk: 32 GB** (`DISK=32` for `install-lxc.sh`; grown from 16 GB on 2027-01-01).
 
 Changes deploy through comin (see `../../README.md`). To update TREK: bump
 `version` in `pkgs/trek.nix`, set `hash` and `npmDepsHash` to `lib.fakeHash`, build,
