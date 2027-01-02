@@ -309,6 +309,8 @@ def run_contestant(contestant, tasks, args):
     for task in tasks:
         if STOP.is_set():
             return
+        with LOCK:
+            say(f"  {split(contestant)[1]:<24} {task.id:<16} started {time.strftime('%H:%M')}")
         r = run_one(contestant, task, args.timeout * 60, args.keep)
         if STOP.is_set():
             return
@@ -358,6 +360,7 @@ def cmd_run(args):
         return cmd_report(args)
     STATE.mkdir(parents=True, exist_ok=True)
     say(f"{count} runs: " + ", ".join(f"{split(c)[1]} {len(t)}" for c, t in plan.items()) + ". They count towards your plans' limits.")
+    say(f"A task can take up to {args.timeout} minutes. Ctrl+C stops; the same command continues later.")
     if not args.yes:
         if not sys.stdin.isatty():
             sys.exit("add --yes to run without this question")

@@ -526,6 +526,8 @@ choice and `ai -p` answers once.
 - A bare tool name means Opus 5.6, GPT-6.3 Astra or Gemini 4 Carbon, all at medium effort
   (`DEFAULTS` in `ai_bench.py`). `ai` uses them too.
 - Scores within 5 points count as equal; the faster tool wins then.
+- A task is cut off after 10 minutes (`--timeout`) and scores 0. Gemini Carbon often thinks for minutes
+  without showing anything; that is not a hang.
 - A limit or login error is not scored, and a tool stops after two in a row.
 - `agy` is only ever started as the real program, never through its login elsewhere.
 - Results are in `~/.local/state/ai-bench`. Changing a task drops its old results.
