@@ -401,7 +401,7 @@ the full table is on the GitBooks page "NixOS desktop". The main ones:
 | Keys | Action |
 |---|---|
 | Super + A | Noctalia launcher |
-| Super + T / E / B / C | kitty / Luciole / Waterfox / VS Code |
+| Super + T / E / B / C | kitty / Luciole / Firefox / VS Code |
 | Super + Z / X | Noctalia settings / control center |
 | Super + Q | Close window |
 | Super + F / D | Fullscreen / maximize |
