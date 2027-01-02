@@ -1,4 +1,5 @@
-# Nightly backup to Backblaze B2 with restic (encrypted here, only changes are uploaded).
+# Hourly backup to Backblaze B2 with restic (encrypted here, only changes are uploaded).
+# The standby server fetches its copy of Forgejo from it.
 #
 #   s3://<forgejo-backup-bucket>/forgejo   a restic repository with
 #     /var/backup/postgresql   a dump of the database, made right before
@@ -38,16 +39,19 @@ in {
       "data/tmp"
       "log"
     ];
-    pruneOpts = ["--keep-daily 5" "--keep-weekly 3" "--keep-monthly 2"];
+    pruneOpts = ["--keep-hourly 24" "--keep-daily 5" "--keep-weekly 3" "--keep-monthly 2"];
     # Also reads back a part of the stored data, a different one each time.
     runCheck = true;
     checkOpts = ["--read-data-subset=5%"];
     timerConfig = {
-      OnCalendar = "*-*-* 03:30:00";
-      RandomizedDelaySec = "15m";
+      OnCalendar = "hourly";
+      RandomizedDelaySec = "5m";
       Persistent = true;
     };
   };
+
+  # Left from before the dumps were gzip files.
+  systemd.tmpfiles.rules = ["r ${dump}/forgejo.sql.zstd"];
 
   # The backup starts the dump, so it needs no timer of its own.
   services.postgresqlBackup.startAt = [];

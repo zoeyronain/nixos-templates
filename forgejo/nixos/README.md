@@ -52,10 +52,10 @@ not a setting. nixpkgs' `forgejo` of the same version runs on the same data with
 
 ## Backups
 
-Every night at 03:30 `restic-backups-forgejo` uploads a fresh database dump and
-`/var/lib/forgejo` to its own Backblaze bucket, encrypted (`modules/backup.nix`). Kept: 5
-daily, 3 weekly, 2 monthly. A failure shows up as a failed unit in monitoring. The B2 key
-and the restic password are in `secrets/backup.env`; set or replace the key with
+Every hour `restic-backups-forgejo` uploads a fresh database dump and
+`/var/lib/forgejo` to its own Backblaze bucket, encrypted (`modules/backup.nix`). Kept: 24
+hourly, 5 daily, 3 weekly, 2 monthly. The standby server fetches its copy from there. A failure
+shows up as a failed unit in monitoring. The B2 key and the restic password are in `secrets/backup.env`; set or replace the key with
 `scripts/backup-secret.sh`.
 
 On the host, as root (`sudo -i`):
@@ -73,7 +73,7 @@ restic-forgejo restore latest --target /var/restore
 rsync -a --delete /var/restore/var/lib/forgejo/ /var/lib/forgejo/
 sudo -u postgres dropdb forgejo
 # The dump creates the database itself, so don't create it first.
-zstdcat /var/restore/var/backup/postgresql/forgejo.sql.zstd |
+zcat /var/restore/var/backup/postgresql/forgejo.sql.gz |
   sudo -u postgres psql -q -v ON_ERROR_STOP=1 postgres
 systemctl start forgejo-secrets forgejo
 rm -r /var/restore
