@@ -25,18 +25,19 @@
 }: let
   adminPasswordFile = "/var/lib/secrets/amp-admin-password";
 
-  # The JDK with OpenSSL on LD_LIBRARY_PATH. Plugins that unpack a native library and
+  # The JDK with OpenSSL and libudev on LD_LIBRARY_PATH. Plugins that unpack a native library and
   # load it at runtime look for distro libraries the usual way, which NixOS doesn't
   # have: Geyser's NetherNet (Bedrock) transport failed with "libcrypto.so.3: cannot
   # open shared object file". nix-amp's NIX_LD_LIBRARY_PATH doesn't help here, since
-  # java is a Nix binary, not one run through nix-ld.
+  # java is a Nix binary, not one run through nix-ld. libudev is for OSHI, Minecraft's
+  # hardware report ("Did not find udev library in operating system").
   withNativeLibs = jdk:
     pkgs.symlinkJoin {
       name = "${jdk.name}-native-libs";
       paths = [jdk];
       nativeBuildInputs = [pkgs.makeWrapper];
       postBuild = ''
-        wrapProgram $out/bin/java --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [pkgs.openssl]}
+        wrapProgram $out/bin/java --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [pkgs.openssl pkgs.systemdLibs]}
       '';
     };
 in {
