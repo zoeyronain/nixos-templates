@@ -10,13 +10,13 @@
     ...
   }: let
     ryzenSmu = config.boot.kernelPackages.ryzen-smu.overrideAttrs (_: {
-      version = "0.4.2";
+      version = "0.5.0";
       src = inputs.ryzen-smu-src;
     });
 
     zensmu = pkgs.rustPlatform.buildRustPackage {
       pname = "zensmu";
-      version = "0.13.19";
+      version = "0.14.0";
       src = inputs.zensmu-src;
       cargoLock.lockFile = "${inputs.zensmu-src}/Cargo.lock";
 

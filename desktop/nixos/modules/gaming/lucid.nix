@@ -29,15 +29,15 @@
 
     lucid = pkgs.rustPlatform.buildRustPackage (finalAttrs: {
       pname = "lucid";
-      version = "1.3.1";
+      version = "1.3.2";
 
       src = pkgs.fetchFromGitHub {
         owner = "Cryptorial0";
         repo = "Lucid";
         tag = "v${finalAttrs.version}";
-        hash = "sha256-4QED35JoMSiCfBtgISgJUwJwigOLrj8r0F+RwzMvKJA=";
+        hash = "sha256-Teen/4UHbDMUQ9jqA0c59z7/s8j8dmZzOcX1ipJuAdo=";
       };
-      cargoHash = "sha256-ZBSoipWzovgBSN9CMdMjQr0IbRHaoG5wESqXYxJT5f0=";
+      cargoHash = "sha256-Nqd4WgP6f/wneMpGKi0HPKTy8PfYj0YH0wd+MvkVMxM=";
 
       postPatch = ''
         substituteInPlace src/model.rs --replace-fail "auto_update: true," "auto_update: false,"

@@ -102,7 +102,7 @@
     # AMD Ryzen SMU tooling: the maintained ryzen_smu kernel driver (Zen 5 aware)
     # and the zensmu CLI/TUI/GUI that talks to it. Both built in modules/hardware/ryzen-smu.nix.
     ryzen-smu-src = {
-      url = "github:brauliobo/ryzen_smu/v0.4.2";
+      url = "github:brauliobo/ryzen_smu/v0.5.0";
       flake = false;
     };
     zensmu-src = {
