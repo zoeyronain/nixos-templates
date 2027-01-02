@@ -8,6 +8,7 @@
 #   bifrost        bifrost                .env -> bifrost.env                  9092
 #   pluralkit      PluralKit              config.json -> pluralkit-config.json 5000, 8090
 #                                         .env -> pluralkit.env                (edge only)
+#                                         database: shared server (postgres-home.nix)
 #   fishingbucket  FishingBucket (+ FishingBucketWebsite as build context)
 #                                         config -> fishingbucket-config.json  5005, 3000
 #   sentinel       sentinel               -                                    8088
@@ -87,7 +88,9 @@ in {
     };
     pluralkit = {
       directory = "${home}/PluralKit";
-      secrets = ["pluralkit-config.json" "pluralkit.env"];
+      composeFiles = ["${home}/PluralKit/docker-compose.yml" ./pluralkit-compose.yaml];
+      envFiles = ["/run/secrets/pluralkit.env" "/run/secrets/postgres-home.env"];
+      secrets = ["pluralkit-config.json" "pluralkit.env" "postgres-home.env"];
     };
     fishingbucket = {
       directory = "${home}/FishingBucket";
@@ -115,6 +118,9 @@ in {
     "${home}/PluralKit/.env" = link "/run/secrets/pluralkit.env";
     "${home}/FishingBucket/.env" = link "${fishingbucketEnv}";
   };
+
+  # PluralKit fills an empty database by itself and starts as a new, empty bot.
+  systemd.user.services.compose-pluralkit.serviceConfig.ExecStartPre = "${config.apps.postgresHome.needs} pluralkit systems 1";
 
   # Bot web/API ports: LAN only (the edge proxies fluxy, bifrost, FishingBucket).
   firewall.allowFrom = [

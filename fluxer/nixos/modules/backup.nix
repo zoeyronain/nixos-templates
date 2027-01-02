@@ -3,12 +3,12 @@
 # password and key, and the docs say they are not encrypted).
 #
 #   s3://${bucket}/fluxer/<UTC stamp>/
-#     fluxer-db.pgdump.age        pg_dump -Fc of Fluxer's own PostgreSQL
+#     fluxer-db.pgdump.age        pg_dump -Fc, from the shared PostgreSQL server
 #     fluxer.tar.zst.age          fluxerd backup: search index, settings, keys (uploads
 #                                 are already in B2, so not included). Fluxer is
 #                                 paused until the archive is written, so it goes to the
 #                                 disk first: straight to B2 that took minutes.
-#     pluralkit.pgdump.age        pg_dump -Fc
+#     pluralkit.pgdump.age        the same
 #     bifrost.pgdump.age          pg_dump -Fc
 #     fluxy-mongo.archive.gz.age  mongodump --archive --gzip
 #     vol-<volume>.tar.zst.age    sentinel, arcane, fluxy session volumes
@@ -104,14 +104,13 @@ in {
         rm -f "$file"
       }
 
-      if running fluxer-db; then
-        put fluxer-db.pgdump ${docker} exec fluxer-db pg_dump -U fluxer -d fluxer -Fc --no-owner --no-acl
-      fi
+      for app in fluxer pluralkit; do
+        name=$app.pgdump
+        [ $app = pluralkit ] || name=fluxer-db.pgdump
+        put "$name" ${config.apps.postgresHome.command} $app pg_dump -Fc --no-owner --no-acl
+      done
       if running fluxer-fluxer-1; then
         put_paused fluxer.tar.zst ${docker} exec fluxer-fluxer-1 fluxerd backup --out -
-      fi
-      if running pluralkit-db-1; then
-        put pluralkit.pgdump ${docker} exec pluralkit-db-1 pg_dump -U postgres -Fc postgres
       fi
       if running bifrost_postgres; then
         put bifrost.pgdump ${docker} exec bifrost_postgres sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"'

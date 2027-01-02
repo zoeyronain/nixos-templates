@@ -15,6 +15,20 @@
   ...
 }: let
   postgresql = pkgs.postgresql_18;
+  # needs <app> <table> <rows>: waits for the server, then fails unless the table has that many.
+  needs = pkgs.writeShellApplication {
+    name = "postgres-home-needs";
+    runtimeInputs = [pgHome pkgs.coreutils];
+    text = ''
+      # After a power cut the server can come up later than this host.
+      for _ in $(seq 180); do
+        if pg-home "$1" pg_isready -q; then break; fi
+        sleep 5
+      done
+      rows=$(pg-home "$1" psql -XAtc "select count(*) from (select from $2 limit $3) t")
+      [ "$rows" -ge "$3" ] || { echo "$1: $2 on the shared server has only $rows rows, not starting" >&2; exit 1; }
+    '';
+  };
   pgHome = pkgs.writeShellApplication {
     name = "pg-home";
     runtimeInputs = [pkgs.gnused postgresql];
@@ -28,6 +42,12 @@ in {
       default = ../files/postgres-ca.crt;
       readOnly = true;
     };
+    needs = lib.mkOption {
+      type = lib.types.str;
+      default = lib.getExe needs;
+      readOnly = true;
+      description = "Start guard: needs <app> <table> <rows>.";
+    };
     command = lib.mkOption {
       type = lib.types.str;
       default = lib.getExe pgHome;
@@ -37,7 +57,11 @@ in {
   };
 
   config = {
-    apps.secrets."postgres-home.env" = {};
+    apps.secrets = {
+      "postgres-home.env" = {};
+      # Only for the way back (`postgres-move back`) to the old container fluxer-db.
+      "fluxer-db.env" = {};
+    };
 
     environment.systemPackages = [
       pgHome

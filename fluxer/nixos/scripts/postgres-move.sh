@@ -154,6 +154,10 @@ save_old() {
   local c=$1 project=$2
   appsdocker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_files"}}|{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$c" >"$state/$project"
   [ -s "$state/$project" ]
+  # Keep a generated compose file from being garbage-collected.
+  local file
+  IFS='|' read -r file _ <"$state/$project"
+  case $file in /nix/store/*) nix-store --realise "$file" --add-root "$state/keep-$project" >/dev/null ;; esac
 }
 start_old() {
   local project file dir
@@ -182,7 +186,7 @@ go_back() {
 move() {
   local app began
   for app in "${apps[@]}"; do
-    units cat "compose-$app" | grep -q postgres-home || die "compose-$app does not use the new server yet: deploy the switch first"
+    units cat "compose-$app" | grep postgres-home >/dev/null || die "compose-$app does not use the new server yet: deploy the switch first"
   done
   [ ! -e "$state/moved" ] || die "already moved ($state/moved)"
   for app in "${apps[@]}"; do
