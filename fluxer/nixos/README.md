@@ -114,6 +114,8 @@ Credentials: Fluxer's B2 key (`secrets/backup.env`). Needs the bucket to exist a
 that key to be allowed to write it. Turn on a B2 lifecycle rule ("keep only the
 last version") so deleted copies don't linger as hidden versions.
 
+An hourly backup is prepared, not built: `secrets/hourly-backup.env` has its key (`scripts/backup-secret.sh fluxer`).
+
 Run now: `sudo systemctl start apps-backup; journalctl -u apps-backup` (alias `bk`).
 Restore Fluxer: `age -d -i ~/.config/sops/age/keys.txt fluxer.tar.zst.age > f.tar.zst`,
 `appc fluxer stop`, `appc fluxer run --rm -T fluxer restore - < f.tar.zst`. Then the database, `fluxer-db.pgdump.age` of the
