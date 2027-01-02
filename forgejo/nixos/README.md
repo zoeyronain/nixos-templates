@@ -18,7 +18,7 @@ Aliases on the host: `fjl` (logs), `fjr` (restart), `fjh` (health check).
 ## Actions: checks, automerge, GitHub
 
 `modules/runner.nix` runs a Forgejo Actions runner on this host (label `nixos`, jobs run
-directly on the host, at most 1 GiB). Its token is made and registered by itself. In
+directly on the host, at most 2.5 GB; give the container 4 GiB). Its token is made and registered by itself. In
 `.forgejo/workflows` of a repository:
 
 | Workflow | What it does |
