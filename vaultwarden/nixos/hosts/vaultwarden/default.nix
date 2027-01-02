@@ -3,6 +3,7 @@
     ./hardware-configuration.nix
     ../../../../common/modules/base.nix
     ../../modules/backup.nix
+    ../../modules/standby.nix
     ../../modules/vaultwarden.nix
     ../../../../common/modules/authentik-agent.nix
   ];

@@ -4,6 +4,7 @@
     ../../../../common/modules/base.nix
     ../../modules/authentik.nix
     ../../modules/backup.nix
+    ../../modules/standby.nix
   ];
 
   networking.hostName = "authentik";

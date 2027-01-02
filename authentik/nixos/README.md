@@ -62,6 +62,16 @@ systemctl start podman-authentik-server podman-authentik-worker podman-authentik
 rm -r /var/restore
 ```
 
+## While authentik runs on the standby server
+`modules/standby.nix` turns on `common/modules/app-lock.nix`. It keeps the server, the worker, the LDAP outpost and the hourly backup off here,
+through updates and restarts, so that two copies never take changes at once. `app-lock status` tells,
+`sudo app-lock on` stops and locks, `sudo app-lock off` starts again and also ends the waiting below.
+
+- After every boot the host asks public DNS for the app's name before the app starts. A Cloudflare address means
+  "switched while we were down", so it locks itself. Without an answer it waits.
+- **Never turn on Cloudflare's proxy for the app's name while it runs here**: the next restart would lock it.
+- No internet after a boot means no authentik, so no logins through it: use the `-emrg` SSH names and `sudo app-lock off`.
+
 ## Outposts
 Both outposts are set to manual deployment (no integration). NixOS runs the LDAP outpost, and the
 embedded outpost runs inside the server. The "Local Docker connection" was deleted, because there is
