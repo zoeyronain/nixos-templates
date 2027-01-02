@@ -81,8 +81,8 @@ rsync -a --delete --rsync-path='sudo rsync' --chown=root:root ./ zastra@<fluxer-
 ssh zastra@<fluxer-ip> sudo nixos-rebuild switch --flake /etc/nixos#fluxer
 ```
 Fluxer upgrade (compose only, no rexctl): change `tag` in `modules/fluxer.nix`,
-deploy, then `sudo systemctl --user -M apps@ restart compose-fluxer` (its
-`up --detach` pulls/recreates on the new image). Check with `appc fluxer ps` and
+deploy. The deploy restarts every compose unit that changed (seen 2027-01-02), so Fluxer is offline for
+a moment then; `sudo systemctl --user -M apps@ restart compose-fluxer` does it by hand. Check with `appc fluxer ps` and
 `appc fluxer logs -f`. A NixOS rollback does not roll back Fluxer's database;
 restore with the command the older release logs.
 
