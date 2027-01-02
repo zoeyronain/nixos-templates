@@ -38,7 +38,7 @@ Aspects are merged by name, so only these exist:
 | `standalone` | the desktop without CachyOS, see below |
 | `gaming` | Steam (Proton-GE, Proton-CachyOS, gamescope), gamemode, MangoHud, Heroic, Prism Launcher, Lutris, protonup-rs, Moonlight, VODKA launcher deps (`nix-ld`, umu-launcher), ViceLauncher start command (`steam-run`), the iFruit Companion's ports (TCP 8765 and 8766, home network only), Lucid (launcher for the GTA VI compatibility builds) |
 | `vfio` | GPU passthrough to a Windows VM: AMD IOMMU, vfio modules, libvirt + virt-manager, OVMF, swtpm; the login sessions per GPU |
-| `dev` | VS Code, Claude Code, Codex CLI, oh-my-pi, antigravity-cli, Python 3, Ghidra + UEFI tools, Amazon Corretto 17/21/25 (25 is `java`; all under `~/.jdks`), Termius, Unity Hub, Android Studio + `adb`/`fastboot`, Flutter, devenv + direnv, authentik Agent (SSH with the authentik account; run `ak config setup` once) |
+| `dev` | VS Code, Claude Code, Codex CLI, oh-my-pi, antigravity-cli, Python 3, Ghidra + UEFI tools, Amazon Corretto 17/21/25 (25 is `java`; all under `~/.jdks`), Termius, Unity Hub, Android Studio + `adb`/`fastboot`, Flutter, devenv + direnv, authentik Agent (SSH with the authentik account; run `ak config setup` once), OpenCode and a local language model (llama.cpp, see below) |
 
 ### The helpers in `modules/lib/`
 
@@ -475,6 +475,31 @@ away from this machine), then:
 ```bash
 set -a; . <(sops decrypt --input-type json --output-type binary desktop/nixos/secrets/backup.env)
 restic -r s3:https://s3.us-east-005.backblazeb2.com/BUCKET/desktop snapshots
+```
+
+## Local language model
+
+`modules/dev/local-llm.nix` runs llama.cpp with Qwen4-35B-A3B on the NVIDIA card, for OpenCode
+(its default model) and VS Code (the OpenCode extension, and "Qwen4 35B (local)" in the chat's
+model list). It answers on `http://127.0.0.1:8090` only, which also has a small web chat.
+
+- **Sessions:** it starts with the normal Hyprland session and stops at logout. In "Hyprland
+  (iGPU, VM)" and "Hyprland (any GPU)" it refuses to start, so the Windows VM gets the card.
+- **Memory:** it uses about 10 GB of the card and 21 GB of RAM, which leaves about 2.5 GB of the
+  card with Firefox open. After 10 minutes without a question it frees both; the next question
+  takes about 6 seconds longer. Stop it by hand to start a big game sooner.
+- **Log, stop, start:** `journalctl --user -u llama -e`, `systemctl --user stop llama`,
+  `systemctl --user start llama`
+
+The model is 35 GB, not in the Nix store and not in the backup. Download it once (an interrupted
+download continues), then start the service:
+
+```bash
+mkdir -p ~/models/Qwen4-35B-A3B-UD-Q4_K_M && cd ~/models/Qwen4-35B-A3B-UD-Q4_K_M
+for n in 1 2; do
+  curl -fLO -C - "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-0000$n-of-00002.gguf"
+done
+systemctl --user start llama
 ```
 
 ## Key server for the standby server
