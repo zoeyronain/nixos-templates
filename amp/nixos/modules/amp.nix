@@ -101,12 +101,14 @@ in {
   #   those instances are deleted.)
   #   Hardcore01  BlueMap 9502, UnifiedMetrics 9101
   #   FTB01       game 25568 (not behind the proxy)
+  #   25566/tcp   open for a game server (opened 2027-01-01)
   #   all four    AMP SFTP 2224-2227
   # The instances' own web ports (8081-8084) are reached by ADS over localhost.
   networking.firewall = {
     allowedTCPPorts = [
       8080
       25565
+      25566
       25568
     ];
     allowedUDPPorts = [
