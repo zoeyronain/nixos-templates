@@ -174,6 +174,10 @@ in {
   };
 
   systemd.tmpfiles.rules = [
+    # Made by hand at the move with 0700 for root, so the dump (user postgres) never got in.
+    # 0711: passing through is enough; nobody else can list it.
+    "d /var/backup 0711 root root -"
+    "z /var/backup/*.dump 0600 root root -"
     "d /var/lib/secrets 0700 root root -"
     "d ${stateDir} 0755 root root -"
     # uid 1000 is the `authentik` user inside the images
