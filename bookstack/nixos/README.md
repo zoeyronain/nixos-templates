@@ -46,6 +46,20 @@ systemctl restart bookstack-setup phpfpm-bookstack
 rm -r /var/restore
 ```
 
+## While the wiki runs on the standby server
+`modules/standby.nix` turns on `common/modules/app-lock.nix`. It keeps PHP-FPM, docs-sync and the hourly backup off
+here, through updates and restarts, so that two wikis never take changes at once.
+
+```bash
+app-lock status          # unlocked | locked
+sudo app-lock on         # stop and keep off (talos-nixidy's scripts/switch.sh runs this)
+sudo app-lock off        # start again; also ends the waiting below
+```
+
+- After every boot the host asks public DNS for the wiki's name before the wiki starts. A Cloudflare address means
+  "switched while we were down", so it locks itself. Without an answer it waits.
+- **Never turn on Cloudflare's proxy for the wiki's name while it runs here**: the next restart would lock it.
+
 ## Day to day
 Changes deploy through comin (see `../../README.md`). `bookstack-setup` runs
 `artisan migrate` before PHP-FPM starts, so an upgrade only means bumping `version`
