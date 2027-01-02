@@ -109,6 +109,7 @@ in {
         - ${proxmoxRcloneRules}
         - ${./builder-alerts.yml}
         - ${./host-update-alerts.yml}
+        - ${./host-service-alerts.yml}
 
       alerting:
         alertmanagers:

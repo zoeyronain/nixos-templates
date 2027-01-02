@@ -91,28 +91,3 @@ tests:
             exp_annotations:
               summary: "a: updates are suspended"
               description: "comin on a has been suspended for a day. Resume it with: comin resume."
-
-  # Failed switch: a still has a failed service; b recovered (edge, ddclient); c only has the
-  # user manager that fails after an authentik login
-  - interval: 1m
-    input_series:
-      - series: 'comin_last_deployment_failed{instance="a",job="comin"}'
-        values: '1x120'
-      - series: 'node_systemd_unit_state{instance="a",job="node",name="x.service",state="failed",type="simple"}'
-        values: '1x120'
-      - series: 'comin_last_deployment_failed{instance="b",job="comin"}'
-        values: '1x120'
-      - series: 'node_systemd_unit_state{instance="b",job="node",name="ddclient.service",state="failed",type="oneshot"}'
-        values: '1x5 0x115'
-      - series: 'comin_last_deployment_failed{instance="c",job="comin"}'
-        values: '1x120'
-      - series: 'node_systemd_unit_state{instance="c",job="node",name="user@2007",state="failed",type="notify"}'
-        values: '1x120'
-    alert_rule_test:
-      - eval_time: 60m
-        alertname: HostDeployLeftFailedService
-        exp_alerts:
-          - exp_labels: {severity: warning, instance: a, job: comin}
-            exp_annotations:
-              summary: "a: last deployment left a failed service"
-              description: "The last switch on a ended with errors and a service is still failed. Check: systemctl --failed and journalctl -u comin on a."
