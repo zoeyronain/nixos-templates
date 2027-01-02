@@ -9,6 +9,12 @@
   site = import "${inputs.site}/site.nix";
 in {
   configurations.nixos.desktop.module = {
+    # The line loses 12 to 18 % of the large upload packets (measured 2027-01-02, from two machines).
+    # `cubic` takes every loss for a full line and slows down to 3 Mbit/s; BBR measures the line instead:
+    # 22 Mbit/s for the nightly backup. Harmless once the line is repaired.
+    boot.kernelModules = ["tcp_bbr"];
+    boot.kernel.sysctl."net.ipv4.tcp_congestion_control" = "bbr";
+
     networking.networkmanager.ensureProfiles.profiles.wired-static = {
       connection = {
         id = "wired-static";
