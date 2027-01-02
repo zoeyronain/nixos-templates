@@ -1,5 +1,19 @@
 {
-  flake.modules.homeManager.dev = {pkgs, ...}: {
+  flake.modules.homeManager.dev = {pkgs, ...}: let
+    # Copilot's chat brings its own ripgrep. nixpkgs patches that static program like a normal
+    # one, after which it crashes at every start and each search in the chat fails (seen with
+    # 1.151.1). Use the packaged ripgrep, as nixpkgs does for VS Code's own search. Repacks the
+    # download, compiles nothing. Drop it once the chat can search without it.
+    vscode = pkgs.vscode.overrideAttrs (old: {
+      preFixup =
+        (old.preFixup or "")
+        + ''
+          rg="$out/lib/vscode/resources/app/node_modules.asar.unpacked/@microsoft/copilot-sdk-linux-x64/ripgrep/bin/linux-x64/rg"
+          [ -f "$rg" ] || { echo "Copilot's ripgrep moved, see modules/dev/editors.nix" >&2; exit 1; }
+          ln -sf ${pkgs.ripgrep}/bin/rg "$rg"
+        '';
+    });
+  in {
     programs.vscode = {
       enable = true;
       # settings.json stays a normal file, so VS Code can save changes made in its settings.
@@ -13,14 +27,14 @@
       # terminal still get it. No rebuild of VS Code; --replace-fail breaks the build when
       # nixpkgs changes the line, so this does not go stale silently.
       package =
-        pkgs.runCommandLocal "${pkgs.vscode.pname}-${pkgs.vscode.version}" {
-          inherit (pkgs.vscode) pname version meta;
+        pkgs.runCommandLocal "${vscode.pname}-${vscode.version}" {
+          inherit (vscode) pname version meta;
           # fhs/fhsWithPackages would run the unpatched wrapper.
-          passthru = removeAttrs pkgs.vscode.passthru ["fhs" "fhsWithPackages"];
+          passthru = removeAttrs vscode.passthru ["fhs" "fhsWithPackages"];
         } ''
           mkdir -p "$out/bin"
-          ln -s ${pkgs.vscode}/share "$out/share"
-          cp ${pkgs.vscode}/bin/code "$out/bin/code"
+          ln -s ${vscode}/share "$out/share"
+          cp ${vscode}/bin/code "$out/bin/code"
           chmod +w "$out/bin/code"
           substituteInPlace "$out/bin/code" --replace-fail \
             ' ''${NIXOS_OZONE_WL:+''${WAYLAND_DISPLAY:+--ozone-platform-hint=auto --enable-features=WaylandWindowDecorations --enable-wayland-ime=true --wayland-text-input-version=3}}' ""
