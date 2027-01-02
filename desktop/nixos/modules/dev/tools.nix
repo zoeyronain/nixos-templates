@@ -9,6 +9,7 @@
       go
       fd
       ifrextractor-rs
+      openssl
       uefitool
       # PyGObject is for the phone-connect plugin (noctalia.nix), which runs plain `python3`.
       (python3.withPackages (ps: [ps.pygobject3]))
