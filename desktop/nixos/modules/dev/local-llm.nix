@@ -140,6 +140,9 @@
       };
     };
 
+    # Without this, new chats can start on Copilot's "Auto", which sends the code to the cloud.
+    programs.vscode.profiles.default.userSettings."chat.defaultModel" = id;
+
     programs.vscode.profiles.default.extensions = [
       # OpenCode's own extension, not in nixpkgs. To bump: new version + hash.
       (pkgs.vscode-utils.extensionFromVscodeMarketplace {
