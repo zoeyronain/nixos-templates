@@ -10,7 +10,7 @@
 #    the global list: the menu entry starts the launcher directly, not through `sunbird`.
 #
 # Files: ~/.local/opt/discord-phoenix (Discord), ~/.local/share/sunbird (launcher and
-# loader), ~/.local/share/discord-phoenix (data). Vesktop is separate and not touched.
+# loader), ~/.local/share/discord-phoenix (data).
 # Remove: curl -fsSL https://assets.sunbird.tools/plugins/install-discord.sh | sh -s -- --uninstall
 {
   flake.modules.nixos.desktop = {pkgs, ...}: let

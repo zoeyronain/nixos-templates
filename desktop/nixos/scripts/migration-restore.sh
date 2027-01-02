@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copy what migration-backup.sh saved (from the CachyOS home) into the home of a fresh NixOS
-# install. Run it on the new desktop as your user, with Waterfox, Vesktop and Steam closed.
+# install. Run it on the new desktop as your user, with Waterfox and Steam closed.
 # Needs rsync.
 #
 #   migration-restore.sh BACKUP [--dry-run] [--force]
@@ -12,17 +12,16 @@
 #              the files it replaces as *.pre-restore next to them); without it such an
 #              item is skipped
 #
-# Restores, into $HOME: .waterfox, .config/vesktop, .config/Vencord, the Proton prefixes
+# Restores, into $HOME: .waterfox, .config/Vencord, the Proton prefixes
 # (.local/share/Steam/steamapps/compatdata) and projects. Steam game files were never
 # backed up: install them from Steam again.
 #
-# Before the first run: log in once so Steam, Waterfox and Vesktop have created their
+# Before the first run: log in once so Steam and Waterfox have created their
 # folders and are closed again; reinstall the games in Steam after the restore.
 set -euo pipefail
 
 items=(
   .waterfox
-  .config/vesktop
   .config/Vencord
   .local/share/Steam/steamapps/compatdata
   projects
@@ -61,7 +60,7 @@ home=$(cd "$HOME" && pwd -P)
 [ "$(id -u)" != 0 ] || die "run as your own user, not root"
 
 # Live profiles must not change under the copy.
-for app in waterfox vesktop steam; do
+for app in waterfox steam; do
   if pgrep -u "$USER" -x "$app" >/dev/null 2>&1 || pgrep -u "$USER" -f "/$app" >/dev/null 2>&1; then
     die "$app is running; close it first"
   fi

@@ -7,8 +7,8 @@
 #    private message (it follows the page's favicon).
 #  - Notifications are allowed; links to other sites open in the default browser.
 #  - Profile (login): ~/.config/thelounge-app. Window class: thelounge.
-# The address comes from the private site repo (thelounge.<site.domain.lab>). Uses the
-# same Electron as Vesktop. Replaces the WebCatalog wrapper from CachyOS.
+# The address comes from the private site repo (thelounge.<site.domain.lab>). Uses
+# nixpkgs' Electron. Replaces the WebCatalog wrapper from CachyOS.
 {inputs, ...}: let
   site = import "${inputs.site}/site.nix";
   url = "https://thelounge.${site.domain.lab}";
