@@ -24,7 +24,7 @@
 #
 # Upgrading: bump `version` and both digests (`podman pull` the new tag, then
 # `podman image inspect --format '{{index .RepoDigests 0}}'`), rebuild. authentik
-# migrates the database on start; postgresqlBackup keeps a nightly dump first.
+# migrates the database on start; backup.nix has a dump from within the last hour.
 {
   config,
   lib,
@@ -165,19 +165,7 @@ in {
     '';
   };
 
-  services.postgresqlBackup = {
-    enable = true;
-    databases = ["authentik"];
-    location = "/var/backup/postgresql";
-    compression = "zstd";
-    startAt = "*-*-* 03:15:00";
-  };
-
   systemd.tmpfiles.rules = [
-    # Made by hand at the move with 0700 for root, so the dump (user postgres) never got in.
-    # 0711: passing through is enough; nobody else can list it.
-    "d /var/backup 0711 root root -"
-    "z /var/backup/*.dump 0600 root root -"
     "d /var/lib/secrets 0700 root root -"
     "d ${stateDir} 0755 root root -"
     # uid 1000 is the `authentik` user inside the images
