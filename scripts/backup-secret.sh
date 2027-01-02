@@ -4,7 +4,7 @@
 # restic repository in it and generates the restic password once. Running it again replaces
 # the B2 key and keeps the password.
 #
-#   scripts/backup-secret.sh desktop | forgejo | vaultwarden
+#   scripts/backup-secret.sh bookstack | desktop | forgejo | vaultwarden
 #
 # In Backblaze first: a private bucket with the name in site-vars.sh (NAME_<TEMPLATE>BACKUPBUCKET),
 # lifecycle "Keep only the last version", and an application key for only that bucket,
@@ -15,7 +15,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 name=${1:-}
 case $name in
-  desktop | forgejo | vaultwarden) ;;
+  bookstack | desktop | forgejo | vaultwarden) ;;
   *) sed -n "2,15p" "scripts/$(basename "$0")" | sed "s/^# \\{0,1\\}//"; exit 1 ;;
 esac
 
