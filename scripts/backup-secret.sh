@@ -4,19 +4,21 @@
 # restic repository in it and generates the restic password once. Running it again replaces
 # the B2 key and keeps the password.
 #
-#   scripts/backup-secret.sh authentik | bookstack | desktop | forgejo | vaultwarden
+#   scripts/backup-secret.sh authentik | bookstack | desktop | fluxer | forgejo | vaultwarden
+#
+# fluxer: the HOURLY backup, in secrets/hourly-backup.env. Its secrets/backup.env belongs to the nightly one and is not touched.
 #
 # In Backblaze first: a private bucket with the name in site-vars.sh (NAME_<TEMPLATE>BACKUPBUCKET),
 # lifecycle "Keep only the last version", and an application key for only that bucket,
 # Read and Write.
 # Needs the admin age key in ~/.config/sops/age/keys.txt. Nothing secret is printed.
-# For tests: REPO (another restic repository) and OUT (another file under secrets/).
+# BUCKET: a bucket that is not in site-vars.sh yet. For tests: REPO (another restic repository) and OUT (another file under secrets/).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 name=${1:-}
 case $name in
-  authentik | bookstack | desktop | forgejo | vaultwarden) ;;
-  *) sed -n "2,15p" "scripts/$(basename "$0")" | sed "s/^# \\{0,1\\}//"; exit 1 ;;
+  authentik | bookstack | desktop | fluxer | forgejo | vaultwarden) ;;
+  *) sed -n "2,17p" "scripts/$(basename "$0")" | sed "s/^# \\{0,1\\}//"; exit 1 ;;
 esac
 
 if ! command -v sops >/dev/null || ! command -v restic >/dev/null || ! command -v openssl >/dev/null; then
@@ -26,12 +28,13 @@ fi
 
 # shellcheck source=/dev/null
 . "${SITE_VARS:-$HOME/projects/nixos-site/site-vars.sh}"
-var=NAME_${name^^}BACKUPBUCKET
-bucket=${!var:-}
+var=NAME_${name^^}BACKUPBUCKET file=backup.env
+[ "$name" != fluxer ] || var=NAME_FLUXERHOURLYBACKUPBUCKET file=hourly-backup.env
+bucket=${BUCKET:-${!var:-}}
 [ -n "$bucket" ] || { echo "$var is not in site-vars.sh: pull nixos-site first" >&2; exit 1; }
 cd "$name/nixos"
 repo=${REPO:-s3:https://s3.us-east-005.backblazeb2.com/$bucket/$name}
-out=${OUT:-secrets/backup.env}
+out=${OUT:-secrets/$file}
 
 umask 077
 tmp=$(mktemp -d -p /dev/shm)

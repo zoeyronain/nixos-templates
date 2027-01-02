@@ -33,7 +33,7 @@ This repository is **public**. Two things keep it safe to publish:
 | `<name>/nixos/secrets/` | sops-encrypted files, linked to `/var/lib/secrets/<file>` on the host |
 | `scripts/age-keys.sh` | age keys in Vaultwarden + each host's `.sops.yaml` |
 | `scripts/pull-secrets.sh` | collect the hosts' live secrets into sops (you run it) |
-| `scripts/backup-secret.sh` | the Backblaze key of a machine's off-site backup (`authentik`, `bookstack`, `desktop`, `forgejo`, `vaultwarden`): asks, tries it, writes `secrets/backup.env` (you run it) |
+| `scripts/backup-secret.sh` | the Backblaze key of a machine's off-site backup (`authentik`, `bookstack`, `desktop`, `fluxer`, `forgejo`, `vaultwarden`): asks, tries it, writes `secrets/backup.env` (you run it) |
 | `scripts/deploy.sh` | first deployment of a running host from this machine |
 | `scripts/rollout.sh` | `deploy.sh` for every host in turn, with a health check after each |
 | `scripts/install-vm.sh` | fresh install of a VM (amp, fluxer) with nixos-anywhere |
