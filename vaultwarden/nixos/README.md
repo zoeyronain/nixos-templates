@@ -22,6 +22,30 @@ template, create the CT (unprivileged, nesting=1), then `pct push` this flake in
 (minus ROCKET_TLS/ADDRESS/PORT, DATA_FOLDER, WEB_VAULT_*) to `/var/lib/vaultwarden` and
 `/var/lib/secrets/vaultwarden.env`. The unit stays inactive until that env file exists.
 
+## Backups
+Every night at 23:00 `backup-vaultwarden` copies the vault to `/var/backup/vaultwarden` on the same
+host. Every hour `restic-backups-vaultwarden` uploads a checked copy of the database, the key,
+attachments and sends to Backblaze, encrypted (`modules/backup.nix`). Kept: 24 hourly, 5 daily,
+3 weekly, 2 monthly. A failure shows up as a failed unit in monitoring. Set or replace the key with
+`scripts/backup-secret.sh`. `config.json` is not in it, only in the nightly copy.
+
+On the host, as root (`sudo -i`):
+
+```bash
+systemctl start restic-backups-vaultwarden     # back up now
+restic-vaultwarden snapshots
+
+# Restore. What was saved in the vault after that snapshot is lost.
+restic-vaultwarden restore latest --target /var/restore
+systemctl stop vaultwarden
+rm -f /var/lib/vaultwarden/db.sqlite3-wal /var/lib/vaultwarden/db.sqlite3-shm
+cp -a /var/restore/var/lib/vaultwarden/. /var/lib/vaultwarden/
+cp -a /var/restore/var/lib/vaultwarden-offsite/db.sqlite3 /var/lib/vaultwarden/
+chown -R vaultwarden:vaultwarden /var/lib/vaultwarden
+systemctl start vaultwarden
+rm -r /var/restore
+```
+
 ## Secrets never enter the Nix store
 `vaultwarden.env` (ADMIN_TOKEN etc.), `rsa_key.pem` and the database are copied by the script only.
 
