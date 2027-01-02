@@ -207,6 +207,15 @@ The per-template READMEs describe how each host was migrated, including the old
   open the PR with that list; label `automerge` (the leak-check gates it, not nix-checks, so
   build locally first). Leave `automerge` off while a state-holding service (Elasticsearch,
   Fluxer) needs a snapshot first; add it after.
+  **In groups** (used 2027-01-02): still one PR per host, but up to three hosts merge and
+  deploy together, and the next group waits until all three run the new system without
+  failed services. Label the PRs one after another: labelling many at once fails with "Base
+  branch was modified". Keep the DNS servers (technitium, pihole) in different groups, and
+  amp last and alone: a CachyOS kernel bump is compiled on the builder. Everything loads pve,
+  which also runs the game servers, so ask first when people are playing.
+  **Free space first**: a nixpkgs bump puts 2 to 5 GB of new packages next to the running
+  system. With less than about 5 GB free, grow the disk before merging (`pct resize <vmid>
+  rootfs 32G` on pve, works while the CT runs).
   **Pinned services** are not in nixpkgs or are held back; the flake bump does not move them:
 
   | Host | Pin | File |

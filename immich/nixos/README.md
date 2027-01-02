@@ -36,7 +36,8 @@ rsync -a --delete --rsync-path='sudo rsync' --chown=root:root ./ zastra@<immich-
 ssh zastra@<immich-ip> sudo nixos-rebuild switch --flake /etc/nixos#immich
 ```
 New container: build `.#nixosConfigurations.immich.config.system.build.tarball` and upload
-it as a template. Aliases: `iml` / `imml` (logs), `imr` (restart), `imh` (ping),
+it as a template. Give it a 32 GB root disk: an update adds almost 4 GB, which 16 GB could not
+hold (grown 2027-01-02). Aliases: `iml` / `imml` (logs), `imr` (restart), `imh` (ping),
 `imv` (version), `impsql`, `rebuild`.
 
 ## Updating Immich
