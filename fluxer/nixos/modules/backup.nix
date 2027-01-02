@@ -5,8 +5,9 @@
 #   s3://${bucket}/fluxer/<UTC stamp>/
 #     fluxer-db.pgdump.age        pg_dump -Fc of Fluxer's own PostgreSQL
 #     fluxer.tar.zst.age          fluxerd backup: search index, settings, keys (uploads
-#                                 are already in B2, so not included). Pauses Fluxer
-#                                 for about half a minute.
+#                                 are already in B2, so not included). Fluxer is
+#                                 paused until the archive is written, so it goes to the
+#                                 disk first: straight to B2 that took minutes.
 #     pluralkit.pgdump.age        pg_dump -Fc
 #     bifrost.pgdump.age          pg_dump -Fc
 #     fluxy-mongo.archive.gz.age  mongodump --archive --gzip
@@ -63,6 +64,8 @@ in {
       Nice = 10;
       IOSchedulingClass = "idle";
       PrivateTmp = true;
+      CacheDirectory = "apps-backup";
+      CacheDirectoryMode = "0700";
       NoNewPrivileges = true;
       TimeoutStartSec = "3h";
     };
@@ -84,11 +87,28 @@ in {
         fi
       }
 
+      # put_paused: the same, but the command's output goes to the disk first (encrypted).
+      put_paused() {
+        local name=$1 file=$CACHE_DIRECTORY/$1.age; shift
+        echo "== $name, to the disk"
+        if "$@" | age -r ${recipient} > "$file"; then
+          echo "   written; now the upload"
+          if rclone copyto "$file" "$dest/$name.age"; then
+            echo "   ok $(rclone size --json "$dest/$name.age" | grep -o '"bytes":[0-9]*')"
+          else
+            echo "   FAILED" >&2; failed+=("$name")
+          fi
+        else
+          echo "   FAILED" >&2; failed+=("$name")
+        fi
+        rm -f "$file"
+      }
+
       if running fluxer-db; then
         put fluxer-db.pgdump ${docker} exec fluxer-db pg_dump -U fluxer -d fluxer -Fc --no-owner --no-acl
       fi
       if running fluxer-fluxer-1; then
-        put fluxer.tar.zst ${docker} exec fluxer-fluxer-1 fluxerd backup --out -
+        put_paused fluxer.tar.zst ${docker} exec fluxer-fluxer-1 fluxerd backup --out -
       fi
       if running pluralkit-db-1; then
         put pluralkit.pgdump ${docker} exec pluralkit-db-1 pg_dump -U postgres -Fc postgres
