@@ -11,9 +11,13 @@ so bump both together.
 
 ## Databases
 Each app has a database and an account of the same name, listed with the one host that may
-use it in `databases` in `modules/postgres.nix`. TLS and a password are required. A new
-account has no password and cannot log in until one is set:
-`sudo -u postgres psql -c '\password <name>'`.
+use it in `databases` in `modules/postgres.nix`. A password is required, and TLS too except
+for PluralKit, whose Rust parts are built without it. `scripts/app-passwords.sh` makes the
+passwords for this server and for the apps' host; an account without one cannot log in.
+
+Fluxer checks the certificate: it needs the text of `ca.crt` in `FLUXER_POSTGRES_SSL_CA`.
+Its database has the add-on `pg_stat_statements`, which only an administrator can create, so
+load a dump with `pg_restore --no-owner --no-comments --role=fluxer`.
 
 The databases start empty. Nothing uses this server until an app is moved to it.
 
@@ -21,7 +25,7 @@ The databases start empty. Nothing uses this server until an app is moved to it.
 | Path | What |
 | --- | --- |
 | `/var/lib/postgresql/18` | data directory |
-| `/var/lib/postgresql/tls` | self-signed certificate, made on the first start |
+| `/var/lib/postgresql/tls` | certificate and its authority (`ca.crt`), made on the first start |
 | `/var/backup/postgresql/<db>.sql.gz` | last nightly dump (03:10), on this machine only |
 
 Restoring one database: a dump creates its database itself, so drop the broken one first,
