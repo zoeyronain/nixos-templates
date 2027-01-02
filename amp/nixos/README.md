@@ -21,6 +21,7 @@ were not touched while building it.
 - `modules/amp.nix`: `services.amp` (native instances, `createInContainers = false`),
   ADS01 bootstrap (admin `admin`), and `/usr/lib/jvm/java-{21,25}-amazon-corretto`
   links to nixpkgs' Corretto 21/25, the exact Java paths in the instances' configs.
+  Corretto 25 is also `java` in every shell.
 - `scripts/copy-backups.sh`: streams each instance's newest backup zip from VM 145
   (idle IO priority, `pv` rate limit, SHA-256 verified) to `/home/amp/migration/<I>/`.
 
