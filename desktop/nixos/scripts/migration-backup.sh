@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Back up the important folders of the CachyOS home before that disk is wiped for the
-# new NixOS install. Run it on the running NixOS install, as your user, with Waterfox
-# and Steam closed: the CachyOS disk is mounted at /mnt/cachyos, so the home is
+# new NixOS install. Run it on the running NixOS install, as your user, with Waterfox,
+# Vesktop and Steam closed: the CachyOS disk is mounted at /mnt/cachyos, so the home is
 # read from /mnt/cachyos/@home/$USER. (It also works on CachyOS itself: with no
 # /mnt/cachyos it reads $HOME.) Needs rsync.
 #
@@ -14,7 +14,7 @@
 #   --dry-run       show what would be copied, change nothing
 #   --no-excludes   also copy caches and build folders (node_modules, target, ...)
 #
-# What is copied (relative to $HOME): .waterfox, .config/Vencord,
+# What is copied (relative to $HOME): .waterfox, .config/vesktop, .config/Vencord,
 # the Proton prefixes (.local/share/Steam/steamapps/compatdata) and projects.
 # Steam game files are NOT copied.
 #
@@ -24,6 +24,7 @@ set -euo pipefail
 
 items=(
   .waterfox
+  .config/vesktop
   .config/Vencord
   .local/share/Steam/steamapps/compatdata
   projects
@@ -65,7 +66,7 @@ disk_of() { findmnt -n -o SOURCE --target "$1" | sed 's/\[.*//'; }
   die "DEST is on the same disk as $home; use the data HDD (/mnt/hdd) or the NAS"
 
 # Live profiles copy inconsistent, so refuse while the apps run.
-for app in waterfox steam; do
+for app in waterfox vesktop steam; do
   if pgrep -u "$USER" -x "$app" >/dev/null 2>&1 || pgrep -u "$USER" -f "/$app" >/dev/null 2>&1; then
     die "$app is running; close it first"
   fi
