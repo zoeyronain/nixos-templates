@@ -1,0 +1,15 @@
+groups:
+  - name: host-services
+    rules:
+      # Any failed unit on any host, whatever caused it: authentik's nightly database dump
+      # failed 29 times in December 2026 and nobody was told. The 10 minutes bridge the
+      # moment in which an hourly job that always fails starts again, which would reset
+      # `for`. user@<uid> is left out: it fails after an authentik login and harms nothing.
+      - alert: HostServiceFailed
+        expr: max by (instance, name) (max_over_time(node_systemd_unit_state{state="failed",name!~"user@.*"}[10m])) == 1
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }}: {{ $labels.name }} has failed"
+          description: "{{ $labels.name }} on {{ $labels.instance }} has been failed for over half an hour. Check: journalctl -u {{ $labels.name }} on {{ $labels.instance }}."

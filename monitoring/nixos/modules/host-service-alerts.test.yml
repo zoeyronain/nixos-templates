@@ -1,0 +1,59 @@
+# promtool test rules host-service-alerts.test.yml
+rule_files:
+  - host-service-alerts.yml
+evaluation_interval: 1m
+
+tests:
+  # a: a nightly job failed. b: an hourly job that fails every time and runs for 3 minutes.
+  # c: a service stumbled for 10 minutes. d: only the user manager that fails after a login.
+  - interval: 1m
+    input_series:
+      - series: 'node_systemd_unit_state{instance="a",job="node",name="dump.service",state="failed",type="oneshot"}'
+        values: '0x10 1x200'
+      - series: 'node_systemd_unit_state{instance="a",job="node",name="dump.service",state="active",type="oneshot"}'
+        values: '1x210'
+      - series: 'node_systemd_unit_state{instance="b",job="node",name="hourly.service",state="failed",type="oneshot"}'
+        values: '1x19 0x2 1x56 0x2 1x56 0x2 1x56'
+      - series: 'node_systemd_unit_state{instance="c",job="node",name="web.service",state="failed",type="simple"}'
+        values: '0x10 1x10 0x190'
+      - series: 'node_systemd_unit_state{instance="d",job="node",name="user@2007",state="failed",type="notify"}'
+        values: '1x210'
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: HostServiceFailed
+        exp_alerts: &hourly
+          - exp_labels: {severity: warning, instance: b, name: hourly.service}
+            exp_annotations:
+              summary: "b: hourly.service has failed"
+              description: "hourly.service on b has been failed for over half an hour. Check: journalctl -u hourly.service on b."
+      - eval_time: 81m
+        alertname: HostServiceFailed
+        exp_alerts: &both
+          - exp_labels: {severity: warning, instance: a, name: dump.service}
+            exp_annotations:
+              summary: "a: dump.service has failed"
+              description: "dump.service on a has been failed for over half an hour. Check: journalctl -u dump.service on a."
+          - exp_labels: {severity: warning, instance: b, name: hourly.service}
+            exp_annotations:
+              summary: "b: hourly.service has failed"
+              description: "hourly.service on b has been failed for over half an hour. Check: journalctl -u hourly.service on b."
+      - eval_time: 141m
+        alertname: HostServiceFailed
+        exp_alerts: *both
+
+  # Repaired: the alert goes away
+  - interval: 1m
+    input_series:
+      - series: 'node_systemd_unit_state{instance="a",job="node",name="dump.service",state="failed",type="oneshot"}'
+        values: '1x60 0x60'
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: HostServiceFailed
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: a, name: dump.service}
+            exp_annotations:
+              summary: "a: dump.service has failed"
+              description: "dump.service on a has been failed for over half an hour. Check: journalctl -u dump.service on a."
+      - eval_time: 75m
+        alertname: HostServiceFailed
+        exp_alerts: []

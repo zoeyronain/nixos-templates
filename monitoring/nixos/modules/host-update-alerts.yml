@@ -40,15 +40,3 @@ groups:
         annotations:
           summary: "{{ $labels.instance }}: updates are suspended"
           description: "comin on {{ $labels.instance }} has been suspended for a day. Resume it with: comin resume."
-
-      # A switch also counts as failed when a service only stumbled and recovered (status
-      # 4), so this needs a service that is still failed. user@<uid> is left out: it fails
-      # after every authentik login and says nothing about the deployment.
-      - alert: HostDeployLeftFailedService
-        expr: comin_last_deployment_failed == 1 and on (instance) (count by (instance) (node_systemd_unit_state{state="failed",name!~"user@.*"} == 1) > 0)
-        for: 30m
-        labels:
-          severity: warning
-        annotations:
-          summary: "{{ $labels.instance }}: last deployment left a failed service"
-          description: "The last switch on {{ $labels.instance }} ended with errors and a service is still failed. Check: systemctl --failed and journalctl -u comin on {{ $labels.instance }}."
