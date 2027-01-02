@@ -29,7 +29,7 @@ Aspects are merged by name, so only these exist:
 | Aspect | What's in it |
 |---|---|
 | `base` | nix settings, boot, CachyOS kernel, locale, networking, user, Home Manager, sops-nix, CLI tools |
-| `desktop` | Hyprland, Umbriel, Noctalia, greetd, PipeWire, fonts, kitty, Stylix (duskfox), writable `mimeapps.list`, and the apps in `modules/apps`: Waterfox, Firefox, ungoogled-chromium, Fluxer, Vesktop (`sync-vesktop` while CachyOS exists), Sunbird (Discord's native client with plugins, starts at login instead of Vesktop; run `sunbird` once to install), Telegram, Signal, The Lounge (Electron tray app), YouTube Music, Spotify, mpv, VLC, yt-dlp with ffmpeg and deno, GnuPG (`gpg`, with a Qt passphrase window), Jellyfin MPV Shim, ONLYOFFICE, Betterbird (Thunderbird fork that closes to the tray, starts at login), Nextcloud, Krita, Luciole (default file manager), Nemo, Ark, 7-Zip (with RAR), rar/unrar, GParted (NTFS/exFAT/FAT tools), Bitwarden, OpenLinkHub, Piper; from `modules/hardware`: OpenRGB, Gearshift (G903, from the fork) and the G903 debounce filter |
+| `desktop` | Hyprland, Umbriel, Noctalia, greetd, PipeWire, fonts, kitty, Stylix (duskfox), writable `mimeapps.list`, and the apps in `modules/apps`: Waterfox, Firefox, ungoogled-chromium, Fluxer, Sunbird (Discord's native client with plugins, starts at login; run `sunbird` once to install), Telegram, Signal, The Lounge (Electron tray app), YouTube Music, Spotify, mpv, VLC, yt-dlp with ffmpeg and deno, GnuPG (`gpg`, with a Qt passphrase window), Jellyfin MPV Shim, ONLYOFFICE, Betterbird (Thunderbird fork that closes to the tray, starts at login), Nextcloud, Krita, Luciole (default file manager), Nemo, Ark, 7-Zip (with RAR), rar/unrar, GParted (NTFS/exFAT/FAT tools), Bitwarden, OpenLinkHub, Piper; from `modules/hardware`: OpenRGB, Gearshift (G903, from the fork) and the G903 debounce filter |
 | `nvidia` | NVIDIA open driver, VA-API, CUDA toolkit + cache |
 | `amdgpu` | the Radeon 610M iGPU (`/dev/dri/igpu`); hides Mesa's ARM Mali driver from Vulkan apps (`VK_LOADER_DRIVERS_DISABLE`), which prints "failed to connect to vdrm backend" since Mesa 26.3.3 |
 | `ryzen-smu`, `uhwmon` | CPU SMU access (`zensmu`), sensor kernel module + `lm_sensors` |
@@ -236,12 +236,12 @@ Back up `/var/lib/sbctl` (it is the only copy of the keys).
 
 The `standalone` aspect (`modules/system/standalone.nix`) configures the desktop as if the
 CachyOS install no longer exists: the `/mnt/cachyos` mount is gone, `~/.waterfox` is an
-ordinary directory (the profile lives in this home), `sync-vesktop` is not installed, and
+ordinary directory (the profile lives in this home), and
 Secure Boot uses NixOS's own keys (above). It sets `desktop.cachyos.present = false`.
 The host imports it (CachyOS was replaced on 2026-12-19); remove `standalone` from the
 imports in `modules/hosts/desktop/desktop.nix` to go back to dual-boot. It deletes
-nothing, so copy what you want (the Waterfox profile, Vesktop, ...) out of the CachyOS home
-**before** that disk goes; `sync-vesktop` can still do Vesktop while the mounts exist.
+nothing, so copy what you want (the Waterfox profile, ...) out of the CachyOS home
+**before** that disk goes.
 
 ## Checks
 
@@ -353,8 +353,8 @@ Do these once, in this order. Nothing here is in git on purpose (keys, logins, s
    working yet, `NIX_CONFIG="access-tokens = github.com=$(gh auth token)" sudo --preserve-env=NIX_CONFIG nixos-rebuild switch --flake .#desktop`.
 8. **authentik Agent** (SSH to the homelab with the authentik account): `ak config setup`,
    then restart the desktop app.
-9. **Restore the old data** with `scripts/migration-restore.sh` (Waterfox, Vesktop, Proton
-   prefixes, projects): close Steam, Waterfox and Vesktop (Steam and Waterfox autostart with the
+9. **Restore the old data** with `scripts/migration-restore.sh` (Waterfox, Proton
+   prefixes, projects): close Steam and Waterfox (Steam and Waterfox autostart with the
    session and create their own folders, so a plain run skips those items) and run it with
    `--force`, which merges and keeps replaced files as `*.pre-restore`. The steps and what is not covered are in the
    GitBooks page "Migrating to a fresh install".
