@@ -3,8 +3,10 @@
 # password and key, and the docs say they are not encrypted).
 #
 #   s3://${bucket}/fluxer/<UTC stamp>/
-#     fluxer.tar.zst.age          fluxerd backup: database, search index, settings,
-#                                 keys (uploads are already in B2, so not included)
+#     fluxer-db.pgdump.age        pg_dump -Fc of Fluxer's own PostgreSQL
+#     fluxer.tar.zst.age          fluxerd backup: search index, settings, keys (uploads
+#                                 are already in B2, so not included). Pauses Fluxer
+#                                 for about half a minute.
 #     pluralkit.pgdump.age        pg_dump -Fc
 #     bifrost.pgdump.age          pg_dump -Fc
 #     fluxy-mongo.archive.gz.age  mongodump --archive --gzip
@@ -82,6 +84,9 @@ in {
         fi
       }
 
+      if running fluxer-db; then
+        put fluxer-db.pgdump ${docker} exec fluxer-db pg_dump -U fluxer -d fluxer -Fc --no-owner --no-acl
+      fi
       if running fluxer-fluxer-1; then
         put fluxer.tar.zst ${docker} exec fluxer-fluxer-1 fluxerd backup --out -
       fi
