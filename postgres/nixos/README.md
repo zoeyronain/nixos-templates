@@ -19,7 +19,17 @@ Fluxer checks the certificate: it needs the text of `ca.crt` in `FLUXER_POSTGRES
 Its database has the add-on `pg_stat_statements`, which only an administrator can create, so
 load a dump with `pg_restore --no-owner --no-comments --role=fluxer`.
 
-The databases start empty. Nothing uses this server until an app is moved to it.
+The databases start empty. Nothing uses this server until an app is moved to it. Fluxer and
+PluralKit are next; loading copies of their data took 4.4 and 0.1 seconds in a rehearsal.
+PluralKit's .NET part can use TLS (`SSL Mode=Require;Trust Server Certificate=true`).
+
+New passwords: delete the three files `scripts/app-passwords.sh` names, run it again, deploy
+both hosts and restart the apps. Until both are deployed, new connections are refused.
+
+## Live copy
+`modules/standby.nix` opens an encrypted link to the standby server, where a read-only copy
+of the whole server runs (`postgres-home` in `talos-nixidy`). Keys: `scripts/standby-link.sh`.
+The last 8 GB of changes are kept for it while the link is down.
 
 ## State
 | Path | What |
