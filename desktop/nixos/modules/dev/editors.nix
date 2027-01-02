@@ -1,5 +1,10 @@
 {
-  flake.modules.homeManager.dev = {pkgs, ...}: let
+  flake.modules.homeManager.dev = {
+    config,
+    lib,
+    pkgs,
+    ...
+  }: let
     # Copilot's chat brings its own ripgrep. nixpkgs patches that static program like a normal
     # one, after which it crashes at every start and each search in the chat fails (seen with
     # 1.151.1). Use the packaged ripgrep, as nixpkgs does for VS Code's own search. Repacks the
@@ -39,6 +44,26 @@
           substituteInPlace "$out/bin/code" --replace-fail \
             ' ''${NIXOS_OZONE_WL:+''${WAYLAND_DISPLAY:+--ozone-platform-hint=auto --enable-features=WaylandWindowDecorations --enable-wayland-ime=true --wayland-text-input-version=3}}' ""
         '';
+    };
+
+    # Zed, with OpenCode in its agent panel. The command is `zeditor`.
+    programs.zed-editor = {
+      enable = true;
+      extensions = ["nix"];
+      extraPackages = [pkgs.nixd];
+      # Changes made in Zed are kept, like in VS Code; these values come back at every rebuild.
+      userSettings = {
+        auto_update = false;
+        telemetry = {
+          diagnostics = false;
+          metrics = false;
+        };
+        agent_servers.OpenCode = {
+          type = "custom";
+          command = lib.getExe config.programs.opencode.package;
+          args = ["acp"];
+        };
+      };
     };
   };
 }

@@ -7,6 +7,9 @@
 # After `idleSeconds` without a question the model leaves the card, so games get the memory
 # back; the next question loads it again. By hand: systemctl --user stop|start llama
 #
+# Nvidia's Cascade-3-30B-A3B was tried on 2027-01-02: slower, and it solved one of four ai-bench
+# tasks where Qwen4 solved all four.
+#
 # The model (35 GB) is not in the Nix store. Without the files the service does not start;
 # the README ("Local language model") has the download command.
 {
@@ -21,7 +24,8 @@
     id = "qwen4-35b-a3b";
     name = "Qwen4 35B (local)";
     context = 65536;
-    maxOutput = 8192;
+    # Thinking counts too: with 8192 Qwen4 was cut off in the middle of a longer coding task.
+    maxOutput = 16384;
     idleSeconds = 600;
     model = "${config.home.homeDirectory}/models/Qwen4-35B-A3B-UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf";
 

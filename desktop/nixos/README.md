@@ -38,7 +38,7 @@ Aspects are merged by name, so only these exist:
 | `standalone` | the desktop without CachyOS, see below |
 | `gaming` | Steam (Proton-GE, Proton-CachyOS, gamescope), gamemode, MangoHud, Heroic, Prism Launcher, Lutris, protonup-rs, Moonlight, VODKA launcher deps (`nix-ld`, umu-launcher), ViceLauncher start command (`steam-run`), the iFruit Companion's ports (TCP 8765 and 8766, home network only), Lucid (launcher for the GTA VI compatibility builds) |
 | `vfio` | GPU passthrough to a Windows VM: AMD IOMMU, vfio modules, libvirt + virt-manager, OVMF, swtpm; the login sessions per GPU |
-| `dev` | VS Code, Claude Code, Codex CLI, oh-my-pi, antigravity-cli, Python 3, Ghidra + UEFI tools, Amazon Corretto 17/21/25 (25 is `java`; all under `~/.jdks`), Termius, Unity Hub, Android Studio + `adb`/`fastboot`, Flutter, devenv + direnv, authentik Agent (SSH with the authentik account; run `ak config setup` once), OpenCode and a local language model (llama.cpp, see below), `ai-bench` + `ai` (compare Claude Code, Codex and Antigravity, see below) |
+| `dev` | VS Code, Zed, Claude Code, Codex CLI, oh-my-pi, antigravity-cli, Python 3, Ghidra + UEFI tools, Amazon Corretto 17/21/25 (25 is `java`; all under `~/.jdks`), Termius, Unity Hub, Android Studio + `adb`/`fastboot`, Flutter, devenv + direnv, authentik Agent (SSH with the authentik account; run `ak config setup` once), OpenCode and a local language model (llama.cpp, see below), `ai-bench` + `ai` (compare Claude Code, Codex, Antigravity and the local model, see below) |
 
 ### The helpers in `modules/lib/`
 
@@ -480,8 +480,9 @@ restic -r s3:https://s3.us-east-005.backblazeb2.com/BUCKET/desktop snapshots
 ## Local language model
 
 `modules/dev/local-llm.nix` runs llama.cpp with Qwen4-35B-A3B on the NVIDIA card, for OpenCode
-(its default model) and VS Code (the OpenCode extension, and "Qwen4 35B (local)" in the chat's
-model list). It answers on `http://127.0.0.1:8090` only, which also has a small web chat.
+(its default model), Zed (through OpenCode) and VS Code (the OpenCode extension, and "Qwen4 35B
+(local)" in the chat's model list). It answers on `http://127.0.0.1:8090` only, which also has a
+small web chat.
 
 - **Sessions:** it starts with the normal Hyprland session and stops at logout. In "Hyprland
   (iGPU, VM)" and "Hyprland (any GPU)" it refuses to start, so the Windows VM gets the card.
@@ -505,10 +506,11 @@ systemctl --user start llama
 ## Comparing the coding tools
 
 `modules/dev/ai-bench/` has small tasks in seven categories (nix, debug, feature, refactor, review,
-lookup, shell) with hidden checks. Every run counts towards the limits of the plan it uses.
+lookup, shell) with hidden checks. Every run counts towards the limits of the plan it uses; the
+local model is free.
 
 ```bash
-ai-bench run --quick          # one task per category on claude, codex and agy
+ai-bench run --quick          # one task per category on claude, codex, agy and the local model
 ai-bench run                  # the rest; finished tasks are skipped, so it can be continued
 ai-bench run --again nix      # another round, for steadier scores
 ai-bench run -u claude:sonnet@high # another model, as its own contestant
@@ -523,9 +525,12 @@ choice and `ai -p` answers once.
 
 - The tools run without permission prompts inside bubblewrap: an empty home with only their own
   login, no Nix daemon, and no access to projects or SSH keys. They do have internet access.
-- A bare tool name means Opus 5.6, GPT-6.3 Astra or Gemini 4 Carbon, all at medium effort
-  (`DEFAULTS` in `ai_bench.py`). `ai` uses them too.
+- A bare tool name means Opus 5.6, GPT-6.3 Astra or Gemini 4 Carbon, all at medium effort, or Qwen4
+  for `opencode` (`DEFAULTS` in `ai_bench.py`). `ai` uses them too.
+- The local model is left out when `llama` is not running.
 - Scores within 5 points count as equal; the faster tool wins then.
+- Tools are compared on the tasks they have all done, so extra tasks are no advantage.
+- An answer that runs over the length limit is graded as it is, like one that ran out of time.
 - A task is cut off after 10 minutes (`--timeout`) and scores 0. Gemini Carbon often thinks for minutes
   without showing anything; that is not a hang.
 - A limit or login error is not scored, and a tool stops after two in a row.

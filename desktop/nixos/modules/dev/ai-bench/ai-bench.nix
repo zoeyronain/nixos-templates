@@ -1,4 +1,4 @@
-# ai-bench compares Claude Code, Codex and Antigravity; ai opens the best one for a job.
+# ai-bench compares Claude Code, Codex, Antigravity and the local model; ai opens the best one for a job.
 {
   flake.modules.homeManager.dev = {
     pkgs,
