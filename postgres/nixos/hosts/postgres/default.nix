@@ -3,6 +3,7 @@
     ./hardware-configuration.nix
     ../../../../common/modules/base.nix
     ../../modules/postgres.nix
+    ../../modules/standby.nix
     ../../../../common/modules/authentik-agent.nix
   ];
 
