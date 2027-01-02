@@ -31,9 +31,9 @@ in {
       # The "Hyprland Settings" plugin checks its config with `luac -p`; it needs the
       # Lua version Hyprland is built against.
       lua5_5
-      # Programs the enabled Noctalia plugins call (the list is in config.toml).
+      # Programs the enabled Noctalia plugins call (the list is in config.toml). headroom's
+      # codex is in dev/ai-agents.nix.
       alacritty # agy
-      codex # headroom
       fzf # file-search
       jq # file-search
       ncdu # file-search
