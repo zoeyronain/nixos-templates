@@ -7,6 +7,7 @@ Authelia). Runs as CT 805 at **<authentik-ip>**, the same IP CT 142 had, so its 
 flake.nix                        nixos-26.11 + home-manager release-26.11, host `authentik`
 hosts/authentik/                 base system, admin user, sshd; Proxmox LXC (CT 805, nesting + keyctl)
 modules/authentik.nix            official server/worker/LDAP-outpost images (podman), PostgreSQL 16
+modules/backup.nix               hourly backup to Backblaze, see "Backup"
 home/default.nix                 Home Manager: zsh, starship, git, ak* aliases
 scripts/migrate-authentik.sh     prepare (pull images) / cutover (stop old, move DB + secrets, start)
 ```
@@ -32,13 +33,34 @@ running version, the authentik-nix module can replace the containers on the same
 All containers use host networking.
 
 ## State and secrets
-- **PostgreSQL 16, database `authentik`:** nightly `pg_dump` to `/var/backup/postgresql` (03:15).
+- **PostgreSQL 16, database `authentik`:** hourly `pg_dump` to `/var/backup/postgresql`, before every backup.
   The dump from CT 142 is kept as `/var/backup/authentik-ct142-2026-12-03.dump`.
 - **`/var/lib/authentik/{data,certs,custom-templates}`:** mounted into the containers.
 - **`/var/lib/secrets/authentik.env`:** holds the secret key, the DB password and the SMTP login.
 - **`/var/lib/secrets/authentik-ldap.env`:** holds the LDAP outpost token.
 
 The containers don't start until the secret files exist.
+
+## Backup
+Every hour `restic-backups-authentik` uploads a fresh database dump and the (so far empty) upload folders to
+Backblaze, encrypted (`modules/backup.nix`). Kept: 24 hourly, 5 daily, 3 weekly, 2 monthly. The standby server
+fetches its copy from there. The B2 key and the restic password are in `secrets/backup.env`; set or replace
+the key with `../../scripts/backup-secret.sh authentik`. The secret key and the outpost's token are not in the
+backup, they are in this repo.
+
+On the host, as root (`sudo -i`):
+
+```bash
+systemctl start restic-backups-authentik     # back up now
+restic-authentik snapshots
+# Restore the database:
+restic-authentik restore latest --target /var/restore
+systemctl stop podman-authentik-ldap podman-authentik-worker podman-authentik-server
+cd /tmp; sudo -u postgres dropdb authentik    # the dump makes it again
+zcat /var/restore/var/backup/postgresql/authentik.sql.gz | sudo -u postgres psql -v ON_ERROR_STOP=1 -d postgres
+systemctl start podman-authentik-server podman-authentik-worker podman-authentik-ldap
+rm -r /var/restore
+```
 
 ## Outposts
 Both outposts are set to manual deployment (no integration). NixOS runs the LDAP outpost, and the

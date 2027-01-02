@@ -3,6 +3,7 @@
     ./hardware-configuration.nix
     ../../../../common/modules/base.nix
     ../../modules/authentik.nix
+    ../../modules/backup.nix
   ];
 
   networking.hostName = "authentik";
