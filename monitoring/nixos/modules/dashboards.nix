@@ -41,6 +41,7 @@
     "nextcloud"
     "nitter"
     "pihole"
+    "postgres"
     "technitium"
     "thelounge"
     "trek"
