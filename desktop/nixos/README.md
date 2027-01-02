@@ -511,7 +511,7 @@ lookup, shell) with hidden checks. Every run counts towards the limits of the pl
 ai-bench run --quick          # one task per category on claude, codex and agy
 ai-bench run                  # the rest; finished tasks are skipped, so it can be continued
 ai-bench run --again nix      # another round, for steadier scores
-ai-bench run -u claude:sonnet # a certain model, as its own contestant
+ai-bench run -u claude:sonnet@high # another model, as its own contestant
 ai-bench report --details
 ai-bench prefer review codex  # always use this one; `auto` undoes it
 ai-bench check                # tests the grading, uses no plan
@@ -523,6 +523,8 @@ choice and `ai -p` answers once.
 
 - The tools run without permission prompts inside bubblewrap: an empty home with only their own
   login, no Nix daemon, and no access to projects or SSH keys. They do have internet access.
+- A bare tool name means Opus 5.6, GPT-6.3 Astra or Gemini 4 Carbon, all at medium effort
+  (`DEFAULTS` in `ai_bench.py`). `ai` uses them too.
 - Scores within 5 points count as equal; the faster tool wins then.
 - A limit or login error is not scored, and a tool stops after two in a row.
 - `agy` is only ever started as the real program, never through its login elsewhere.
