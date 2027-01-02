@@ -98,6 +98,8 @@ Fluxer. Query it: `appsdocker exec -it fluxer-db psql -U fluxer -d fluxer`.
   therefore refuses to start while `fluxer_kv` has fewer than 1000 rows.
 - `fluxerd backup`, `restore` and `postgres-upgrade` leave this database out. Dump it before every Fluxer upgrade:
   `sudo systemctl start apps-backup`.
+- Planned: this database and PluralKit's move to the shared server (`../../postgres/nixos`).
+  `secrets/postgres-home.env` holds the connection settings for it; nothing reads them yet.
 - New password: change both values in `secrets/fluxer-db.env` and `alter role fluxer password ...` in the database.
 
 ## Backups (apps-backup.timer, 03:30 daily)
