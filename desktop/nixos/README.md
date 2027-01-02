@@ -455,6 +455,9 @@ list of folders is at its top). It reads a frozen snapshot of `/home`, runs at i
 and uploads at most 20 Mbit/s. Kept: 5 daily, 3 weekly, 2 monthly. If it fails, a desktop
 notification says so. Not in it: games, `~/Downloads`, `~/Nextcloud`, the data HDD.
 
+Very slow? Check the line with `ping -c 100 -i 0.1 -s 1300 -q 1.1.1.1`: on 2027-01-02 it lost 14 % of the large packets and none of the
+small ones (`-s 100`). BBR is on for that reason (`modules/hosts/desktop/network.nix`).
+
 Turn on, or replace the key: `scripts/backup-secret.sh desktop`, commit `secrets/backup.env`.
 Without that file there is no backup.
 
