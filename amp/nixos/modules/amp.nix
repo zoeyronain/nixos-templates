@@ -76,6 +76,9 @@ in {
     "/usr/lib/jvm/java-25-amazon-corretto"."L+".argument = "${withNativeLibs pkgs.corretto25}";
   };
 
+  # `java` in every shell, for trying a server by hand. AMP uses the paths above.
+  environment.systemPackages = [(withNativeLibs pkgs.corretto25)];
+
   # Generate the ADS admin password once, before nix-amp's bootstrap reads it.
   systemd.services.amp-admin-password = {
     description = "Generate the AMP ADS admin password (once)";
