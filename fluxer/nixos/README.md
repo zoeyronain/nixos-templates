@@ -91,10 +91,20 @@ copy to `/var/lib/vz/dump/vzdump-qemu-813-<date>.vma.zst`, `qmrestore ... 813
 --storage local-lvm`, then: delete ide2, `--net0 virtio,bridge=vmbr0` (the image
 has a zero MAC), add efidisk0, `--boot order=virtio0`, resize virtio0, tag.
 
+## Database
+Fluxer's PostgreSQL 17 is the container `fluxer-db` (`modules/fluxer-db.nix`, volume `fluxer-db`), not the one built into
+Fluxer. Query it: `appsdocker exec -it fluxer-db psql -U fluxer -d fluxer`.
+- Fluxer also starts on an empty database, looks healthy and is a new instance without users. `compose-fluxer`
+  therefore refuses to start while `fluxer_kv` has fewer than 1000 rows.
+- `fluxerd backup`, `restore` and `postgres-upgrade` leave this database out. Dump it before every Fluxer upgrade:
+  `sudo systemctl start apps-backup`.
+- New password: change both values in `secrets/fluxer-db.env` and `alter role fluxer password ...` in the database.
+
 ## Backups (apps-backup.timer, 03:30 daily)
 age-encrypted to your admin key (`age165rx…scvd9ae`), streamed with rclone to
 `s3://<fluxer-backup-bucket>/fluxer/<UTC stamp>/` on B2 (`s3.us-east-005`), 30-day
-retention: `fluxer.tar.zst.age` (`fluxerd backup`; uploads already live in B2),
+retention: `fluxer-db.pgdump` (the database), `fluxer.tar.zst.age` (`fluxerd backup`: search index, settings and keys; it
+pauses Fluxer for about half a minute; uploads already live in B2),
 `pluralkit.pgdump`, `bifrost.pgdump`, `fluxy-mongo.archive.gz`, volume tars,
 FishingBucket `data/`+`runtime/`. Parts that aren't running are skipped.
 Credentials: Fluxer's B2 key (`secrets/backup.env`). Needs the bucket to exist and
@@ -103,7 +113,11 @@ last version") so deleted copies don't linger as hidden versions.
 
 Run now: `sudo systemctl start apps-backup; journalctl -u apps-backup` (alias `bk`).
 Restore Fluxer: `age -d -i ~/.config/sops/age/keys.txt fluxer.tar.zst.age > f.tar.zst`,
-`appc fluxer stop`, `appc fluxer run --rm -T fluxer restore - < f.tar.zst`, `appc fluxer up -d`.
+`appc fluxer stop`, `appc fluxer run --rm -T fluxer restore - < f.tar.zst`. Then the database, `fluxer-db.pgdump.age` of the
+same folder decrypted to `db.pgdump`: `appsdocker exec -i fluxer-db pg_restore --clean --if-exists --no-owner --no-acl
+--exit-on-error --single-transaction -U fluxer -d fluxer < db.pgdump`, and `appc fluxer up -d`. Backups from before
+fluxer-db existed have the dump inside the archive, `postgres/fluxer.dump`; `restore` refuses those while
+`FLUXER_POSTGRES_URL` is set, so start from a volume restored without it.
 
 ## Before cutover (no downtime)
 1. `./scripts/import-secrets.sh` (you run it: `! ./scripts/import-secrets.sh`).
