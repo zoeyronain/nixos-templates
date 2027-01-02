@@ -115,3 +115,43 @@ tests:
             exp_annotations:
               summary: "standby server: Argo CD app bad is OutOfSync and Degraded"
               description: "It has not followed the git repository for an hour. Check: kubectl -n argocd describe app bad."
+
+  # Backups made there. good: every hour. old: last one at minute 0. never: none ever worked. home: the app runs at
+  # home, its job is suspended. switched: last one long ago, runs there again since minute 200, first backup at 210.
+  - interval: 1m
+    input_series:
+      - series: 'kube_cronjob_created{instance="standby",job="standby",namespace="never",cronjob="never-backup"}'
+        values: '0x300'
+      - series: 'kube_cronjob_status_last_successful_time{instance="standby",job="standby",namespace="good",cronjob="good-backup"}'
+        values: '0x59 3600x59 7200x59 10800x59 14400x59'
+      - series: 'kube_cronjob_status_last_successful_time{instance="standby",job="standby",namespace="old",cronjob="old-backup"}'
+        values: '0x300'
+      - series: 'kube_cronjob_status_last_successful_time{instance="standby",job="standby",namespace="home",cronjob="home-backup"}'
+        values: '0x300'
+      - series: 'kube_cronjob_status_last_successful_time{instance="standby",job="standby",namespace="switched",cronjob="switched-backup"}'
+        values: '0x209 12600x90'
+      - series: 'kube_cronjob_spec_suspend{instance="standby",job="standby",namespace="never",cronjob="never-backup"}'
+        values: '0x300'
+      - series: 'kube_cronjob_spec_suspend{instance="standby",job="standby",namespace="good",cronjob="good-backup"}'
+        values: '0x300'
+      - series: 'kube_cronjob_spec_suspend{instance="standby",job="standby",namespace="old",cronjob="old-backup"}'
+        values: '0x300'
+      - series: 'kube_cronjob_spec_suspend{instance="standby",job="standby",namespace="home",cronjob="home-backup"}'
+        values: '1x300'
+      - series: 'kube_cronjob_spec_suspend{instance="standby",job="standby",namespace="switched",cronjob="switched-backup"}'
+        values: '1x199 0x100'
+    alert_rule_test:
+      - eval_time: 160m
+        alertname: StandbyBackupOld
+        exp_alerts: []
+      - eval_time: 240m
+        alertname: StandbyBackupOld
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: standby, job: standby, namespace: old, cronjob: old-backup}
+            exp_annotations:
+              summary: "standby server: old runs there without a fresh backup"
+              description: "old-backup last succeeded 4h 0m 0s ago (it runs every hour), and the newest data is only on that server. Check: kubectl -n old logs -l app=old-backup --all-containers."
+          - exp_labels: {severity: warning, instance: standby, job: standby, namespace: never, cronjob: never-backup}
+            exp_annotations:
+              summary: "standby server: never runs there without a fresh backup"
+              description: "never-backup last succeeded 4h 0m 0s ago (it runs every hour), and the newest data is only on that server. Check: kubectl -n never logs -l app=never-backup --all-containers."

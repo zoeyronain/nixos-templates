@@ -26,7 +26,21 @@ groups:
           summary: "standby server: the copy of {{ $labels.namespace }} is old"
           description: "{{ $labels.cronjob }} last succeeded {{ $value | humanizeDuration }} ago (it runs every hour). Check: kubectl -n {{ $labels.namespace }} logs -l app={{ $labels.cronjob }}, and restic-backups-{{ $labels.namespace }} on the live host."
 
-      # Without these the rule above can never fire.
+      # The other way round: the hourly jobs <app>-backup run only while the app runs on the standby, where its
+      # newest data then exists nowhere else. Right after a switch the last success is an old one or none, and the
+      # first backup follows at once, hence the half hour. With home off, healthchecks.io tells instead.
+      - alert: StandbyBackupOld
+        expr: >
+          time() - (kube_cronjob_status_last_successful_time{job="standby",cronjob=~".+-backup"} or kube_cronjob_created{job="standby",cronjob=~".+-backup"}) > 8100
+          and on (namespace, cronjob) kube_cronjob_spec_suspend{job="standby"} == 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "standby server: {{ $labels.namespace }} runs there without a fresh backup"
+          description: "{{ $labels.cronjob }} last succeeded {{ $value | humanizeDuration }} ago (it runs every hour), and the newest data is only on that server. Check: kubectl -n {{ $labels.namespace }} logs -l app={{ $labels.cronjob }} --all-containers."
+
+      # Without these StandbyCopyOld can never fire.
       - alert: StandbyMetricsMissing
         expr: absent(kube_cronjob_created{job="standby",cronjob=~".+-fetch"}) and on () up{job="standby"} == 1
         for: 15m
