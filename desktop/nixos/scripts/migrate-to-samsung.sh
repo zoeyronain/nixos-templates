@@ -17,7 +17,7 @@
 #   --keep-mounted        leave /mnt mounted at the end
 #
 # Needs, before it starts (it checks all of this):
-#   - migration-backup.sh has run (Waterfox, Steam closed) and the copy is on --hdd
+#   - migration-backup.sh has run (Waterfox, Vesktop, Steam closed) and the copy is on --hdd
 #   - /var/lib/sops-nix/key.txt on this machine decrypts secrets/secrets.yaml
 #   - /var/lib/sbctl holds the Secure Boot keys the firmware already trusts
 #
@@ -173,7 +173,7 @@ else
   done < <(findmnt -rno TARGET,SOURCE)
 fi
 
-for app in waterfox steam; do
+for app in waterfox vesktop steam; do
   if pgrep -u "$user" -x "$app" >/dev/null || pgrep -u "$user" -f "/$app" >/dev/null; then
     die "$app is running; close it (its data is on the disk being wiped)"
   fi
@@ -191,7 +191,7 @@ backup=$(find "$hdd" -maxdepth 1 -type d -name 'migration-backup-*' 2>/dev/null 
 if [ -n "$backup" ]; then
   echo "backup : $backup"
   found=0
-  for i in .waterfox .config/Vencord .local/share/Steam/steamapps/compatdata projects; do
+  for i in .waterfox .config/vesktop .config/Vencord .local/share/Steam/steamapps/compatdata projects; do
     if [ -d "$backup/$i" ]; then found=$((found + 1)); else warn "not in the backup: $i"; fi
   done
   [ "$found" -gt 0 ] || [ "$skip_backup_check" = 1 ] || die "$backup holds none of the expected folders"
@@ -347,8 +347,8 @@ Done. Next:
      This WD install stays bootable as a fallback.
   2. At the greeter TYPE the password (it unlocks the keyring), pick Hyprland.
   3. Run: bwunlock ; bw status ; bw-nixos status   (both must say unlocked)
-  4. Restore the CachyOS data: scripts/migration-restore.sh $hdd   (Steam and Waterfox
-     opened and closed once first)
+  4. Restore the CachyOS data: scripts/migration-restore.sh $hdd   (Steam, Waterfox and
+     Vesktop opened and closed once first)
   5. In ~/projects/nixOS-templates: git diff shows 'standalone' and the disk name 'samsung'; commit
      them on a branch and open the PR, or the next nrs would turn them off again (only once
      the WD install is retired: it is built from the same files).
