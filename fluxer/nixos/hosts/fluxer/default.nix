@@ -10,6 +10,7 @@
     ../../../../common/modules/authentik-agent.nix
     ../../modules/fluxer.nix
     ../../modules/fluxer-db.nix
+    ../../modules/postgres-home.nix
     ../../modules/bots.nix
     ../../modules/backup.nix
   ];
