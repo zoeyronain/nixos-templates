@@ -9,7 +9,8 @@ vhost (proxy to `<bookstack-ip>:80`) did not change.
 - `hosts/bookstack/`: base system (admin user, zsh, sshd) and the Proxmox LXC module.
 - `modules/bookstack.nix`: the upstream `services.bookstack` module (PHP-FPM + nginx on
   :80, no TLS), BookStack pinned to v26.09.3 (nixpkgs has 25.12.3, older than the
-  database), local MariaDB with socket auth, nightly `mysqldump` to `/var/backup/mysql`.
+  database), local MariaDB with socket auth.
+- `modules/backup.nix`: hourly backup to Backblaze, see "Backup".
 - `secrets/bookstack-app-key`: CT 125's `APP_KEY`. It encrypts some database fields
   (MFA secrets), so keep it with the database.
 
@@ -19,10 +20,31 @@ vhost (proxy to `<bookstack-ip>:80`) did not change.
 | `/var/lib/mysql` | database `bookstack` |
 | `/var/lib/bookstack/public/uploads` | images |
 | `/var/lib/bookstack/storage/uploads` | attachments |
-| `/var/backup/mysql/bookstack.gz` | last nightly dump (03:15) |
+| `/var/backup/mysql/bookstack.gz` | last dump, made before every backup |
 
 An "An Error Occurred" page with `No application encryption key` in laravel.log means
 the cached config predates the key: `sudo systemctl restart bookstack-setup phpfpm-bookstack`.
+
+## Backup
+Every hour `restic-backups-bookstack` uploads a fresh database dump, the images and the attachments to
+Backblaze, encrypted (`modules/backup.nix`). Kept: 24 hourly, 5 daily, 3 weekly, 2 monthly. The standby
+server fetches its copy from there. The B2 key and the restic password are in `secrets/backup.env`; set or
+replace the key with `../../scripts/backup-secret.sh bookstack`. `APP_KEY` is not in the backup, it is
+in this repo.
+
+On the host, as root (`sudo -i`):
+
+```bash
+systemctl start restic-backups-bookstack     # back up now
+restic-bookstack snapshots
+# Restore everything:
+restic-bookstack restore latest --target /var/restore
+systemctl stop phpfpm-bookstack
+zcat /var/restore/var/backup/mysql/bookstack.gz | mariadb bookstack
+cp -a /var/restore/var/lib/bookstack/. /var/lib/bookstack/
+systemctl restart bookstack-setup phpfpm-bookstack
+rm -r /var/restore
+```
 
 ## Day to day
 Changes deploy through comin (see `../../README.md`). `bookstack-setup` runs

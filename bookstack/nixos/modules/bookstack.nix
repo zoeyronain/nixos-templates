@@ -93,13 +93,6 @@ in {
     ];
   };
 
-  # Nightly dump, kept for the Proxmox backup of this CT to pick up.
-  services.mysqlBackup = {
-    enable = true;
-    databases = ["bookstack"];
-    calendar = "03:15:00";
-  };
-
   # Reverse-proxied by the edge; reachable from the LAN only.
   firewall.allowFrom = [
     {
