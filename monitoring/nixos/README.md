@@ -10,7 +10,7 @@ modules/prometheus.nix           Prometheus :9090 (OTLP + remote-write receivers
                                  prometheus-pve-exporter on 127.0.0.1:9221 (nixpkgs)
                                  alertmanager on 127.0.0.1:9093, e-mail and telegram alerts setup for sudden swap usage and rclone errors detected.
 modules/*-alerts.yml             more alert rules: the builder falling behind, any failed service on any
-                                 host, and hosts that stop taking
+                                 host, the rented standby server and its copies, and hosts that stop taking
                                  updates (from comin, port 4243). Tests next to them:
                                  promtool test rules <file>.test.yml
 modules/grafana.nix              Grafana :3000, recording rules on
@@ -40,6 +40,7 @@ Open the printed URL and sign in. Then stop CT 121 and remove its old sensor in 
 In `/var/lib/secrets` (root 0600), handed to the services with systemd `LoadCredential`:
 - `pve.yml`: exporter config. It uses the read-only API token `pve-exporter@pve!prometheus` (role PVEAuditor on `/`, created 2026-12-03). The old CT 110 credentials no longer worked. The migration script copies that old file, so after a fresh migration rewrite `pve.yml` with a valid token.
 - `prometheus-uptime-password`: Uptime Kuma metrics key.
+- `standby-metrics-token`: reads the metrics of the rented standby server and nothing else. Write it with `scripts/standby-token.sh`. Without the file the scrape job and its alerts are left out.
 - `grafana-secret-key`: encrypts datasource secrets in grafana.db.
 
 Each service stays inactive until its file exists.

@@ -1,0 +1,117 @@
+# promtool test rules standby-alerts.test.yml
+rule_files:
+  - standby-alerts.yml
+evaluation_interval: 1m
+
+tests:
+  # good: copied every hour. old: last copy at minute 0. never: no copy ever worked.
+  # moved: runs on the standby now, its job is suspended.
+  - interval: 1m
+    input_series:
+      - series: 'up{instance="standby",job="standby"}'
+        values: '1x300'
+      - series: 'kube_cronjob_created{instance="standby",job="standby",namespace="good",cronjob="good-fetch"}'
+        values: '0x300'
+      - series: 'kube_cronjob_created{instance="standby",job="standby",namespace="old",cronjob="old-fetch"}'
+        values: '0x300'
+      - series: 'kube_cronjob_created{instance="standby",job="standby",namespace="never",cronjob="never-fetch"}'
+        values: '0x300'
+      - series: 'kube_cronjob_created{instance="standby",job="standby",namespace="moved",cronjob="moved-fetch"}'
+        values: '0x300'
+      - series: 'kube_cronjob_status_last_successful_time{instance="standby",job="standby",namespace="good",cronjob="good-fetch"}'
+        values: '0x59 3600x59 7200x59 10800x59 14400x59'
+      - series: 'kube_cronjob_status_last_successful_time{instance="standby",job="standby",namespace="old",cronjob="old-fetch"}'
+        values: '0x300'
+      - series: 'kube_cronjob_spec_suspend{instance="standby",job="standby",namespace="good",cronjob="good-fetch"}'
+        values: '0x300'
+      - series: 'kube_cronjob_spec_suspend{instance="standby",job="standby",namespace="old",cronjob="old-fetch"}'
+        values: '0x300'
+      - series: 'kube_cronjob_spec_suspend{instance="standby",job="standby",namespace="never",cronjob="never-fetch"}'
+        values: '0x300'
+      - series: 'kube_cronjob_spec_suspend{instance="standby",job="standby",namespace="moved",cronjob="moved-fetch"}'
+        values: '1x300'
+    alert_rule_test:
+      - eval_time: 170m
+        alertname: StandbyCopyOld
+        exp_alerts: []
+      - eval_time: 200m
+        alertname: StandbyCopyOld
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: standby, job: standby, namespace: old, cronjob: old-fetch}
+            exp_annotations:
+              summary: "standby server: the copy of old is old"
+              description: "old-fetch last succeeded 3h 20m 0s ago (it runs every hour). Check: kubectl -n old logs -l app=old-fetch, and restic-backups-old on the live host."
+          - exp_labels: {severity: warning, instance: standby, job: standby, namespace: never, cronjob: never-fetch}
+            exp_annotations:
+              summary: "standby server: the copy of never is old"
+              description: "never-fetch last succeeded 3h 20m 0s ago (it runs every hour). Check: kubectl -n never logs -l app=never-fetch, and restic-backups-never on the live host."
+      - eval_time: 200m
+        alertname: StandbyMetricsMissing
+        exp_alerts: []
+      - eval_time: 200m
+        alertname: StandbyNotReachable
+        exp_alerts: []
+
+  # Down for a while: one alert, and not also "metrics missing"
+  - interval: 1m
+    input_series:
+      - series: 'up{instance="standby",job="standby"}'
+        values: '1x10 0x50 1x60'
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: StandbyNotReachable
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: standby, job: standby}
+            exp_annotations:
+              summary: "standby server: no answer"
+              description: "The standby server's metrics have not answered for 15 minutes: it is down, its disks wait for the key server (docker-standby-unlock on the desktop), or home has a new public address that its firewall does not know."
+      - eval_time: 40m
+        alertname: StandbyMetricsMissing
+        exp_alerts: []
+      # Back, but without the jobs
+      - eval_time: 100m
+        alertname: StandbyMetricsMissing
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: standby, job: standby}
+            exp_annotations:
+              summary: "standby server: nothing known about the copies"
+              description: "The standby server answers, but without the jobs that refresh its copies. Check kube-state-metrics there."
+      - eval_time: 100m
+        alertname: StandbyNotReachable
+        exp_alerts: []
+
+  # A switched-off copy (0 pods wanted) is fine, a broken Traefik is not; the same series of
+  # another cluster does not count
+  - interval: 1m
+    input_series:
+      - series: 'kube_deployment_spec_replicas{instance="standby",job="standby",namespace="forgejo",deployment="forgejo"}'
+        values: '0x120'
+      - series: 'kube_deployment_status_replicas_available{instance="standby",job="standby",namespace="forgejo",deployment="forgejo"}'
+        values: '0x120'
+      - series: 'kube_deployment_spec_replicas{instance="standby",job="standby",namespace="traefik",deployment="traefik"}'
+        values: '1x120'
+      - series: 'kube_deployment_status_replicas_available{instance="standby",job="standby",namespace="traefik",deployment="traefik"}'
+        values: '0x120'
+      - series: 'kube_statefulset_replicas{instance="x",job="other",namespace="a",statefulset="a"}'
+        values: '1x120'
+      - series: 'kube_statefulset_status_replicas_ready{instance="x",job="other",namespace="a",statefulset="a"}'
+        values: '0x120'
+      - series: 'argocd_application_info{instance="standby",job="standby",namespace="argocd",name="ok",sync="Synced",health="Healthy"}'
+        values: '1x120'
+      - series: 'argocd_application_info{instance="standby",job="standby",namespace="argocd",name="bad",sync="OutOfSync",health="Degraded"}'
+        values: '1x120'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: StandbyAppNotRunning
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: standby, job: standby, namespace: traefik, deployment: traefik}
+            exp_annotations:
+              summary: "standby server: traefik/traefik is not running"
+              description: "1 pod(s) of it have not been ready for 15 minutes. Check: kubectl -n traefik get pods."
+      - eval_time: 90m
+        alertname: StandbyNotInSync
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: standby, job: standby, namespace: argocd, name: bad, sync: OutOfSync, health: Degraded}
+            exp_annotations:
+              summary: "standby server: Argo CD app bad is OutOfSync and Degraded"
+              description: "It has not followed the git repository for an hour. Check: kubectl -n argocd describe app bad."

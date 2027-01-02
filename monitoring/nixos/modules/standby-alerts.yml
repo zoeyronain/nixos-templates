@@ -1,0 +1,59 @@
+groups:
+  - name: standby
+    rules:
+      # The rented standby server, read through its Kubernetes API (job "standby" in prometheus.nix).
+      # That API only lets home's public address in, so a new address at home looks like this too.
+      - alert: StandbyNotReachable
+        expr: up{job="standby"} == 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "standby server: no answer"
+          description: "The standby server's metrics have not answered for 15 minutes: it is down, its disks wait for the key server (docker-standby-unlock on the desktop), or home has a new public address that its firewall does not know."
+
+      # The hourly jobs <app>-fetch copy the live app's newest off-site backup. They refuse a backup older
+      # than 3 hours, so this also fires when the live host stops making backups. A job is suspended once
+      # its app runs on the standby.
+      - alert: StandbyCopyOld
+        expr: >
+          time() - (kube_cronjob_status_last_successful_time{job="standby",cronjob=~".+-fetch"} or kube_cronjob_created{job="standby",cronjob=~".+-fetch"}) > 3 * 3600
+          and on (namespace, cronjob) kube_cronjob_spec_suspend{job="standby"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "standby server: the copy of {{ $labels.namespace }} is old"
+          description: "{{ $labels.cronjob }} last succeeded {{ $value | humanizeDuration }} ago (it runs every hour). Check: kubectl -n {{ $labels.namespace }} logs -l app={{ $labels.cronjob }}, and restic-backups-{{ $labels.namespace }} on the live host."
+
+      # Without these the rule above can never fire.
+      - alert: StandbyMetricsMissing
+        expr: absent(kube_cronjob_created{job="standby",cronjob=~".+-fetch"}) and on () up{job="standby"} == 1
+        for: 15m
+        labels:
+          severity: warning
+          instance: standby
+        annotations:
+          summary: "standby server: nothing known about the copies"
+          description: "The standby server answers, but without the jobs that refresh its copies. Check kube-state-metrics there."
+
+      - alert: StandbyAppNotRunning
+        expr: >
+          kube_deployment_spec_replicas{job="standby"} - kube_deployment_status_replicas_available > 0
+          or kube_statefulset_replicas{job="standby"} - kube_statefulset_status_replicas_ready > 0
+          or kube_daemonset_status_number_unavailable{job="standby"} > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "standby server: {{ $labels.namespace }}/{{ $labels.deployment }}{{ $labels.statefulset }}{{ $labels.daemonset }} is not running"
+          description: "{{ $value }} pod(s) of it have not been ready for 15 minutes. Check: kubectl -n {{ $labels.namespace }} get pods."
+
+      - alert: StandbyNotInSync
+        expr: argocd_application_info{job="standby",sync!="Synced"} == 1 or argocd_application_info{job="standby",health!="Healthy"} == 1
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "standby server: Argo CD app {{ $labels.name }} is {{ $labels.sync }} and {{ $labels.health }}"
+          description: "It has not followed the git repository for an hour. Check: kubectl -n argocd describe app {{ $labels.name }}."
