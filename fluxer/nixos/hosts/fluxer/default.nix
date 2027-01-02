@@ -9,6 +9,7 @@
     ../../modules/apps.nix
     ../../../../common/modules/authentik-agent.nix
     ../../modules/fluxer.nix
+    ../../modules/fluxer-db.nix
     ../../modules/bots.nix
     ../../modules/backup.nix
   ];
