@@ -38,7 +38,7 @@ Aspects are merged by name, so only these exist:
 | `standalone` | the desktop without CachyOS, see below |
 | `gaming` | Steam (Proton-GE, Proton-CachyOS, gamescope), gamemode, MangoHud, Heroic, Prism Launcher, Lutris, protonup-rs, Moonlight, VODKA launcher deps (`nix-ld`, umu-launcher), ViceLauncher start command (`steam-run`), the iFruit Companion's ports (TCP 8765 and 8766, home network only), Lucid (launcher for the GTA VI compatibility builds) |
 | `vfio` | GPU passthrough to a Windows VM: AMD IOMMU, vfio modules, libvirt + virt-manager, OVMF, swtpm; the login sessions per GPU |
-| `dev` | VS Code, Claude Code, Codex CLI, oh-my-pi, antigravity-cli, Python 3, Ghidra + UEFI tools, Amazon Corretto 17/21/25 (25 is `java`; all under `~/.jdks`), Termius, Unity Hub, Android Studio + `adb`/`fastboot`, Flutter, devenv + direnv, authentik Agent (SSH with the authentik account; run `ak config setup` once), OpenCode and a local language model (llama.cpp, see below) |
+| `dev` | VS Code, Claude Code, Codex CLI, oh-my-pi, antigravity-cli, Python 3, Ghidra + UEFI tools, Amazon Corretto 17/21/25 (25 is `java`; all under `~/.jdks`), Termius, Unity Hub, Android Studio + `adb`/`fastboot`, Flutter, devenv + direnv, authentik Agent (SSH with the authentik account; run `ak config setup` once), OpenCode and a local language model (llama.cpp, see below), `ai-bench` + `ai` (compare Claude Code, Codex and Antigravity, see below) |
 
 ### The helpers in `modules/lib/`
 
@@ -501,6 +501,32 @@ for n in 1 2; do
 done
 systemctl --user start llama
 ```
+
+## Comparing the coding tools
+
+`modules/dev/ai-bench/` has small tasks in seven categories (nix, debug, feature, refactor, review,
+lookup, shell) with hidden checks. Every run counts towards the limits of the plan it uses.
+
+```bash
+ai-bench run --quick          # one task per category on claude, codex and agy
+ai-bench run                  # the rest; finished tasks are skipped, so it can be continued
+ai-bench run --again nix      # another round, for steadier scores
+ai-bench run -u claude:sonnet # a certain model, as its own contestant
+ai-bench report --details
+ai-bench prefer review codex  # always use this one; `auto` undoes it
+ai-bench check                # tests the grading, uses no plan
+```
+
+`ai nix "add a timer for X"` opens the tool with the best score for that kind of job in the current
+folder. Without a kind, the local language model picks it, or a menu asks. `ai -n` only shows the
+choice and `ai -p` answers once.
+
+- The tools run without permission prompts inside bubblewrap: an empty home with only their own
+  login, no Nix daemon, and no access to projects or SSH keys. They do have internet access.
+- Scores within 5 points count as equal; the faster tool wins then.
+- A limit or login error is not scored, and a tool stops after two in a row.
+- `agy` is only ever started as the real program, never through its login elsewhere.
+- Results are in `~/.local/state/ai-bench`. Changing a task drops its old results.
 
 ## Key server for the standby server
 
