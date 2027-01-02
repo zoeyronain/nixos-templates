@@ -6,6 +6,7 @@
     ../../modules/bookstack.nix
     ../../../../common/modules/authentik-agent.nix
     ../../modules/docs-sync.nix
+    ../../modules/standby.nix
   ];
 
   networking.hostName = "bookstack";
