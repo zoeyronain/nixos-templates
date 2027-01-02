@@ -186,7 +186,7 @@ go_back() {
 move() {
   local app began
   for app in "${apps[@]}"; do
-    units cat "compose-$app" | grep postgres-home >/dev/null || die "compose-$app does not use the new server yet: deploy the switch first"
+    grep -q postgres-home-needs "/etc/systemd/user/compose-$app.service" || die "compose-$app does not use the new server yet: deploy the switch first"
   done
   [ ! -e "$state/moved" ] || die "already moved ($state/moved)"
   for app in "${apps[@]}"; do
