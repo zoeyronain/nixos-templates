@@ -7,7 +7,10 @@
 #   /var/lib/secrets/nextcloud-serverinfo-token    Nextcloud serverinfo app token (LoadCredential)
 #   /var/lib/secrets/alertmanager-telegram-token   Telegram BotFather token (LoadCredential)
 #   /var/lib/secrets/alertmanager-smtp-password    SMTP password for Alertmanager email (LoadCredential)
+#   /var/lib/secrets/standby-metrics-token         read-only token for the standby server (LoadCredential;
+#                                                  written by scripts/standby-token.sh, no job without it)
 {
+  lib,
   pkgs,
   site,
   ...
@@ -64,6 +67,40 @@
   smtpPasswordFile = "/var/lib/secrets/alertmanager-smtp-password";
   telegramChatIdFile = "/var/lib/secrets/alertmanager-telegram-channel";
 
+  # The rented standby server (talos-nixidy, env/standby.nix): kube-state-metrics there, read through the
+  # cluster's Kubernetes API, which only lets home in. So the server needs no open port for it.
+  standbyToken = "/var/lib/secrets/standby-metrics-token";
+  haveStandby = builtins.pathExists ../secrets/standby-metrics-token;
+  standbyJob = {
+    job_name = "standby";
+    scheme = "https";
+    scrape_interval = "60s";
+    scrape_timeout = "20s";
+    metrics_path = "/api/v1/namespaces/kube-state-metrics/services/kube-state-metrics:http/proxy/metrics";
+    authorization.credentials_file = "/run/credentials/prometheus.service/standby-token";
+    tls_config.ca_file = "${site.standby.kubernetesCa}";
+    static_configs = [
+      {
+        targets = ["${site.standby.address}:6443"];
+        labels.instance = "standby";
+      }
+    ];
+    # Only what standby-alerts.yml uses: this container is small.
+    metric_relabel_configs = [
+      {
+        source_labels = ["__name__"];
+        regex = lib.concatStringsSep "|" [
+          "argocd_application_info"
+          "kube_cronjob_(created|spec_suspend|status_last_successful_time)"
+          "kube_daemonset_status_number_unavailable"
+          "kube_deployment_(spec_replicas|status_replicas_available)"
+          "kube_statefulset_(replicas|status_replicas_ready)"
+        ];
+        action = "keep";
+      }
+    ];
+  };
+
   proxmoxRcloneRules = pkgs.writeText "proxmox-rclone-alerts.yml" ''
     groups:
       - name: proxmox-and-rclone-alerts
@@ -110,6 +147,7 @@ in {
         - ${./builder-alerts.yml}
         - ${./host-update-alerts.yml}
         - ${./host-service-alerts.yml}
+        ${lib.optionalString haveStandby "- ${./standby-alerts.yml}"}
 
       alerting:
         alertmanagers:
@@ -175,6 +213,8 @@ in {
 
         # Deployment state from comin (gitops.nix), for host-update-alerts.yml
         - ${builtins.toJSON cominJob}
+
+        ${lib.optionalString haveStandby "- ${builtins.toJSON standbyJob}"}
 
         - job_name: "Vanilla"
           static_configs:
@@ -341,7 +381,9 @@ in {
 
   systemd.services.prometheus = {
     unitConfig.ConditionPathExists = uptimePassword;
-    serviceConfig.LoadCredential = ["uptime-password:${uptimePassword}"];
+    serviceConfig.LoadCredential =
+      ["uptime-password:${uptimePassword}"]
+      ++ lib.optional haveStandby "standby-token:${standbyToken}";
   };
 
   systemd.services.alertmanager = {
