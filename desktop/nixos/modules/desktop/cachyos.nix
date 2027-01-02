@@ -1,6 +1,6 @@
 # Whether a CachyOS install still exists next to this one. It decides what depends on
-# it: the /mnt/cachyos mount, the Waterfox profile link (desktop/waterfox.nix),
-# `sync-vesktop` (apps/chat.nix) and where the Secure Boot keys come from
+# it: the /mnt/cachyos mount, the Waterfox profile link (desktop/waterfox.nix)
+# and where the Secure Boot keys come from
 # (system/secure-boot.nix). Default true (the dual-boot setup); the `standalone`
 # aspect (system/standalone.nix) sets it to false.
 {config, ...}: let
@@ -13,8 +13,8 @@ in {
       readOnly = true;
       description = ''
         The CachyOS home as seen from here: the @home subvolume under the one
-        /mnt/cachyos mount (hosts/desktop/mounts.nix). Waterfox's profile link and
-        sync-vesktop both read it, so there is no second mount for the home.
+        /mnt/cachyos mount (hosts/desktop/mounts.nix). Waterfox's profile link
+        reads it, so there is no second mount for the home.
       '';
     };
 

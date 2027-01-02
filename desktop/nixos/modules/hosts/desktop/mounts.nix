@@ -3,7 +3,7 @@
 # folder as read-only, and an NFS export needs the real filesystem. /mnt/10tb is the
 # exception, an automount that attaches on first access:
 #   /mnt/cachyos  the whole CachyOS btrfs (every subvolume, @home etc. as folders). The
-#                 only CachyOS mount: Waterfox and sync-vesktop read the home through it
+#                 only CachyOS mount: Waterfox reads the home through it
 #                 as /mnt/cachyos/@home (desktop.cachyos.home, desktop/cachyos.nix).
 #   /mnt/hdd      the 8 TB data HDD
 #   /mnt/10tb     NFS share on the Proxmox host (address from the private site repo)
