@@ -104,7 +104,7 @@ Fluxer. Query it: `appsdocker exec -it fluxer-db psql -U fluxer -d fluxer`.
 age-encrypted to your admin key (`age165rx…scvd9ae`), streamed with rclone to
 `s3://<fluxer-backup-bucket>/fluxer/<UTC stamp>/` on B2 (`s3.us-east-005`), 30-day
 retention: `fluxer-db.pgdump` (the database), `fluxer.tar.zst.age` (`fluxerd backup`: search index, settings and keys; it
-pauses Fluxer for about half a minute; uploads already live in B2),
+pauses Fluxer while it is written to the disk, not during the upload; uploads already live in B2),
 `pluralkit.pgdump`, `bifrost.pgdump`, `fluxy-mongo.archive.gz`, volume tars,
 FishingBucket `data/`+`runtime/`. Parts that aren't running are skipped.
 Credentials: Fluxer's B2 key (`secrets/backup.env`). Needs the bucket to exist and
