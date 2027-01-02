@@ -9,6 +9,8 @@
         manifest = builtins.fromJSON (builtins.readFile ./claude-code-manifest.json);
       })
       pkgs.antigravity-cli
+      # Also used by Noctalia's headroom plugin.
+      inputs.codex-cli.packages.${pkgs.stdenv.hostPlatform.system}.codex
       inputs.oh-my-pi.packages.${pkgs.stdenv.hostPlatform.system}.omp
     ];
   };

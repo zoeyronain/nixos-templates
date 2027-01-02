@@ -60,6 +60,14 @@
 
     oh-my-pi.url = "github:can1357/oh-my-pi";
 
+    # OpenAI's Codex CLI; follows its releases faster than nixpkgs. It wraps OpenAI's own binary, so nothing is
+    # compiled and its binary cache is not needed.
+    codex-cli = {
+      url = "github:sadjow/codex-cli-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nixpkgs-darwin.follows = "nixpkgs";
+    };
+
     # Proton-CachyOS as a Steam compatibility tool (see modules/gaming/steam.nix).
     proton-cachyos = {
       url = "github:Daaboulex/proton-cachyos-nix";

@@ -38,7 +38,7 @@ Aspects are merged by name, so only these exist:
 | `standalone` | the desktop without CachyOS, see below |
 | `gaming` | Steam (Proton-GE, Proton-CachyOS, gamescope), gamemode, MangoHud, Heroic, Prism Launcher, Lutris, protonup-rs, Moonlight, VODKA launcher deps (`nix-ld`, umu-launcher), ViceLauncher start command (`steam-run`), the iFruit Companion's ports (TCP 8765 and 8766, home network only), Lucid (launcher for the GTA VI compatibility builds) |
 | `vfio` | GPU passthrough to a Windows VM: AMD IOMMU, vfio modules, libvirt + virt-manager, OVMF, swtpm; the login sessions per GPU |
-| `dev` | VS Code, Claude Code, oh-my-pi, antigravity-cli, Python 3, Ghidra + UEFI tools, Amazon Corretto 17/21/25 (25 is `java`; all under `~/.jdks`), Termius, Unity Hub, Android Studio + `adb`/`fastboot`, Flutter, devenv + direnv, authentik Agent (SSH with the authentik account; run `ak config setup` once) |
+| `dev` | VS Code, Claude Code, Codex CLI, oh-my-pi, antigravity-cli, Python 3, Ghidra + UEFI tools, Amazon Corretto 17/21/25 (25 is `java`; all under `~/.jdks`), Termius, Unity Hub, Android Studio + `adb`/`fastboot`, Flutter, devenv + direnv, authentik Agent (SSH with the authentik account; run `ak config setup` once) |
 
 ### The helpers in `modules/lib/`
 
