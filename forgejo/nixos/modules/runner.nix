@@ -202,9 +202,9 @@ in {
       ]);
   };
 
-  # A job must not take the memory or CPU Forgejo needs (the container has 2 GiB).
+  # A job must not take the memory or CPU Forgejo needs (the container has 4 GiB).
   systemd.services.forgejo-runner-local.serviceConfig = {
-    MemoryMax = "1G";
+    MemoryMax = "2500M"; # `nix flake check` of a big flake evaluates in 1.7 GB
     Nice = 10;
   };
 }
